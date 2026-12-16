@@ -69,7 +69,7 @@ body.menu .sheet{display:block}
 .btn{display:inline-block;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--s1);color:var(--ink);font-size:14px}
 /* avatars */
 .av{position:relative;flex:none;width:var(--s);height:var(--s);border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:var(--s2);border:1px solid var(--line);vertical-align:middle}
-.av b{font:700 calc(var(--s)*.36)/1 var(--disp);color:var(--mut)}
+.av b{font:700 calc(var(--s)*.36)/1 var(--disp);color:var(--mut)}.av.ok b{visibility:hidden}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .av.hs img{object-fit:cover;object-position:center top;transform:scale(1.15) translateY(6%)}
 .av.tl img{object-fit:contain;padding:12%}
@@ -92,6 +92,16 @@ table.sortable th{cursor:pointer}th[data-dir=desc]::after{content:" ▼"}th[data
 td.l,th.l{text-align:left}
 td.l:has(.chip),td.l:has(.mv),td.l:has(.line){white-space:normal}td.l .chip .sub{white-space:normal}td.l .chip{min-width:130px}
 tbody tr:last-child td{border-bottom:0}
+.tw.stick .st{position:sticky;left:0;z-index:1;background:var(--s1);box-shadow:1px 0 0 var(--line)}.tw.stick th.st{z-index:2}
+@media (max-width:640px){
+.tw.stick td.st .chip{min-width:0}.tw.stick td.st .chip .cn{max-width:116px}.tw.stick td.st .chip .sub{max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.stack,table.stack tbody{display:block}table.stack thead{display:none}
+table.stack tr{display:block;padding:8px 12px 10px;border-bottom:1px solid var(--line)}table.stack tr:last-child{border-bottom:0}
+table.stack td{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px 0;border:0;white-space:normal;text-align:right}
+table.stack td::before{content:attr(data-l);flex:none;max-width:42%;text-align:left;font:600 11px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+table.stack td:first-child{font:700 19px/1.1 var(--disp);justify-content:flex-start;padding-bottom:2px}table.stack td:first-child:not(:has(.chip))::before{display:none}
+table.stack td .chip{min-width:0;text-align:left}table.stack td .chip .cn{max-width:190px}
+}
 td:first-child,th:first-child{position:sticky;left:0;background:var(--s1);z-index:1}
 tr.bn td{color:var(--mut);background:rgba(255,255,255,.015)}tr.bn td:first-child{background:#0b120d}
 .slot{display:inline-block;min-width:34px;text-align:center;font:600 11px/1 var(--body);padding:4px 5px;border-radius:5px;background:var(--s2);color:var(--mut)}

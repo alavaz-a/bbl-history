@@ -31,7 +31,10 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    Team logos: ESPN stock art is hot-linked; custom ones (ESPN uploads need a login, other hosts
    vanish) are saved by `fetch_logos.py` into `backups/logos/` (private repo) with an index.json,
    and build_data/build_site swap in and copy the local file. Re-run fetch_logos.py with the
-   cookies in env when a team changes its logo.
+   cookies in env when a team changes its logo. Dead links on other sites are recovered from the
+   Wayback Machine; a team whose logo is gone for good shows its manager's nearest-season logo.
+   Tables on phones: `table()` turns a table with several team columns into one card per row
+   (`stack`), and `markScroll()` pins the name column of any table wider than the screen.
 4. `tests/route_test.py` renders every route in headless Chrome and fails on exceptions or NaN/undefined
    text. `tests/phone.sh '#/route' out.png [height] [scroll]` screenshots a page at iPhone width (375px frame);
    `tests/text.sh '#/route'` prints a page's visible text for proofreading.

@@ -29,6 +29,16 @@ def logos(dirs):
     return urls
 
 
+def archived(u, r, kind):
+    """A dead link on another site: try the Wayback Machine's newest copy."""
+    a = requests.get("https://archive.org/wayback/available", params={"url": u}, timeout=20).json()
+    snap = a.get("archived_snapshots", {}).get("closest") or {}
+    if not snap.get("available"):
+        return r, kind
+    r2 = requests.get("https://web.archive.org/web/%sid_/%s" % (snap["timestamp"], u), timeout=30)
+    return r2, r2.headers.get("content-type", "").split(";")[0].strip()
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     idx_path = os.path.join(OUT, "index.json")
@@ -41,6 +51,8 @@ def main():
             r = requests.get(u, cookies=ck if "espn.com" in u else None, timeout=20,
                              headers={"User-Agent": "Mozilla/5.0"})
             kind = r.headers.get("content-type", "").split(";")[0].strip()
+            if (not r.ok or kind not in EXT) and "espn.com" not in u:
+                r, kind = archived(u, r, kind)
         except requests.RequestException as e:
             print("failed", u[:70], e)
             continue

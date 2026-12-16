@@ -77,13 +77,24 @@ function headshot(pi, size = 36) {
   const src = id > 0 ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${id}.png&w=96&h=70&scale=crop&cb=1`
     : ab && ab !== 'fa' ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500/${ab}.png&w=80&h=80` : '';
   const ini = p[0].split(' ').map(w => w[0]).join('').slice(0, 2);
-  return `<span class="av ${id > 0 ? 'hs' : 'tl'}" style="--s:${size}px"><b>${esc(ini)}</b>${src ? `<img loading="lazy" alt="" src="${src}" onerror="this.remove()">` : ''}</span>`;
+  return `<span class="av ${id > 0 ? 'hs' : 'tl'}" style="--s:${size}px"><b>${esc(ini)}</b>${src ? `<img loading="lazy" alt="" src="${src}" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ''}</span>`;
+}
+// a team's logo; when its own link is dead, the same manager's logo from the nearest season
+function logoOf(s, t) {
+  const ok = u => u && /^(https:|logos\/)/.test(u);
+  if (ok(t.logo)) return t.logo;
+  let best = '', gap = 99;
+  for (const o of S) for (const x of o.teams) {
+    const g = Math.abs(o.year - s.year);
+    if (x.owner === t.owner && ok(x.logo) && g < gap) { best = x.logo; gap = g; }
+  }
+  return best;
 }
 function tlogo(s, tid, size = 32) {
   const t = team(s, tid);
   const ini = (t.abbrev || t.name || '?').slice(0, 4);
-  const src = t.logo && /^(https:|logos\/)/.test(t.logo) ? t.logo : '';
-  return `<span class="av tm${/\.svg$/.test(src) ? ' stock' : ''}${ini.length > 3 ? ' long' : ''}" style="--s:${size}px;--c:${mcolor(t.owner)}"><b>${esc(ini)}</b>${src ? `<img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(src)}" onerror="this.remove()">` : ''}</span>`;
+  const src = logoOf(s, t);
+  return `<span class="av tm${/\.svg$/.test(src) ? ' stock' : ''}${ini.length > 3 ? ' long' : ''}" style="--s:${size}px;--c:${mcolor(t.owner)}"><b>${esc(ini)}</b>${src ? `<img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(src)}" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ''}</span>`;
 }
 // latest team (logo + name) a manager used, for manager-level lists
 function mteam(m) {
@@ -114,12 +125,16 @@ const empty = t => `<p class="empty">${t}</p>`;
 // table: cols = [{t: header, l: left-align, s: sort key type}], rows = [[cells]]; first column sticks
 function table(cols, rows, opts = {}) {
   if (!rows.length) return empty(opts.empty || 'Nothing here yet.');
+  const lab = cols.map(c => esc(String(c.t).replace(/<[^>]+>/g, '')));
   const th = cols.map((c, i) => `<th class="${c.l ? 'l' : ''}" data-i="${i}">${c.t}</th>`).join('');
+  const html = c => String(c && typeof c === 'object' && 'h' in c ? c.h : c);
+  // phones: a table with several team/manager columns reads better as one card per row
+  const stack = opts.stack ?? rows[0].filter(c => html(c).includes('class="chip"')).length > 1;
   const tr = rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.map((c, i) => {
     const v = c && typeof c === 'object' && 'h' in c ? c : {h: c};
-    return `<td class="${cols[i] && cols[i].l ? 'l' : ''}"${v.v != null ? ` data-v="${v.v}"` : ''}>${v.h == null ? '–' : v.h}</td>`;
+    return `<td class="${cols[i] && cols[i].l ? 'l' : ''}" data-l="${lab[i] || ''}"${v.v != null ? ` data-v="${v.v}"` : ''}>${v.h == null ? '–' : v.h}</td>`;
   }).join('')}</tr>`).join('');
-  return `<div class="tw"><table class="${opts.sort === false ? '' : 'sortable'}"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>`;
+  return `<div class="tw"><table class="${opts.sort === false ? '' : 'sortable'}${stack ? ' stack' : ''}"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>`;
 }
 const tabs = (items, cur) => `<nav class="tabs">${items.map(([id, label, href]) => `<a href="${href}" class="${id === cur ? 'on' : ''}">${label}</a>`).join('')}</nav>`;
 const select = (label, opts, cur) => `<label class="sel"><span>${label}</span><select onchange="go(this.value)">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
@@ -387,7 +402,18 @@ function render() {
   render.keepScroll = false;
 }
 // tables wider than the screen fade out on the side that has more to scroll to
-function markScroll() { document.querySelectorAll('.tw').forEach(t => { const more = t.scrollWidth - t.clientWidth - t.scrollLeft > 4; t.classList.toggle('mr', more); }); }
+function markScroll() {
+  document.querySelectorAll('.tw').forEach(t => {
+    const wide = t.scrollWidth - t.clientWidth > 4, tb = t.querySelector('table');
+    t.classList.toggle('mr', t.scrollWidth - t.clientWidth - t.scrollLeft > 4);
+    // wide table: keep the name column in view while the numbers scroll
+    if (tb && !tb.dataset.st && wide && !tb.classList.contains('grid')) {
+      tb.dataset.st = 1;
+      const hs = [...tb.querySelectorAll('thead th')], i = hs.findIndex(h => h.classList.contains('l'));
+      if (i >= 0 && i < 2 && hs.length > 3) { t.classList.add('stick'); tb.querySelectorAll('tr').forEach(r => r.children[i] && r.children[i].classList.add('st')); }
+    }
+  });
+}
 document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('tw')) e.target.classList.toggle('mr', e.target.scrollWidth - e.target.clientWidth - e.target.scrollLeft > 4); }, true);
 addEventListener('resize', markScroll);
 function closeMenu() { document.body.classList.remove('menu'); }
