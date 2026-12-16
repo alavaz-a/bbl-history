@@ -46,6 +46,10 @@ function bGame(s, e, label, attrs = '', marks = {}) {
 }
 const placeLabel = (s, e) => { const r = [team(s, e.h).rank, team(s, e.a).rank]; return s.champ && r[0] && r[1] ? `${ord(Math.min(...r))} place` : ''; };
 
+// a result card above a bracket: who won it (or "To be decided")
+function bAward(s, label, t, sub, cls) {
+  return `<${t ? `a href="#/team/${s.year}/${t.id}"` : 'div'} class="award ${cls}">${t ? tlogo(s, t.id, 38) : ic(cls === 'lose' ? 'alert' : cls === 'win' ? 'trophy' : 'medal')}<div><div class="k">${label}</div><b>${t ? esc(t.name) : 'To be decided'}</b><div class="sub">${t ? esc(mname(t.owner)) + (sub ? ' · ' : '') : ''}${sub}</div></div></${t ? 'a' : 'div'}>`;
+}
 function bracketHTML(s) {
   const W = winnersBracket(s); if (!W) return '';
   const champ = s.champ, fin = W.rounds[W.R - 1][0];
@@ -59,8 +63,11 @@ function bracketHTML(s) {
     return e && e.link ? `<a class="bm" href="${e.link}" ${pos}>${body}</a>` : `<div class="bm" ${pos}>${body}</div>`;
   }).join('')).join('');
   const place = poEntries(s).filter(e => e.tier === 'WINNERS_CONSOLATION_LADDER').sort((a, b) => b.p - a.p);
+  const A = XS(s.year).awards, tm = id => id != null ? s.teams.find(t => t.id === id) : null, finE = fin.e && fin.e.done ? fin.e : null;
+  const podium = `<div class="awards">${bAward(s, `${s.year} champion`, tm(A.champ), finE ? `won the final ${f2(Math.max(finE.hs, finE.as))}–${f2(Math.min(finE.hs, finE.as))}` : '', 'win')}${bAward(s, 'Runner-up', tm(A.second), '', '')}${bAward(s, 'Third place', tm(A.third), '', '')}</div>`;
   return `<div class="tw bkw"><div class="bkg" style="--n:${W.R}">${head}${boxes}</div>
     ${place.length ? `<div class="bpl">${place.map(e => bGame(s, e, placeLabel(s, e) || periodLabel(s, e.p, e.tier))).join('')}</div>` : ''}</div>
+    ${podium}
     <p class="note">${champ != null ? `${esc(team(s, champ).name)} won the ${s.year} title.` : 'Updates as each round finishes.'} Numbers are playoff seeds. Tap a finished game for the box score.</p>`;
 }
 // The Toilet Bowl (ESPN's losers' consolation ladder) drawn as a bracket. Teams that missed the
@@ -90,9 +97,9 @@ function toiletBowlHTML(s) {
     const marks = {}; if (e.done && top && e.win != null) marks[e.win] = medal(1); if (e.done && bottom && e.win != null) marks[e.win === e.h ? e.a : e.h] = `<span class="lz">${ic('alert')}</span>`;
     return bGame(s, e, label, ` style="grid-column:${c + 1};grid-row:${i + 2}" data-id="${c}-${i}"${from.length ? ` data-from="${from.map(f => f.id + (f.won ? '' : ':l')).join(',')}"` : ''}`, marks);
   }).join('')).join('');
-  const aw = (label, t, sub, cls) => `<${t ? `a href="#/team/${s.year}/${t.id}"` : 'div'} class="award ${cls}">${t ? tlogo(s, t.id, 38) : ic(cls === 'lose' ? 'alert' : 'trophy')}<div><div class="k">${label}</div><b>${t ? esc(t.name) : 'To be decided'}</b><div class="sub">${t ? esc(mname(t.owner)) + ' · ' : ''}${sub}</div></div></${t ? 'a' : 'div'}>`;
-  return `<div class="awards">${aw('Toilet Bowl winner', winner, winner ? `finished ${ord(winner.rank)}` : 'best finish outside the playoffs', 'win')}${aw('Fantasy loser', loser, punishment(s.year) || 'finishes last', 'lose')}</div>
-    <div class="tw bkw"><div class="bkg cons" style="--n:${ps.length}">${cols}</div></div>
+  const aw = (label, t, sub, cls) => bAward(s, label, t, sub, cls);
+  return `<div class="tw bkw"><div class="bkg cons" style="--n:${ps.length}">${cols}</div></div>
+    <div class="awards">${aw('Toilet Bowl winner', winner, winner ? `finished ${ord(winner.rank)}` : 'best finish outside the playoffs', 'win')}${aw('Fantasy loser', loser, punishment(s.year) || 'finishes last', 'lose')}</div>
     <p class="note">The Toilet Bowl is for the teams that missed the playoffs (seeds ${s.playoffTeams + 1}–${n}). Solid lines follow the winners up, dashed lines follow the losers down${ps.length < last - s.regPeriods ? '; later rounds are set as results come in' : ''}.${punishment(s.year) ? ` Last place earns the ${s.year} punishment: ${punishment(s.year)}.` : ''}</p>`;
 }
 // both brackets behind two tabs (hrefOf turns 'playoffs' / 'toiletbowl' into a link)
