@@ -5,7 +5,7 @@ const seedOrder = B => { let o = [1]; while (o.length < B) { const n = o.length 
 // finished and scheduled playoff games of a season, in one shape
 function poEntries(s) {
   const fin = G.filter(g => g.s === s && !g.reg).map(g => ({p: g.p, tier: g.tier, h: g.h, a: g.a, hs: g.hs, as: g.as, win: g.win === 'HOME' ? g.h : g.win === 'AWAY' ? g.a : null, done: true, link: gameLink(g)}));
-  return fin.concat((s.upcoming || []).filter(u => u.tier && u.tier !== 'NONE').map(u => ({p: u.p, tier: u.tier, h: u.h, a: u.a, done: false})));
+  return fin.concat((s.upcoming || []).filter(u => u.tier && u.tier !== 'NONE').map(u => ({p: u.p, tier: u.tier, h: u.h, a: u.a, done: false, live: u.hl != null || u.al != null, hs: u.hl, as: u.al})));
 }
 // The championship bracket as rounds of nodes. Seeds fix the layout (no reseeding); results come from the games.
 function winnersBracket(s) {
@@ -39,9 +39,9 @@ function bSide(s, tid, score, cls, extra = '', lead = '') {
   return `<div class="bs ${cls}" title="${esc(t.name)}"><span class="sd">${lead || t.seed || ''}</span>${tlogo(s, tid, 20)}<span class="bnm">${esc(mname(t.owner))}</span>${extra}${score != null ? `<b>${f2(score)}</b>` : ''}</div>`;
 }
 // a game box from a finished or scheduled game
-function bGame(s, e, label, attrs = '') {
-  const side = tid => bSide(s, tid, e.done ? (tid === e.h ? e.hs : e.as) : null, e.done ? (e.win === tid ? 'w' : 'l') : '');
-  const body = (label ? `<div class="bl">${label}</div>` : '') + side(e.h) + side(e.a);
+function bGame(s, e, label, attrs = '', marks = {}) {
+  const side = tid => bSide(s, tid, e.done || e.live ? (tid === e.h ? e.hs : e.as) : null, e.done ? (e.win === tid ? 'w' : 'l') : '', '', marks[tid] || '');
+  const body = (label || e.live ? `<div class="bl">${[label, e.live ? '<span class="lv">Live</span>' : ''].filter(Boolean).join(' · ')}</div>` : '') + side(e.h) + side(e.a);
   return e.link ? `<a class="bm" href="${e.link}"${attrs}>${body}</a>` : `<div class="bm"${attrs}>${body}</div>`;
 }
 const placeLabel = (s, e) => { const r = [team(s, e.h).rank, team(s, e.a).rank]; return s.champ && r[0] && r[1] ? `${ord(Math.min(...r))} place` : ''; };
@@ -54,8 +54,8 @@ function bracketHTML(s) {
   const boxes = W.rounds.map((round, r) => round.map(nd => {
     const span = 2 ** r, pos = `style="grid-column:${r + 1};grid-row:${nd.i * span + 2} / span ${span}" data-id="${r}-${nd.i}"${r ? ` data-from="${r - 1}-${nd.i * 2},${r - 1}-${nd.i * 2 + 1}"` : ''}`;
     if (nd.bye) return `<div class="bm bye" ${pos}>${bSide(s, nd.sides[0].tid, null, '', '<span class="bt">Bye</span>')}</div>`;
-    const e = nd.e, done = e && e.done;
-    const body = nd.sides.map(x => bSide(s, x.tid, done ? (x.tid === e.h ? e.hs : e.as) : null, done ? (nd.win === x.tid ? 'w' : 'l') : '', x.tid == null ? hint(x.from) : '', done && nd === fin && nd.win === x.tid ? medal(1) : '')).join('');
+    const e = nd.e, done = e && e.done, live = e && e.live;
+    const body = (live ? '<div class="bl"><span class="lv">Live</span></div>' : '') + nd.sides.map(x => bSide(s, x.tid, done || live ? (x.tid === e.h ? e.hs : e.as) : null, done ? (nd.win === x.tid ? 'w' : 'l') : '', x.tid == null ? hint(x.from) : '', done && nd === fin && nd.win === x.tid ? medal(1) : '')).join('');
     return e && e.link ? `<a class="bm" href="${e.link}" ${pos}>${body}</a>` : `<div class="bm" ${pos}>${body}</div>`;
   }).join('')).join('');
   const place = poEntries(s).filter(e => e.tier === 'WINNERS_CONSOLATION_LADDER').sort((a, b) => b.p - a.p);
@@ -63,16 +63,30 @@ function bracketHTML(s) {
     ${place.length ? `<div class="bpl">${place.map(e => bGame(s, e, placeLabel(s, e) || periodLabel(s, e.p, e.tier))).join('')}</div>` : ''}</div>
     <p class="note">${champ != null ? `${esc(team(s, champ).name)} won the ${s.year} title.` : 'Updates as each round finishes.'} Numbers are playoff seeds. Tap a finished game for the box score.</p>`;
 }
-// the Toilet Bowl (ESPN's losers' consolation ladder): teams that missed the playoffs keep playing; winners move up each round
+// The Toilet Bowl (ESPN's losers' consolation ladder) drawn as a bracket. Teams that missed the
+// playoffs keep playing: winners move up (solid lines), losers move down (dashed lines). Whoever
+// finishes on top wins the Toilet Bowl; whoever finishes last is the Fantasy Loser (PUNISHMENT).
+const PUNISHMENT = '9/9/9: 9 beers, 9 hot dogs, 9 innings';
 function toiletBowlHTML(s) {
   const E = poEntries(s).filter(e => e.tier === 'LOSERS_CONSOLATION_LADDER');
   if (!E.length) return empty(s.regDone ? 'No Toilet Bowl games.' : 'Set when the regular season ends.');
-  const ps = [...new Set(E.map(e => e.p))].sort((a, b) => a - b), last = s.finalPeriod;
+  const ps = [...new Set(E.map(e => e.p))].sort((a, b) => a - b), last = s.finalPeriod, n = s.teams.length;
   const seedOf = e => Math.min(team(s, e.h).seed || 99, team(s, e.a).seed || 99), rankOf = e => Math.min(team(s, e.h).rank || 99, team(s, e.a).rank || 99);
-  const cols = ps.map((p, c) => `<div class="bh" style="grid-column:${c + 1}">Round ${c + 1}<span>${wkSpan(s, p)}</span></div>` +
-    E.filter(e => e.p === p).sort((a, b) => p === last && s.champ ? rankOf(a) - rankOf(b) : seedOf(a) - seedOf(b)).map((e, i) => bGame(s, e, p === last ? placeLabel(s, e) : '', ` style="grid-column:${c + 1};grid-row:${i + 2}"`)).join('')).join('');
-  return `<div class="tw bkw"><div class="bkg cons" style="--n:${ps.length}">${cols}</div></div>
-    <p class="note">The Toilet Bowl is for the teams that missed the playoffs (seeds ${s.playoffTeams + 1}–${s.teams.length}). Winners move up the ladder each round${ps.length < last - s.regPeriods ? '; later rounds are set as results come in' : ''}.</p>`;
+  const rounds = ps.map(p => E.filter(e => e.p === p).sort((a, b) => p === last && s.champ ? rankOf(a) - rankOf(b) : seedOf(a) - seedOf(b)));
+  // where each team came from: its game in the round before, and whether it won there
+  const prevOf = (c, tid) => { if (!c) return null; const i = rounds[c - 1].findIndex(e => e.h === tid || e.a === tid); return i < 0 ? null : {id: `${c - 1}-${i}`, won: rounds[c - 1][i].win === tid}; };
+  const winner = s.champ ? s.teams.find(t => t.rank === s.playoffTeams + 1) : null, loser = s.champ ? s.teams.find(t => t.rank === n) : null;
+  const cols = rounds.map((games, c) => `<div class="bh" style="grid-column:${c + 1}">Round ${c + 1}<span>${wkSpan(s, ps[c])}</span></div>` + games.map((e, i) => {
+    const from = [e.h, e.a].map(t => prevOf(c, t)).filter(Boolean), allW = from.length === 2 && from.every(f => f.won), allL = from.length === 2 && from.every(f => !f.won);
+    const fin = ps[c] === last, top = fin && (winner ? [e.h, e.a].includes(winner.id) : allW), bottom = fin && (loser ? [e.h, e.a].includes(loser.id) : allL);
+    const label = top ? 'Toilet Bowl final' : bottom ? 'Last-place game' : fin ? placeLabel(s, e) : '';
+    const marks = {}; if (e.done && top && e.win != null) marks[e.win] = medal(1); if (e.done && bottom && e.win != null) marks[e.win === e.h ? e.a : e.h] = `<span class="lz">${ic('alert')}</span>`;
+    return bGame(s, e, label, ` style="grid-column:${c + 1};grid-row:${i + 2}" data-id="${c}-${i}"${from.length ? ` data-from="${from.map(f => f.id + (f.won ? '' : ':l')).join(',')}"` : ''}`, marks);
+  }).join('')).join('');
+  const aw = (label, t, sub, cls) => `<${t ? `a href="#/team/${s.year}/${t.id}"` : 'div'} class="award ${cls}">${t ? tlogo(s, t.id, 38) : ic(cls === 'lose' ? 'alert' : 'trophy')}<div><div class="k">${label}</div><b>${t ? esc(t.name) : 'To be decided'}</b><div class="sub">${t ? esc(mname(t.owner)) + ' · ' : ''}${sub}</div></div></${t ? 'a' : 'div'}>`;
+  return `<div class="awards">${aw('Toilet Bowl winner', winner, winner ? `finished ${ord(winner.rank)}` : 'best finish outside the playoffs', 'win')}${aw('Fantasy loser', loser, PUNISHMENT, 'lose')}</div>
+    <div class="tw bkw"><div class="bkg cons" style="--n:${ps.length}">${cols}</div></div>
+    <p class="note">The Toilet Bowl is for the teams that missed the playoffs (seeds ${s.playoffTeams + 1}–${n}). Solid lines follow the winners up, dashed lines follow the losers down${ps.length < last - s.regPeriods ? '; later rounds are set as results come in' : ''}. Last place earns the punishment: ${PUNISHMENT}.</p>`;
 }
 // both brackets behind two tabs (hrefOf turns 'playoffs' / 'toiletbowl' into a link)
 function bracketTabs(s, view, hrefOf) {
@@ -86,9 +100,9 @@ function drawBrackets() {
     const G0 = g.getBoundingClientRect(), paths = [];
     g.querySelectorAll('[data-from]').forEach(n => {
       const b = n.getBoundingClientRect(), x2 = b.left - G0.left, y2 = b.top - G0.top + b.height / 2;
-      n.dataset.from.split(',').forEach(id => { const f = g.querySelector(`[data-id="${id}"]`); if (!f) return;
-        const a = f.getBoundingClientRect(), x1 = a.right - G0.left, y1 = a.top - G0.top + a.height / 2, mx = (x1 + x2) / 2;
-        paths.push(`<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}H${mx.toFixed(1)}V${y2.toFixed(1)}H${x2.toFixed(1)}"/>`); });
+      n.dataset.from.split(',').forEach(ref => { const [id, lost] = ref.split(':'), f = g.querySelector(`[data-id="${id}"]`); if (!f) return;
+        const a = f.getBoundingClientRect(), x1 = a.right - G0.left, dy = lost ? 7 : n.dataset.from.includes(':') ? -7 : 0, y1 = a.top - G0.top + a.height / 2 + dy, mx = x1 + (x2 - x1) * (lost ? 0.68 : n.dataset.from.includes(':') || g.classList.contains('cons') ? 0.32 : 0.5);
+        paths.push(`<path${lost ? ' class="lo"' : ''} d="M${x1.toFixed(1)} ${y1.toFixed(1)}H${mx.toFixed(1)}V${(y2 + dy).toFixed(1)}H${x2.toFixed(1)}"/>`); });
     });
     if (paths.length) g.insertAdjacentHTML('afterbegin', `<svg class="bkl" width="${g.scrollWidth}" height="${g.scrollHeight}" aria-hidden="true">${paths.join('')}</svg>`);
   });

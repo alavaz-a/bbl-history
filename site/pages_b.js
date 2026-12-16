@@ -24,8 +24,9 @@ function matchupPreview(s, g) {   // g may be an upcoming game {p, h, a, tier, h
   const gm = {y: s.year, p: g.p, hm: mgrOf(s, g.h), am: mgrOf(s, g.a)};
   const hh = h2hBefore(gm);
   const wc = winChance(g.hp, g.ap), hPct = wc == null ? null : Math.round(wc * 100);
-  const side = (tid, proj, pct) => `<div class="pv">${tlogo(s, tid, 30)}<div class="pvn"><b>${esc(team(s, tid).name)}</b><div class="sub">${esc(mname(mgrOf(s, tid)))} · ${recordBefore(s, tid, g.p)} · streak ${teamStreak(s, tid, g.p)}</div></div>${proj != null ? `<div class="pj${pct != null && pct >= 50 ? ' fav' : ''}"><b>${f1(proj)}</b><span>${pct != null ? pct + '% to win' : 'projected'}</span></div>` : ''}</div>`;
-  return `<div class="preview">${g.tier && g.tier !== 'NONE' ? `<span class="tag">${periodLabel(s, g.p, g.tier)}${g.hp != null ? ' · projected points' : ''}</span>` : ''}${side(g.h, g.hp, hPct)}${hPct != null ? `<div class="wp" role="img" aria-label="Win chance ${hPct}% to ${100 - hPct}%"><i style="width:${hPct}%"></i></div>` : ''}${side(g.a, g.ap, hPct == null ? null : 100 - hPct)}<div class="sub">Head to head: ${rec(hh.w, hh.l, hh.t)}${hh.streak ? ' · ' + esc(mname(gm.hm)) + ' streak ' + hh.streak : ''}${hh.last ? ` · last met ${hh.last.o.y} wk ${hh.last.o.p}: ${f2(hh.last.ms)}–${f2(hh.last.os)}` : ''}</div></div>`;
+  const isLive = g.hl != null || g.al != null;
+  const side = (tid, proj, pct, live) => `<div class="pv">${tlogo(s, tid, 30)}<div class="pvn"><b>${esc(team(s, tid).name)}</b><div class="sub">${esc(mname(mgrOf(s, tid)))} · ${recordBefore(s, tid, g.p)} · streak ${teamStreak(s, tid, g.p)}</div></div>${proj != null ? `<div class="pj${pct != null && pct >= 50 ? ' fav' : ''}"><b>${f1(live != null ? live : proj)}</b><span>${live != null ? 'proj ' + f1(proj) + ' · ' : ''}${pct != null ? pct + '% to win' : 'projected'}</span></div>` : ''}</div>`;
+  return `<div class="preview">${g.tier && g.tier !== 'NONE' ? `<span class="tag">${periodLabel(s, g.p, g.tier)}${isLive ? ' · <span class="lv">live</span>' : g.hp != null ? ' · projected points' : ''}</span>` : ''}${side(g.h, g.hp, hPct, isLive ? g.hl || 0 : null)}${hPct != null ? `<div class="wp" role="img" aria-label="Win chance ${hPct}% to ${100 - hPct}%"><i style="width:${hPct}%"></i></div>` : ''}${side(g.a, g.ap, hPct == null ? null : 100 - hPct, isLive ? g.al || 0 : null)}<div class="sub">Head to head: ${rec(hh.w, hh.l, hh.t)}${hh.streak ? ' · ' + esc(mname(gm.hm)) + ' streak ' + hh.streak : ''}${hh.last ? ` · last met ${hh.last.o.y} wk ${hh.last.o.p}: ${f2(hh.last.ms)}–${f2(hh.last.os)}` : ''}</div></div>`;
 }
 PAGES.games = (y, p, scope = 'all') => {
   const s = SY(y) || latest; y = s.year; scope = yearOf(scope);
@@ -88,6 +89,7 @@ PAGES.game = (y, i) => {
   return `<div class="tagline">${y} · ${g.reg ? 'Week ' + g.p : periodLabel(s, g.p, g.tier) + ' · ' + wks.map(w => 'wk ' + w).join(' + ')}</div>
   <div class="mhead">${head('h')}<span class="vs">vs</span>${head('a')}</div>
   ${comp}
+  <div class="row"><button type="button" class="btn" onclick="shareGame(${y}, ${g.i})">Share this result</button><a class="btn" href="#/compare/${g.hm}/${g.am}">Compare the managers →</a></div>
   ${sec('Lineups', lineups, 'Green points beat the player\'s ESPN projection; red fell short. BN = bench.')}
   ${posRows.length ? sec('By position', table([{t: 'Pos', l: 1}, {t: esc(team(s, g.h).name)}, {t: esc(team(s, g.a).name)}], posRows, {sort: false})) : ''}
   ${sec('Rivalry', hh ? `${stats([card(esc(mname(g.hm)) + ' vs ' + esc(mname(g.am)), rec(hh.w, hh.l, hh.t), 'all-time'), card('Points', f1(hh.pf) + '–' + f1(hh.pa)), card('Current streak', hh.streak || '–', esc(mname(g.hm)) + "'s view")])}
@@ -203,6 +205,7 @@ PAGES.recap = (y, p) => {
   <div class="issue"><div class="tagline">${head}</div>
   <p class="lede">${hiT ? `${nm(hiT[0])} put up the week's best score (${f2(hiT[1])}), ` : ''}${loT ? `while ${nm(loT[0])} brought up the rear (${f2(loT[1])}). ` : ''}${wg.length > 1 ? `The closest game was ${nm(close.h)} vs ${nm(close.a)}, decided by ${f2(close.margin)}${blow !== close ? `; the biggest blowout was a ${f2(blow.margin)}-point win for ${nm(blow.win === 'HOME' ? blow.h : blow.a)}` : ''}. ` : ''}${mvp ? `Player of the week: ${esc(pn(mvp[1][0]))} (${f1(mvp[1][2])} for ${esc(team(s, mvp[0]).name)}).` : ''}</p>
   ${mvp ? `<div class="mvp">${headshot(mvp[1][0], 64)}<div><div class="k">Player of the week</div><b>${plink(mvp[1][0])}</b><div class="sub">${f1(mvp[1][2])} pts · ${esc(team(s, mvp[0]).name)}${mvp[1][4] ? ' · ' + esc(mvp[1][4]) : ''}</div></div></div>` : ''}
+  ${weeklyAwards(s, p, L, wg)}
   ${sec('Matchup recaps', wg.map(story).join(''))}
   ${wg[0].reg ? `<div class="two">${sec(`Standings after week ${p}`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}], st.map(([t, r], i) => [i + 1, tchip(s, t), rec(r.w, r.l, r.t), f1(r.pf)]), {sort: false}))}
   ${pw ? sec('Power rankings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, v, tag], i) => [i + 1, tchip(s, t, tag ? ' · ' + hotcold(tag) : ''), f1(v)]), {sort: false})) : ''}</div>

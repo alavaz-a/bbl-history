@@ -2,7 +2,15 @@ name: Rebuild site
 
 on:
   schedule:
-    - cron: "0 11 * * *"   # every day 11:00 UTC (6 AM Central)
+    - cron: "0 11 * * *"   # every day 11:00 UTC (6 AM Central): the full daily update
+    # Game days, September to January: every 30 minutes while NFL games are on, for live scores,
+    # projections and odds. These runs only publish when ESPN could be read (see "Decide" below).
+    - cron: "*/30 17-23 * 9-12,1 0"   # Sunday afternoon and evening (UTC)
+    - cron: "*/30 0-5 * 9-12,1 1"     # Sunday night games (early Monday UTC)
+    - cron: "*/30 0-5 * 9-12,1 2"     # Monday night
+    - cron: "*/30 0-5 * 9-12,1 5"     # Thursday night
+    - cron: "0 18-23 * 12,1 6"        # late-season Saturday games, hourly
+    - cron: "0 0-5 * 12,1 0"
   workflow_dispatch:        # "Run workflow" button on the Actions tab
   push:
     branches: [main]
@@ -21,6 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       download: ${{ steps.download.outcome }}
+      go: ${{ steps.go.outputs.go }}
     steps:
       - uses: actions/checkout@v7
 
@@ -48,9 +57,22 @@ jobs:
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
         run: python3 espn_league_backup.py 642523760
 
+      # A game-day run with no fresh ESPN data has nothing new to show: skip the rest quietly.
+      # Pushes, manual runs and the daily run always publish (from the saved copy if need be).
+      - name: Decide whether to publish
+        id: go
+        run: |
+          if [ "${{ steps.download.outcome }}" = "success" ] || [ "${{ github.event_name }}" != "schedule" ] || [ "${{ github.event.schedule }}" = "0 11 * * *" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "Game-day refresh skipped: ESPN could not be read, so there is nothing new to publish."
+          fi
+
       # The published page is encrypted with the site password (secret SITE_PASSWORD).
       # Without the secret the build stops here, so an unprotected site is never published.
       - name: Build site
+        if: steps.go.outputs.go == 'true'
         env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
@@ -59,19 +81,23 @@ jobs:
 
       # Render every page in headless Chrome; a broken build never replaces the live site
       - name: Test every page
+        if: steps.go.outputs.go == 'true'
         run: python3 tests/route_test.py && python3 tests/scroll_test.py
 
       - name: Test the password page
+        if: steps.go.outputs.go == 'true'
         env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: python3 tests/gate_test.py
 
       - uses: actions/upload-pages-artifact@v5
+        if: steps.go.outputs.go == 'true'
         with:
           path: _site
 
   deploy:
     needs: build
+    if: needs.build.outputs.go == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -82,7 +108,8 @@ jobs:
 
   check:
     needs: [build, deploy]
-    if: needs.build.outputs.download == 'failure'
+    # only the daily run and manual or push runs report a failed download (no email every 30 minutes)
+    if: needs.build.outputs.download == 'failure' && needs.build.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
       - run: |

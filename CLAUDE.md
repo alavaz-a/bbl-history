@@ -60,6 +60,13 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    page tabs (`tabs(..., 'pin')`), a "Your week" card for the manager picked on the device
    (localStorage `bbl-me`), a loading screen, and a reload when `version.txt` shows a newer build.
    route_test.py also lays every page out at 375px and fails if anything sticks out.
+   Odds: `simulate_odds()` in analytics.py (seeded Monte Carlo) gives playoff, bye, final and
+   title chances for the season in progress and the odds-by-week history. All-time records get
+   week-by-week reigns (`lead` records; Reigns tab in the record book, `reignsPage()`).
+   site/pages_g.js: odds tables and chart, weekly awards on the recap, the Compare page
+   (`#/compare/a/b`) and share cards (canvas images of a result or record, `shareGame` /
+   `shareRecord`). The Toilet Bowl bracket marks its winner and the Fantasy Loser (last place;
+   punishment text in `PUNISHMENT`, bracket.js).
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
    LOSERS_CONSOLATION_LADDER); never "consolation" in anything shown on the site.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each
@@ -80,6 +87,10 @@ cookies (the league is meant to be "viewable to public"), or with secrets ESPN_S
 set. If the download fails it still deploys from the saved copy, then a "check" job fails the run
 so GitHub emails the owner. It does not commit the fresh download back; snapshot the new league
 into the private repo by hand (e.g. at season end).
+
+Game days (September to January) it also runs every 30 minutes while NFL games are on, for live
+scores, projections and odds; those runs publish only when the ESPN download worked, and never
+raise the "check" failure.
 
 ## Rebuild locally
 

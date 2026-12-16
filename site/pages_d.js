@@ -55,8 +55,9 @@ PAGES.versus = (m = 'all', o = 'all', y = 'all') => {
 // ================================================================ RECORD BOOK
 TITLES.records = 'Record book';
 TITLES.record = 'Record';
-PAGES.records = (cat = 'overview') => {
+PAGES.records = (cat = 'overview', scope = 'alltime') => {
   const head = `<div class="ph"><h1>Record book</h1></div>` + tabs([['overview', 'Overview', '#/records']].concat(CATS.map(([k, l]) => [k, l, '#/records/' + k])), cat, 'pin');
+  if (cat === 'reigns') return head + reignsPage(scope);
   if (cat === 'milestones') {
     const ms = X.milestones;
     return head + sec('Milestone watch', table([{t: 'Manager', l: 1}, {t: 'Milestone', l: 1}, {t: 'Has'}, {t: 'To go'}], ms.watch.map(w => [mchip(w.m), `${f0(w.next)} ${ms.labels[w.kind]}`, f0(w.have), f0(w.left)])))
@@ -76,6 +77,34 @@ PAGES.records = (cat = 'overview') => {
   return head + groups.map(gname => sec(gname, `<div class="recs">${recs.filter(r => r.group === gname).map(r => { const e = r.top[0]; if (!e) return '';
     return `<a class="recc" href="#/record/${r.id}"><div class="k">${esc(r.name)}</div><div class="v">${fmtRec(r, e.v)} <span class="sub">${esc(unitOf(r, e.v))}</span></div><div class="d">${esc(e.pi != null ? pn(e.pi) + ' · ' : '')}${esc(mname(e.m))}${e.y ? ' · ' + e.y : ''}${e.wk ? ' wk ' + e.wk : ''}</div></a>`; }).join('')}</div>`)).join('');
 };
+// How long each holder kept a record. Entries with a week are measured in league weeks (playoff
+// weeks included, offseason not), season-long records in seasons. The last reign runs to now.
+function reignInfo(r) {
+  const reign = r.reign || [], byWeek = reign.some(x => x.wk);
+  const len = y => Math.max(1, ...Object.keys((SY(y) || {lineups: {}}).lineups).map(Number), ...G.filter(g => g.y === y).map(g => g.p));
+  const at = x => byWeek ? S.filter(z => z.year < x.y).reduce((a, z) => a + len(z.year), 0) + (x.wk || 1) : S.findIndex(z => z.year === x.y);
+  const nowAt = byWeek ? S.slice(0, -1).reduce((a, z) => a + len(z.year), 0) + Math.max(1, latest.latestWeek || len(latest.year)) : S.length - 1;
+  const spans = reign.map((x, i) => Math.max(1, (i + 1 < reign.length ? at(reign[i + 1]) : nowAt + 1) - at(x)));
+  const onTop = {}; reign.forEach((x, i) => { onTop[x.m] = (onTop[x.m] || 0) + spans[i]; });
+  return {reign, spans, byWeek, unit: n => plural(n, byWeek ? 'week' : 'season'), longest: spans.length ? spans.indexOf(Math.max(...spans)) : -1, onTop, topM: Object.entries(onTop).sort((a, b) => b[1] - a[1])[0]};
+}
+// records with a reign history, by kind: all-time totals, single-season marks, single-game marks
+const REIGN_SCOPES = [['alltime', 'All-time records', r => r.lead], ['season', 'Single-season records', r => !r.lead && r.cat === 'season'], ['game', 'Single-game records', r => !r.lead && r.cat !== 'season']];
+function reignsPage(scope) {
+  const SC = REIGN_SCOPES.find(x => x[0] === scope) || REIGN_SCOPES[0];
+  const list = X.records.filter(r => (r.reign || []).length && SC[2](r)).map(r => ({r, I: reignInfo(r)}));
+  const head = tabs(REIGN_SCOPES.map(([k, t]) => [k, t, '#/records/reigns/' + k]), SC[0]);
+  if (!list.length) return head + empty('No reigns tracked here yet.');
+  const unit = list[0].I.unit;
+  const now = list.map(({r, I}) => { const c = I.reign[I.reign.length - 1], n = I.spans[I.spans.length - 1]; return [`<a href="#/record/${r.id}">${esc(r.name)}</a>`, mlink(c.m), {h: `${fmtRec(r, c.v)} <span class="sub">${esc(unitOf(r, c.v))}</span>`, v: c.v}, {h: unit(n), v: n}, {h: `${c.y}${c.wk ? ' wk ' + c.wk : ''}`, v: c.y * 100 + (c.wk || 0)}]; });
+  const per = {}; list.forEach(({I}) => { I.reign.forEach((x, i) => { const p = per[x.m] = per[x.m] || {time: 0, n: 0, held: 0, best: 0}; p.time += I.spans[i]; p.n++; p.best = Math.max(p.best, I.spans[i]); if (i === I.reign.length - 1) p.held++; }); });
+  const all = list.flatMap(({r, I}) => I.reign.map((x, i) => ({r, x, n: I.spans[i], cur: i === I.reign.length - 1}))).sort((a, b) => b.n - a.n);
+  const changes = list.reduce((a, {I}) => a + I.reign.length - 1, 0), king = Object.entries(per).sort((a, b) => b[1].time - a[1].time)[0];
+  return head + `${stats([card('Records tracked', list.length), card('Times a record changed hands', f0(changes)), card('Most time on top', unit(king[1].time), mlink(king[0]) + ' · all records added up'), card('Longest single reign', unit(all[0].n), `${mlink(all[0].x.m)} · ${esc(all[0].r.name)}`)])}
+  ${sec('Who holds what', table([{t: 'Record', l: 1}, {t: 'Holder', l: 1}, {t: 'Mark'}, {t: 'Held for'}, {t: 'Since'}], now, {stack: false}), SC[0] === 'alltime' ? 'All-time totals from regular-season games. The holder is whoever leads the running total; rate records need 14 games.' : 'The current record and how long it has stood.')}
+  ${sec('Time on top by manager', table([{t: 'Manager', l: 1}, {t: 'Held now'}, {t: 'Total time on top'}, {t: 'Reigns'}, {t: 'Longest reign'}], Object.entries(per).sort((a, b) => b[1].time - a[1].time).map(([m, p]) => [mchip(m), p.held, {h: unit(p.time), v: p.time}, p.n, {h: unit(p.best), v: p.best}])), 'Every record in this group added together, so holding three records for ten weeks counts as thirty.')}
+  ${sec('Longest reigns', table([{t: '#'}, {t: 'Record', l: 1}, {t: 'Holder', l: 1}, {t: 'Length'}, {t: 'From'}], all.slice(0, 15).map((z, i) => [i + 1, `<a href="#/record/${z.r.id}">${esc(z.r.name)}</a>`, mchip(z.x.m), {h: unit(z.n) + (z.cur ? ' <span class="pill good">current</span>' : ''), v: z.n}, `${z.x.y}${z.x.wk ? ' wk ' + z.x.wk : ''}`]), {sort: false, stack: false}))}`;
+}
 PAGES.record = (id, which = 'top', y = 'all') => {
   const r = RECS[id]; if (!r) return empty('Record not found.');
   if (which !== 'bottom' || !r.bottom) which = 'top';
@@ -88,24 +117,17 @@ PAGES.record = (id, which = 'top', y = 'all') => {
   const cur = reign[reign.length - 1];
   const holders = [...new Set(reign.map(x => x.m))];
   const byM = {}; list.forEach(x => { if (!byM[x.m]) byM[x.m] = x; });
-  // how long each holder kept the record: in weeks when entries carry a week, otherwise in seasons
-  const byWeek = reign.some(x => x.wk), len = y => Math.max(1, ...Object.keys((SY(y) || {lineups: {}}).lineups).map(Number), ...G.filter(g => g.y === y).map(g => g.p));
-  const at = x => byWeek ? S.filter(z => z.year < x.y).reduce((a, z) => a + len(z.year), 0) + (x.wk || 1) : S.findIndex(z => z.year === x.y);
-  const nowAt = byWeek ? S.slice(0, -1).reduce((a, z) => a + len(z.year), 0) + Math.max(1, latest.latestWeek || len(latest.year)) : S.length - 1;
-  const spans = reign.map((x, i) => Math.max(1, (i + 1 < reign.length ? at(reign[i + 1]) : nowAt + 1) - at(x)));
-  const unit = n => plural(n, byWeek ? 'week' : 'season');
-  const longest = spans.length ? spans.indexOf(Math.max(...spans)) : -1, onTop = {};
-  reign.forEach((x, i) => { onTop[x.m] = (onTop[x.m] || 0) + spans[i]; });
-  const topM = Object.entries(onTop).sort((a, b) => b[1] - a[1])[0];
+  const {spans, unit, longest, topM} = reignInfo(r);
   return `<div class="tagline"><a href="#/records/${r.cat}">← ${esc((CATS.find(c => c[0] === r.cat) || [0, 'Records'])[1])}</a> · ${esc(r.group)}</div>
   <div class="ph"><h1>${esc(which === 'bottom' ? r.lowName : r.name)}</h1></div>
   <p class="lede">${esc(r.desc)}</p>
   ${r.bottom ? tabs([['top', r.name, `#/record/${id}/top/${y}`], ['bottom', r.lowName, `#/record/${id}/bottom/${y}`]], which) : ''}
   ${e ? `<div class="bigrec"><div class="v">${fmtRec(r, e.v)} <span class="sub">${esc(unitOf(r, e.v))}</span></div>${entryWho(e)}<div class="sub">${entryWhen(e)}</div></div>` : ''}
-  ${which === 'top' && reign.length ? stats([card('Current reign', unit(spans[spans.length - 1]), `${esc(mname(cur.m))} · since ${cur.y}${cur.wk ? ' wk ' + cur.wk : ''}`), card('Changed hands', reign.length > 1 ? plural(reign.length - 1, 'time') : 'Never', `${plural(holders.length, 'holder')} · ${Math.round(100 * holders.length / mids.length)}% of managers`), card('Longest reign', unit(spans[longest]), esc(mname(reign[longest].m))), topM ? card('Most time on top', unit(topM[1]), esc(mname(topM[0]))) : '']) : ''}
+  ${e && which === 'top' ? `<div class="row"><button type="button" class="btn" onclick="shareRecord('${id}')">Share this record</button></div>` : ''}
+  ${which === 'top' && reign.length ? stats([card(r.lead ? 'Current leader for' : 'Current reign', unit(spans[spans.length - 1]), `${esc(mname(cur.m))} · since ${cur.y}${cur.wk ? ' wk ' + cur.wk : ''}`), card('Changed hands', reign.length > 1 ? plural(reign.length - 1, 'time') : 'Never', `${plural(holders.length, 'holder')} · ${Math.round(100 * holders.length / mids.length)}% of managers`), card('Longest reign', unit(spans[longest]), esc(mname(reign[longest].m))), topM ? card('Most time on top', unit(topM[1]), esc(mname(topM[0]))) : '']) : ''}
   ${sec(`${y === 'all' ? 'Top ' + Math.max(list.length, 1) : 'Best of ' + y}${yrs.length > 1 ? ' ' + select('Season', [[`#/record/${id}/${which}/all`, 'All time']].concat(yrs.map(z => [`#/record/${id}/${which}/${z}`, String(z)])), `#/record/${id}/${which}/${y}`) : ''}`, table([{t: '#'}, {t: 'Who', l: 1}, {t: 'Value'}, {t: 'When', l: 1}], list.map((x, i) => [i + 1, entryWho(x), {h: `<b>${fmtRec(r, x.v)}</b>`, v: x.v}, entryWhen(x)]), {sort: false}))}
   ${sec('Best by manager', table([{t: 'Manager', l: 1}, {t: 'Best'}, {t: 'When', l: 1}], Object.values(byM).map(x => [mchip(x.m), fmtRec(r, x.v), entryWhen(x)]), {sort: false}))}
-  ${which === 'top' && reign.length > 1 ? sec('Record history', `<div class="timeline">${reign.map((x, i) => `<div class="tl"><b>${fmtRec(r, x.v)}</b> ${entryWho(x)}<span class="sub">${x.y}${x.wk ? ' wk ' + x.wk : ''} · held ${unit(spans[i])}${i === reign.length - 1 ? ' so far' : ''}</span></div>`).reverse().join('')}</div>`, 'Every time this record was set or broken, newest first.') : ''}`;
+  ${which === 'top' && reign.length > 1 ? sec('Record history', `<div class="timeline">${reign.map((x, i) => `<div class="tl"><b>${fmtRec(r, x.v)}</b> ${entryWho(x)}<span class="sub">${x.y}${x.wk ? ' wk ' + x.wk : ''} · held ${unit(spans[i])}${i === reign.length - 1 ? ' so far' : ''}</span></div>`).reverse().join('')}</div>`, r.lead ? 'Every time the all-time lead changed hands, newest first. The number is where each leader stood when they were passed (or stands now).' : 'Every time this record was set or broken, newest first.') : ''}`;
 };
 
 // ================================================================ ACHIEVEMENTS
@@ -163,7 +185,7 @@ PAGES.manager = m => {
   </div>
   ${sec('Favorite players', table([{t: 'Player', l: 1}, {t: 'Starts'}, {t: 'Pts started'}], fav.map(([pi, pts, n]) => [pchip(pi), n, f1(pts)])), 'Most points scored in this manager\'s starting lineups.')}
   ${[['Records held', held.filter(r => !dubious(r))], ['Unwanted records', held.filter(dubious)]].map(([title, held]) => title === 'Unwanted records' && !held.length ? '' : sec(title, held.length ? `<div class="recs">${held.map(r => `<a class="recc" href="#/record/${r.id}"><div class="k">${esc(r.name)}</div><div class="v">${fmtRec(r, r.top[0].v)} <span class="sub">${esc(unitOf(r, r.top[0].v))}</span></div><div class="d">${entryWhen(r.top[0])}</div></a>`).join('')}</div>` : empty('None yet.'))).join('')}
-  <div class="row"><a class="btn" href="#/badges/${m}">Trophy case →</a><a class="btn" href="#/draft/${m}">Drafts →</a><a class="btn" href="#/moves/${m}">Transactions →</a></div>`;
+  <div class="row"><a class="btn" href="#/badges/${m}">Trophy case →</a><a class="btn" href="#/compare/${m}">Compare →</a><a class="btn" href="#/draft/${m}">Drafts →</a><a class="btn" href="#/moves/${m}">Transactions →</a></div>`;
 };
 
 // ================================================================ ABOUT

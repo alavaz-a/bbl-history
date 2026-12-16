@@ -9,7 +9,9 @@ transaction value, player aggregates, records, streaks, milestones and badges.
 All formulas are our own and are explained on the site's "How stats work" page.
 """
 import math
+import random
 from collections import defaultdict
+from itertools import groupby
 
 BENCH = {20, 21}
 STARTER_SLOTS = [("QB", 0), ("RB", 2), ("WR", 4), ("TE", 6), ("D/ST", 16), ("K", 17)]
@@ -871,6 +873,45 @@ def compute(D, starter_stats):
                             ("medals", "Medal drought", "Completed seasons since the last top-3 finish.")):
         add(f"k-dry-{key}", "streaks", "Droughts", name, desc,
             [dict(m=m, v=c["streaks"]["drought"].get(key, 0)) for m, c in careers.items()], "")
+    # ---- reigns for all-time records that build up week by week (regular season): who led after
+    # each week. A reign starts when someone passes the leader; "v0" is the mark when they took over
+    # and "v" the mark when they lost it (or now).
+    timeline = sorted(((s["year"], r["wk"], t["owner"], r) for s in S for t in s["teams"]
+                       for r in out["seasons"][str(s["year"])]["tw"].get(str(t["id"]), [])), key=lambda x: (x[0], x[1]))
+    tot = defaultdict(lambda: defaultdict(float))
+    won, lost = (lambda r: r["res"] == "W"), (lambda r: r["res"] == "L")
+    CUM = {"c-wins": won, "c-losses": lost, "c-apw": lambda r: r["apW"], "c-apl": lambda r: r["apL"],
+           "c-pf": lambda r: r["pts"], "c-pa": lambda r: r["oppPts"], "c-highs": lambda r: r["high"], "c-lows": lambda r: r["low"],
+           "c-top3": lambda r: r["top3"], "c-tophalf": lambda r: r["topHalf"],
+           "c-blowW": lambda r: won(r) and r["pts"] - r["oppPts"] >= BLOWOUT, "c-blowL": lambda r: lost(r) and r["oppPts"] - r["pts"] >= BLOWOUT,
+           "c-narW": lambda r: won(r) and r["pts"] - r["oppPts"] < NARROW, "c-narL": lambda r: lost(r) and r["oppPts"] - r["pts"] < NARROW}
+    MIN_GAMES = 14   # rate records need a season's worth of games
+    RATE = {"c-winpct": lambda t: (t["c-wins"] + t["ties"] / 2) / t["games"],
+            "c-appct": lambda t: (t["c-apw"] + t["apT"] / 2) / max(1, t["c-apw"] + t["c-apl"] + t["apT"]),
+            "c-ppg": lambda t: t["c-pf"] / t["games"]}
+    DIGITS = {"c-winpct": 4, "c-appct": 4}
+    holder, career_reigns = {}, defaultdict(list)
+    for (y, wk), grp in groupby(timeline, key=lambda x: (x[0], x[1])):
+        for _, _, m, r in grp:
+            t = tot[m]
+            t["games"] += 1; t["ties"] += r["res"] == "T"; t["apT"] += r.get("apT", 0)
+            for rid, f in CUM.items():
+                t[rid] += f(r)
+        for rid in list(CUM) + list(RATE):
+            vals = {m: (RATE[rid](t) if rid in RATE else t[rid]) for m, t in tot.items()
+                    if rid not in RATE or t["games"] >= MIN_GAMES}
+            if not vals or max(vals.values()) <= 0:
+                continue
+            cur = holder.get(rid)
+            top = max(vals, key=lambda m: (vals[m], cur is not None and m == cur["m"], tot[m]["c-pf"]))
+            if cur is None or (top != cur["m"] and vals[top] > vals.get(cur["m"], float("-inf"))):
+                cur = holder[rid] = dict(m=top, y=y, wk=wk, v0=round(vals[top], DIGITS.get(rid, 2)))
+                career_reigns[rid].append(cur)
+            cur["v"] = round(vals[cur["m"]], DIGITS.get(rid, 2))
+    for rec in recs:
+        if rec["id"] in career_reigns:
+            rec["reign"] = career_reigns[rec["id"]]
+            rec["lead"] = True   # a running total: the "record" is whoever leads
     out["records"] = recs
 
     # ------------------------------------------------------------------ milestones
@@ -910,7 +951,8 @@ def compute(D, starter_stats):
     for rec in recs:
         for r in rec.get("reign", [])[1:]:
             if r.get("y") and r.get("wk"):
-                feed.append(dict(y=r["y"], wk=r["wk"], type="record", rec=rec["id"], m=r["m"], v=r["v"]))
+                feed.append(dict(y=r["y"], wk=r["wk"], type="record", rec=rec["id"], m=r["m"], v=r.get("v0", r["v"]),
+                                 **({"lead": True} if rec.get("lead") else {})))
     for h in ms_hit:
         feed.append(dict(y=h["y"], wk=h["wk"], type="milestone", m=h["m"], kind=h["kind"], n=h["n"]))
     for b in out["badges"]:
@@ -919,7 +961,113 @@ def compute(D, starter_stats):
                 feed.append(dict(y=e["y"], wk=e["wk"], type="badge", badge=b["id"], m=e["m"]))
     feed.sort(key=lambda f: (-f["y"], -f["wk"]))
     out["feed"] = feed[:400]
+
+    # ------------------------------------------------------------------ playoff and title odds
+    for s in S:
+        x = out["seasons"][str(s["year"])]
+        weeks = sorted({g["p"] for g in s["games"] if g["tier"] == "NONE"})
+        if not weeks:
+            continue
+        if not s["champ"]:
+            x["odds"] = simulate_odds(s, None, 10000)
+        hist = {w: simulate_odds(s, w, 1500) for w in weeks}
+        x["oddsWeeks"] = dict(weeks=weeks, po={str(t["id"]): [hist[w][str(t["id"])]["po"] for w in weeks] for t in s["teams"]},
+                              title={str(t["id"]): [hist[w][str(t["id"])]["title"] for w in weeks] for t in s["teams"]})
     return out
+
+
+def seed_order(B):
+    """Seeds in bracket order for B slots: 1 plays B, and 1 and 2 can only meet in the final."""
+    o = [1]
+    while len(o) < B:
+        n = len(o) * 2 + 1
+        o = [v for i, x in enumerate(o) for v in ((n - x, x) if i % 2 else (x, n - x))]
+    return o
+
+
+def simulate_odds(s, upto, n_sims):
+    """Chance (%) of making the playoffs, getting a bye, reaching the final and winning the title.
+
+    upto = None: from where the season stands now (finished games are fixed, ESPN's projection is
+    used for the games in play). upto = w: as things stood after regular-season week w, for the
+    odds-by-week chart. Each remaining score is drawn from a normal curve around the team's scoring
+    average (pulled a little toward the league average) with the league's week-to-week spread.
+    The same data always gives the same numbers (the random seed is fixed)."""
+    rng = random.Random(s["year"] * 1000 + (upto or 0))
+    tids = [t["id"] for t in s["teams"]]
+    reg = [g for g in s["games"] if g["tier"] == "NONE"]
+    later = [(u["p"], u["h"], u["a"]) for u in s.get("upcoming", []) if u.get("tier", "NONE") == "NONE"]
+    played = [g for g in reg if upto is None or g["p"] <= upto]
+    rest = [(g["p"], g["h"], g["a"]) for g in reg if upto is not None and g["p"] > upto] + later
+    pts = defaultdict(list)
+    w0, pf0 = defaultdict(float), defaultdict(float)
+    for g in played:
+        pts[g["h"]].append(g["hs"]); pts[g["a"]].append(g["as_"])
+        pf0[g["h"]] += g["hs"]; pf0[g["a"]] += g["as_"]
+        if g["win"] == "HOME": w0[g["h"]] += 1
+        elif g["win"] == "AWAY": w0[g["a"]] += 1
+        else: w0[g["h"]] += .5; w0[g["a"]] += .5
+    allp = [v for l in pts.values() for v in l]
+    lg = sum(allp) / len(allp) if allp else 115.0
+    dev = [v - sum(l) / len(l) for l in pts.values() for v in l if len(l) > 2]
+    sd = max(15.0, (sum(d * d for d in dev) / len(dev)) ** .5) if len(dev) > 10 else 24.0
+    mu = {t: (sum(pts[t]) + 4 * lg) / (len(pts[t]) + 4) for t in tids}
+    n_po = s["playoffTeams"]
+    B = 2 ** max(1, math.ceil(math.log2(max(2, n_po))))
+    R = int(math.log2(B)); first = s["finalPeriod"] - R + 1
+    order = seed_order(B)
+    wks = lambda p: len(s["periodWeeks"].get(str(p), [p]))
+    fixed_seeds = upto is None and s["regDone"] and all(t.get("seed") for t in s["teams"])
+    actual, proj = {}, {}
+    if upto is None:
+        for g in s["games"]:
+            if g["tier"] == "WINNERS_BRACKET":
+                actual[(g["p"], frozenset((g["h"], g["a"])))] = g["h"] if g["win"] == "HOME" else g["a"]
+        for u in s.get("upcoming", []):
+            if u.get("tier") == "WINNERS_BRACKET" and u.get("hp") and u.get("ap"):
+                proj[(u["p"], frozenset((u["h"], u["a"])))] = {u["h"]: u["hp"], u["a"]: u["ap"]}
+    cnt = {t: dict(po=0, bye=0, final=0, title=0, wins=0.0) for t in tids}
+    for _ in range(n_sims):
+        w, pf = dict(w0), dict(pf0)
+        for _, h, a in rest:
+            hs, as_ = rng.gauss(mu[h], sd), rng.gauss(mu[a], sd)
+            pf[h] = pf.get(h, 0) + hs; pf[a] = pf.get(a, 0) + as_
+            if hs > as_: w[h] = w.get(h, 0) + 1
+            else: w[a] = w.get(a, 0) + 1
+        if fixed_seeds:
+            by_seed = {t["seed"]: t["id"] for t in s["teams"]}
+        else:
+            ranked = sorted(tids, key=lambda t: (-w.get(t, 0), -pf.get(t, 0)))
+            by_seed = {i + 1: t for i, t in enumerate(ranked)}
+        for t in tids:
+            cnt[t]["wins"] += w.get(t, 0)
+        slots = [by_seed.get(sd_) if sd_ <= n_po else None for sd_ in order]
+        for sd_ in range(1, n_po + 1):
+            cnt[by_seed[sd_]]["po"] += 1
+        for i in range(0, B, 2):
+            if (slots[i] is None) != (slots[i + 1] is None):
+                cnt[slots[i] if slots[i] is not None else slots[i + 1]]["bye"] += 1
+        for r in range(R):
+            p, nxt = first + r, []
+            if len(slots) == 2:
+                for t in slots:
+                    if t is not None: cnt[t]["final"] += 1
+            for i in range(0, len(slots), 2):
+                a, b = slots[i], slots[i + 1]
+                if a is None or b is None:
+                    nxt.append(a if b is None else b); continue
+                key = (p, frozenset((a, b)))
+                if key in actual:
+                    nxt.append(actual[key]); continue
+                k = wks(p)
+                ma, mb = (proj[key][a], proj[key][b]) if key in proj else (mu[a] * k, mu[b] * k)
+                nxt.append(a if rng.gauss(ma, sd * k ** .5) > rng.gauss(mb, sd * k ** .5) else b)
+            slots = nxt
+        if slots and slots[0] is not None:
+            cnt[slots[0]]["title"] += 1
+    return {str(t): dict(po=round(100 * c["po"] / n_sims, 1), bye=round(100 * c["bye"] / n_sims, 1),
+                         final=round(100 * c["final"] / n_sims, 1), title=round(100 * c["title"] / n_sims, 1),
+                         wins=round(c["wins"] / n_sims, 1)) for t, c in cnt.items()}
 
 
 # ---------------------------------------------------------------------------- helpers

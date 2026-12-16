@@ -68,6 +68,12 @@ HARNESS = r"""
   check('your-week card appears', [...document.querySelectorAll('#main h2')].some(h => h.textContent.trim() === 'Your week'), '');
   check('back button hidden on home', getComputedStyle(document.getElementById('backbtn')).display === 'none', '');
   setMe('');
+  // 11. share card: an image is made and the share sheet opens
+  // (a game whose logos are saved copies, so the test needs no network)
+  const anyGame = G.slice().reverse().find(g => [g.h, g.a].every(t => /^logos\//.test(logoOf(g.s, team(g.s, t))))) || G[G.length - 1];
+  await nav(gameLink(anyGame)); await Promise.race([shareGame(anyGame.y, anyGame.i).catch(e => { window.__shareErr = String(e); }), wait(8000)]); await wait(100);
+  check('share card opens', document.body.classList.contains('sharing') && /^blob:/.test(document.getElementById('shareimg').src), (window.__shareErr || '') + ' ' + document.getElementById('shareimg').src.slice(0, 30));
+  closeShare();
   const pre = document.createElement('pre'); pre.id = 'RESULT'; pre.textContent = JSON.stringify({out, err: window.__err || []}); document.body.appendChild(pre);
 })();
 </script>

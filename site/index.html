@@ -42,7 +42,7 @@ main{max-width:980px;margin:0 auto;padding:14px 12px;min-width:0;overflow-x:clip
 .bnav .ic{width:23px;height:23px}.bnav .on{color:var(--acc)}
 /* menu sheet */
 .sheet{position:fixed;inset:0;z-index:40;display:none}
-body.menu #menusheet,body.searching #search{display:block}
+body.menu #menusheet,body.searching #search,body.sharing #sharesheet{display:block}
 .sheet .bg{position:absolute;inset:0;background:rgba(0,0,0,.6)}
 .sheet .pn{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
 .sheet .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -234,6 +234,10 @@ body.locked>:not(#gate):not(#splash):not(script){display:none!important}body.loc
 <div class="sheet" id="menusheet" role="dialog" aria-label="All sections">
   <div class="bg" onclick="document.body.classList.remove('menu')"></div>
   <div class="pn"><div class="grid" id="sheetgrid"></div></div>
+</div>
+<div class="sheet" id="sharesheet" role="dialog" aria-label="Share image">
+  <div class="bg" onclick="closeShare()"></div>
+  <div class="pn"><img id="shareimg" alt="Image to share"><div class="row"><button type="button" class="btn go" id="sharego">Share</button><a class="btn" id="sharedl">Save image</a><button type="button" class="btn" onclick="closeShare()">Close</button></div><p class="note">On iPhone you can also press and hold the picture to save or copy it.</p></div>
 </div>
 <div class="sheet" id="search" role="dialog" aria-label="Search">
   <div class="bg" onclick="closeSearch()"></div>

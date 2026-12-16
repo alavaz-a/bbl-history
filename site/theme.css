@@ -36,6 +36,8 @@ a.li.sr{justify-content:flex-start;color:var(--ink)}a.li.sr .ct{display:flex;fle
 .award.mine{margin-bottom:8px;border-color:rgba(57,255,90,.5)}.award.mine b{font-size:17px}
 .linkbtn{background:none;border:0;padding:6px 2px;color:var(--mut);font:500 13px var(--body);text-decoration:underline}
 tr:has(.chip.me)>td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+#sharesheet .pn{top:50%;bottom:auto;transform:translateY(-50%);max-height:92vh;text-align:center}#shareimg{width:100%;max-width:420px;border-radius:18px;border:1px solid var(--edge)}#sharesheet .row{justify-content:center}.btn.go{background:var(--acc);color:#04130a;border-color:var(--acc);font-weight:600}button.btn{font:inherit;font-size:14px;cursor:pointer}
+.awards.wk .award .k .ic{width:13px;height:13px;vertical-align:-2px}
 /* playoff brackets */
 .bkw{padding:10px 8px}
 .bkg{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(150px,1fr));min-width:calc(var(--n)*150px + (var(--n) - 1)*16px);column-gap:16px;row-gap:8px;align-items:center}
@@ -54,7 +56,9 @@ tr:has(.chip.me)>td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 .bs.tb .bnm{color:var(--mut);font-weight:500;font-size:12px}
 .bs .bt{font:600 10px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .bs .md .ic{width:15px;height:15px}
-.bkl{position:absolute;left:0;top:0;pointer-events:none}.bkl path{fill:none;stroke:rgba(57,255,90,.45);stroke-width:1.5}
+.bkl{position:absolute;left:0;top:0;pointer-events:none}.bkl path{fill:none;stroke:rgba(57,255,90,.45);stroke-width:1.5}.bkl path.lo{stroke:rgba(255,116,102,.55);stroke-dasharray:4 4}
+.bkg.cons{align-items:center}.lv{color:var(--neg)}.lz .ic{width:14px;height:14px;color:var(--neg);vertical-align:-3px}
+.award.win{border-color:rgba(230,255,87,.5)}.award.lose{border-color:rgba(255,116,102,.5)}.award.lose .k{color:var(--neg)}.award.win .k{color:var(--gold)}.award.win>.ic{color:var(--gold)}.award.lose>.ic{color:var(--neg)}
 .bpl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.bpl .bm{flex:1 1 150px;max-width:220px}
 /* floating chrome */
 .top{background:rgba(8,13,10,.55);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.07)}

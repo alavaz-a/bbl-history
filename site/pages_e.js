@@ -89,6 +89,7 @@ PAGES.league = y => {
     ${fact('Seeding tiebreaker', {TOTAL_POINTS_SCORED: 'Total points scored', H2H_RECORD: 'Head-to-head record', INTRA_DIVISION_RECORD: 'Division record', TOTAL_POINTS_AGAINST: 'Points against'}[I.playoff.tie] || '')}
     ${fact('Starting lineup', starters.map(([k, n]) => `${n} ${k}`).join(' · '))}
     ${fact('Bench and IR', `${slots.BE || 0} bench · ${slots.IR || 0} injured reserve`)}
+    ${fact('Last-place punishment', PUNISHMENT)}
   </div>`;
   const moves = `<div class="list">
     ${fact('Draft', `${I.draft.type === 'SNAKE' ? 'Snake' : I.draft.type === 'AUCTION' ? 'Auction' : esc(I.draft.type || '')} · ${fmtDay(I.draft.date)}`)}

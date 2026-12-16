@@ -125,8 +125,10 @@ def load_season(folder):
         if m.get("winner") in (None, "UNDECIDED"):
             # ESPN's projected score for each side's current lineup (present for the week in play)
             proj = lambda x: round(x["totalProjectedPointsLive"], 1) if x.get("totalProjectedPointsLive") else None
+            # points so far while the games are being played (0 before kickoff)
+            live = lambda x: round(x["totalPointsLive"], 2) if x.get("totalPointsLive") else None
             upcoming.append(dict(p=m["matchupPeriodId"], tier=m.get("playoffTierType", "NONE"),
-                                 h=h["teamId"], a=a["teamId"], hp=proj(h), ap=proj(a)))
+                                 h=h["teamId"], a=a["teamId"], hp=proj(h), ap=proj(a), hl=live(h), al=live(a)))
             continue
         games.append(dict(p=m["matchupPeriodId"], tier=m.get("playoffTierType", "NONE"),
             h=h["teamId"], a=a["teamId"], hs=round(h.get("totalPoints", 0), 2),
@@ -379,6 +381,7 @@ def main():
             t["owner"] = ids.get(t["owner"], "m0")
         s["info"]["creator"] = ids.get(s["info"]["creator"])
     data = dict(siteName=SITE_NAME, built=datetime.date.today().strftime("%b %d, %Y").replace(" 0", " "),
+                builtAt=int(datetime.datetime.now(datetime.timezone.utc).timestamp() * 1000),
                 managers={ids[g]: n for g, n in managers.items()},
                 players=PLAYERS, seasons=seasons)
     import analytics
