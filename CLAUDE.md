@@ -40,6 +40,9 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    Wayback Machine; a team whose logo is gone for good shows its manager's nearest-season logo.
    Tables on phones: `table()` turns a table with several team columns into one card per row
    (`stack`), and `markScroll()` pins the name column of any table wider than the screen.
+   Look previews: `site/looks.css` holds three trial designs (glass, neon, graphite) that only
+   apply with `?look=<name>` in the URL (a switcher bar appears; `?look=off` returns). The
+   default design is untouched until the owner picks one.
 4. `tests/route_test.py` renders every route in headless Chrome and fails on exceptions or NaN/undefined
    text. `tests/phone.sh '#/route' out.png [height] [scroll]` screenshots a page at iPhone width (375px frame);
    `tests/text.sh '#/route'` prints a page's visible text for proofreading.
