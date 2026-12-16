@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Render every page of _site/index.html in headless Chrome and report problems.
+Usage: python3 tests/route_test.py [--limit-players N]"""
+import json, re, subprocess, sys, tempfile, html as H
+from pathlib import Path
+
+here = Path(__file__).resolve().parent.parent
+site = here / "_site" / "index.html"
+import os, shutil, platform
+CHROME = os.environ.get("CHROME") or next((c for c in ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+          shutil.which("google-chrome") or "", shutil.which("chromium") or "", shutil.which("chromium-browser") or ""] if c and os.path.exists(c)), "")
+
+HARNESS = r"""
+<script>
+window.__jsErr = [];
+addEventListener('error', e => __jsErr.push(String(e.message) + ' @' + e.lineno));
+setTimeout(() => {
+  const routes = ['#/', '#/about', '#/playoffs', '#/managers', '#/records', '#/badges', '#/versus', '#/players', '#/draft', '#/moves', '#/recap', '#/games', '#/season'];
+  ['alltime', 'playoff', 'advanced'].forEach(t => ['rating', 'score', 'share', 'finish', 'draftRank', 'mgrRank', 'coachRank', 'sos', 'luck'].forEach(m => routes.push(`#/history/${t}/${m}`)));
+  S.forEach(s => {
+    ['overview', 'teams', 'games', 'playoffs', 'draft', 'moves', 'players', 'badges', 'records'].forEach(t => routes.push(`#/season/${s.year}/${t}`));
+    ['stats', 'board', 'grades'].forEach(t => routes.push(`#/season/${s.year}/draft/${t}`));
+    routes.push(`#/season/${s.year}/moves/log`);
+    s.teams.forEach(t => { routes.push(`#/team/${s.year}/${t.id}`); routes.push(`#/season/${s.year}/overview/${t.id}`); routes.push(`#/season/${s.year}/moves/log/${t.id}`); });
+    ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'].forEach(p => routes.push(`#/season/${s.year}/players/${p}`));
+    [...new Set(s.games.map(g => g.p))].forEach(p => { routes.push(`#/games/${s.year}/${p}`); routes.push(`#/recap/${s.year}/${p}`); });
+    s.games.forEach((g, i) => routes.push(`#/game/${s.year}/${i}`));
+  });
+  mids.forEach(m => { routes.push('#/manager/' + m, '#/versus/' + m, '#/badges/' + m, '#/draft/' + m, '#/moves/' + m);
+    Object.keys(X.h2h[m] || {}).forEach(o => routes.push(`#/versus/${m}/${o}`)); });
+  ['total', 'avg', 'best', 'st', 'drafted', 'added', 'dropped', 'keepers', 'rings'].forEach(l => ['ALL', 'QB', 'K', 'D/ST'].forEach(p => routes.push(`#/players/${l}/${p}`)));
+  CATS.forEach(([c]) => routes.push('#/records/' + c));
+  X.records.forEach(r => { routes.push('#/record/' + r.id); if (r.bottom) routes.push(`#/record/${r.id}/bottom`); });
+  routes.push('#/badges//bad');
+  Object.keys(X.playersAll).slice(0, __PLIMIT__).forEach(pi => routes.push('#/player/' + pi));
+  routes.push('#/nonexistent', '#/team/1999/1', '#/game/2025/9999', '#/player/999999', '#/record/nope', '#/manager/zz');
+  const bad = [], sizes = {};
+  const t0 = performance.now();
+  for (const r of routes) {
+    window.__err = [];
+    history.replaceState(null, '', r);
+    const t = performance.now();
+    render();
+    const ms = performance.now() - t;
+    const txt = document.getElementById('main').innerText;
+    const html = document.getElementById('main').innerHTML;
+    const issues = [];
+    if (window.__err.length) issues.push('EXC ' + window.__err[0].split('\n').slice(0, 2).join(' | '));
+    if (/\bNaN\b/.test(txt)) issues.push('NaN');
+    if (/\bundefined\b/.test(txt)) issues.push('undefined');
+    if (/\[object Object\]/.test(txt)) issues.push('[object Object]');
+    if (/Infinity/.test(txt)) issues.push('Infinity');
+    if (html.length < 200) issues.push('tiny page (' + html.length + ')');
+    if (ms > 1500) issues.push('slow ' + Math.round(ms) + 'ms');
+    if (issues.length) bad.push(r + ' :: ' + issues.join('; '));
+    sizes[r] = html.length;
+  }
+  const out = {routes: routes.length, bad, jsErr: __jsErr, totalMs: Math.round(performance.now() - t0),
+    biggest: Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 5)};
+  const pre = document.createElement('pre'); pre.id = 'RESULT'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+}, 200);
+</script>
+"""
+
+def main():
+    limit = 100000
+    if "--limit-players" in sys.argv:
+        limit = int(sys.argv[sys.argv.index("--limit-players") + 1])
+    page = site.read_text().replace("</body>", HARNESS.replace("__PLIMIT__", str(limit)) + "</body>")
+    tmpdir = Path(tempfile.mkdtemp(prefix="bbltest"))
+    for f in site.parent.iterdir():
+        if f.name != "index.html":
+            (tmpdir / f.name).write_bytes(f.read_bytes())
+    (tmpdir / "index.html").write_text(page)
+    extra = ["--no-sandbox"] if platform.system() == "Linux" else []
+    dom = subprocess.run([CHROME, *extra, "--headless=new", "--disable-gpu", "--blink-settings=imagesEnabled=false",
+                          "--virtual-time-budget=600000", "--run-all-compositor-stages-before-draw",
+                          "--dump-dom", f"file://{tmpdir}/index.html"], capture_output=True, text=True, timeout=900).stdout
+    m = re.search(r'<pre id="RESULT">(.*?)</pre>', dom, re.S)
+    if not m:
+        print("NO RESULT (page crashed?)"); print(dom[-2000:]); sys.exit(2)
+    res = json.loads(H.unescape(m.group(1)))
+    print(f"routes: {res['routes']}  problems: {len(res['bad'])}  js errors: {len(res['jsErr'])}  total {res['totalMs']} ms")
+    for b in res["bad"][:80]:
+        print("  ", b)
+    for e in res["jsErr"][:10]:
+        print("  JS", e)
+    print("biggest pages:", res["biggest"])
+    sys.exit(1 if res["bad"] or res["jsErr"] else 0)
+
+if __name__ == "__main__":
+    main()

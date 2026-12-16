@@ -5,8 +5,8 @@ backups/
 league_*_backup/
 
 # Build output (the Action rebuilds and deploys it)
-data.json
-index.html
+/data.json
+/index.html
 _site/
 
 # Secrets, just in case
@@ -22,3 +22,6 @@ basic.json
 season.json
 week_*.json
 players.json
+
+# Local planning notes
+notes/

@@ -2,7 +2,7 @@ name: Rebuild site
 
 on:
   schedule:
-    - cron: "0 12 * * 2"   # Tuesdays 12:00 UTC, after Monday night games
+    - cron: "0 11 * * *"   # every day 11:00 UTC (6 AM Central)
   workflow_dispatch:        # "Run workflow" button on the Actions tab
   push:
     branches: [main]
@@ -52,8 +52,10 @@ jobs:
         run: |
           python3 build_data.py data.json backups/league_1042925420_full backups/league_642523760_backup
           python3 build_site.py
-          mkdir _site
-          cp index.html logo.jpg _site/
+
+      # Render every page in headless Chrome; a broken build never replaces the live site
+      - name: Test every page
+        run: python3 tests/route_test.py
 
       - uses: actions/upload-pages-artifact@v5
         with:

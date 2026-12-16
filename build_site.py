@@ -1,7 +1,20 @@
 #!/usr/bin/env python3
-"""Inject data.json into template.html -> index.html.  Usage: python3 build_site.py"""
+"""Assemble the site into _site/: index.html (app + data inlined), logo, icons, manifest.
+Usage: python3 build_site.py   (reads data.json and site/)"""
+import shutil
 from pathlib import Path
+
 here = Path(__file__).parent
+src, out = here / "site", here / "_site"
+JS = ["core.js", "pages_a.js", "pages_b.js", "pages_c.js", "pages_d.js"]
+
 data = (here / "data.json").read_text().replace("</", "<\\/")
-(here / "index.html").write_text((here / "template.html").read_text().replace("__DATA__", data))
-print("wrote index.html", (here / "index.html").stat().st_size, "bytes")
+app = "\n".join((src / f).read_text() for f in JS)
+assert "</script" not in app.lower(), "app code must not contain a closing script tag"
+html = (src / "index.html").read_text().replace("__DATA__", data).replace("__APP__", app)
+out.mkdir(exist_ok=True)
+(out / "index.html").write_text(html)
+for f in ["icon-180.png", "icon-512.png", "manifest.webmanifest"]:
+    shutil.copy(src / f, out / f)
+shutil.copy(here / "logo.jpg", out / "logo.jpg")
+print("wrote", out / "index.html", (out / "index.html").stat().st_size, "bytes")

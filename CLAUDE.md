@@ -14,19 +14,24 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
 
 ## How it works
 
-1. `espn_league_backup.py [LEAGUE_ID]` downloads every season of a league from ESPN's
-   unofficial v3 API into `backups/league_<ID>_backup/<season>/season.json` and `week_NN.json`.
-   It reads the `espn_s2` and `SWID` cookies from env vars ESPN_S2 / ESPN_SWID, or prompts.
-   Never write these to a file or commit them.
-2. `build_data.py data.json BACKUP_DIR [BACKUP_DIR ...]` merges the backups into one compact
-   `data.json`. Managers are matched across leagues by ESPN account ID, then given short ids
-   (m1, m2...) so account IDs are not published. Only first names are shown.
-3. `build_site.py` injects `data.json` into `template.html` and writes `index.html`,
-   a single page that needs only `logo.jpg` beside it (no server needed).
+1. `espn_league_backup.py [LEAGUE_ID] [--seasons ...] [--season-endpoint] [--everything] [--out DIR]`
+   downloads a league from ESPN's unofficial v3 API into `backups/league_<ID>_backup/<season>/`
+   (season.json, week_NN.json with lineups + the transaction log, players.json). Cookies come from
+   env ESPN_S2 / ESPN_SWID or a hidden prompt; a public league needs none. Never write them to a file.
+2. `build_data.py data.json DIR [DIR ...]` merges backups into `data.json` (base data: teams, games,
+   lineups with projections and NFL stat lines, picks, ESPN transaction log, trades from roster diffs)
+   and calls `analytics.py`, which computes every derived stat (all-play, luck, SOS, lineup efficiency,
+   Elo, season score, power rankings, mock schedules, draft/transaction value, records, streaks,
+   milestones, badges, feed). Managers get short ids (m1, m2...); only first names are published.
+3. `build_site.py` assembles `_site/` (index.html with site/*.js + data inlined, logo, icons, manifest).
+   The app is a single-page, hash-routed, mobile-first site (site/index.html = shell + CSS,
+   site/core.js = helpers/router/charts, site/pages_[a-d].js = pages).
+4. `tests/route_test.py` renders every route in headless Chrome and fails on exceptions or NaN/undefined
+   text. `tests/phone.sh '#/route' out.png` screenshots a page at iPhone width (375px frame).
 
 ## GitHub Action (.github/workflows/rebuild.yml)
 
-Runs Tuesdays 12:00 UTC, on push to main, and by hand. It checks out the private repo with a
+Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/route_test.py before deploying. It checks out the private repo with a
 read-only deploy key (secret BACKUP_DEPLOY_KEY) and downloads the new league from ESPN with no
 cookies (the league is meant to be "viewable to public"), or with secrets ESPN_S2 / ESPN_SWID if
 set. If the download fails it still deploys from the saved copy, then a "check" job fails the run
@@ -35,9 +40,9 @@ into the private repo by hand (e.g. at season end).
 
 ## Rebuild locally
 
-    python3 espn_league_backup.py 642523760
+    python3 espn_league_backup.py 642523760 --seasons 2026
     python3 build_data.py data.json backups/league_1042925420_full backups/league_642523760_backup
-    python3 build_site.py
+    python3 build_site.py && python3 tests/route_test.py
 
 The old league's backup (in the private repo) is the only copy of that history if ESPN purges
 it. Keep it safe and do not re-download over it.

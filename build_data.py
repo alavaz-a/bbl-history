@@ -29,9 +29,9 @@ def pidx(pid, info):
     name, pos, nfl = info
     if pid not in PIDX:
         PIDX[pid] = len(PLAYERS)
-        PLAYERS.append([name, pos, nfl])
+        PLAYERS.append([name, pos, nfl, pid])
     elif name and name != "Unknown player":
-        PLAYERS[PIDX[pid]] = [name, pos or PLAYERS[PIDX[pid]][1], nfl or PLAYERS[PIDX[pid]][2]]
+        PLAYERS[PIDX[pid]] = [name, pos or PLAYERS[PIDX[pid]][1], nfl or PLAYERS[PIDX[pid]][2], pid]
     return PIDX[pid]
 
 def first_name(m):
@@ -53,6 +53,27 @@ def stat(pl, period, split, year):
                 s.get("statSplitTypeId") == split and s.get("seasonId", year) == year:
             return round(s.get("appliedTotal", 0), 2)
     return None
+
+# Real NFL stats shown in box scores (ESPN stat ids; checked against fantasy points)
+LINE = [("3", "PaYd"), ("4", "PaTD"), ("20", "Int"), ("24", "RuYd"), ("25", "RuTD"),
+        ("53", "Rec"), ("42", "ReYd"), ("43", "ReTD"), ("72", "FumL")]
+STARTER_STATS = {}   # (year, week, teamId, player index) -> {stat id: value}, for records
+
+def week_stat(pl, period, year, source):
+    """ESPN's stat entry for one scoring period: source 0 = actual, 1 = projected."""
+    for s in pl.get("stats", []):
+        if s.get("scoringPeriodId") == period and s.get("statSourceId") == source and \
+                s.get("statSplitTypeId") == 1 and s.get("seasonId", year) == year:
+            return s
+    return None
+
+def line_of(st):
+    out = []
+    for k, lab in LINE:
+        v = (st or {}).get(k)
+        if v:
+            out.append(f"{int(v) if float(v).is_integer() else round(v, 1)} {lab}")
+    return ", ".join(out)
 
 def slot_key(e):
     s = e[1]
@@ -78,7 +99,7 @@ def load_season(folder):
         teams[t["id"]] = dict(id=t["id"], name=team_name(t), abbrev=t.get("abbrev"), owner=owner,
             w=rec.get("wins", 0), l=rec.get("losses", 0), t=rec.get("ties", 0),
             pf=round(rec.get("pointsFor", 0), 2), pa=round(rec.get("pointsAgainst", 0), 2),
-            rank=t.get("rankCalculatedFinal") or None, seed=t.get("playoffSeed"),
+            rank=t.get("rankCalculatedFinal") or None, seed=t.get("playoffSeed"), logo=t.get("logo"),
             tc=dict(adds=tc.get("acquisitions", 0), drops=tc.get("drops", 0), trades=tc.get("trades", 0),
                     moves=tc.get("moveToActive", 0), ir=tc.get("moveToIR", 0)))
 
@@ -86,12 +107,14 @@ def load_season(folder):
     reg_periods = ss["matchupPeriodCount"]
     playoff_teams = ss.get("playoffTeamCount", 0)
     period_weeks = {int(k): sorted(v) for k, v in ss.get("matchupPeriods", {}).items()}
-    games = []
+    games, upcoming = [], []
     for m in d.get("schedule", []):
         h, a = m.get("home"), m.get("away")
         if not h or not a:
             continue
         if m.get("winner") in (None, "UNDECIDED"):
+            upcoming.append(dict(p=m["matchupPeriodId"], tier=m.get("playoffTierType", "NONE"),
+                                 h=h["teamId"], a=a["teamId"]))
             continue
         games.append(dict(p=m["matchupPeriodId"], tier=m.get("playoffTierType", "NONE"),
             h=h["teamId"], a=a["teamId"], hs=round(h.get("totalPoints", 0), 2),
@@ -110,6 +133,17 @@ def load_season(folder):
                 names[pl["id"]] = pinfo(pl)
                 sp = stat(pl, 0, 0, year)
                 if sp is not None: season_pts[pl["id"]] = sp
+
+    # season totals for players never on a roster file (dropped before week 1, etc.)
+    plf = folder / "players_league.json"
+    if plf.exists():
+        for e in json.loads(plf.read_text()).get("players", []):
+            pl = e.get("player", {})
+            if pl.get("id") is not None and pl["id"] not in season_pts:
+                sp = stat(pl, 0, 0, year)
+                if sp is not None:
+                    season_pts[pl["id"]] = sp
+                names.setdefault(pl["id"], pinfo(pl))
 
     done_periods = {g["p"] for g in games}
     done_weeks = sorted({wk for p in done_periods for wk in period_weeks.get(p, [p])})
@@ -137,7 +171,16 @@ def load_season(folder):
             if wk not in weeks: continue
             lineups[wk] = {}
             for tid, es in roster_at(wk).items():
-                rows = sorted(([P(pid), sl, pts] for pid, sl, pts, _ in es), key=slot_key)
+                rows = []
+                for pid, sl, pts, e in es:
+                    pl = e.get("playerPoolEntry", {}).get("player", {})
+                    act, proj = week_stat(pl, wk, year, 0), week_stat(pl, wk, year, 1)
+                    rows.append([P(pid), sl, pts, round(proj["appliedTotal"], 2) if proj else None,
+                                 line_of(act and act.get("stats"))])
+                    if sl not in BENCH and act:
+                        STARTER_STATS[(year, wk, tid, P(pid))] = {k: v for k, v in act.get("stats", {}).items()
+                                                                  if k in dict(LINE)}
+                rows.sort(key=slot_key)
                 lineups[wk][tid] = rows
                 for pid, sl, pts, _ in es:
                     if sl not in BENCH and pts is not None:
@@ -203,6 +246,43 @@ def load_season(folder):
                 trades.append(dict(wk=wk, date=date, sides={str(t): [pi for pi, _ in sides.get(t, [])] for t in pair}))
             owner_prev = cur
 
+    # ESPN's own transaction log (inside each week file): exact dates, waiver vs free agent,
+    # trade offers, declines and veto votes, failed waiver claims
+    log = {}
+    for w in weeks.values():
+        for t in w.get("transactions") or []:
+            log[t["id"]] = t
+    tx, offers = [], defaultdict(lambda: dict(sent=0, declined=0, vetoes=0, failed=0))
+    for t in sorted(log.values(), key=lambda t: t.get("processDate") or t.get("proposedDate") or 0):
+        typ, st = t.get("type"), t.get("status")
+        if typ in ("FREEAGENT", "WAIVER") and st == "EXECUTED":
+            items = t.get("items") or []
+            tx.append(dict(d=t.get("processDate") or t.get("proposedDate"), wk=t.get("scoringPeriodId"),
+                           k="W" if typ == "WAIVER" else "F", team=t.get("teamId"),
+                           add=[P(i["playerId"]) for i in items if i.get("type") == "ADD"],
+                           drop=[P(i["playerId"]) for i in items if i.get("type") == "DROP"]))
+        elif typ == "WAIVER" and str(st).startswith("FAILED"):
+            offers[t.get("teamId")]["failed"] += 1
+        elif typ == "TRADE_PROPOSAL":
+            offers[t.get("teamId")]["sent"] += 1
+        elif typ == "TRADE_DECLINE":
+            offers[t.get("teamId")]["declined"] += 1
+        elif typ == "TRADE_VETO":
+            offers[t.get("teamId")]["vetoes"] += 1
+    pre_rank = {}
+    for w in [weeks.get(1, {}), d]:
+        for t in w.get("teams", []):
+            for e in t.get("roster", {}).get("entries", []):
+                r = ((e.get("playerPoolEntry", {}).get("player", {}).get("draftRanksByRankType") or {})
+                     .get("PPR") or {}).get("rank")
+                if r and e["playerId"] not in pre_rank:
+                    pre_rank[e["playerId"]] = r
+    plf = folder / "players_league.json"
+    if plf.exists():
+        for e in json.loads(plf.read_text()).get("players", []):
+            r = ((e.get("player", {}).get("draftRanksByRankType") or {}).get("PPR") or {}).get("rank")
+            if r: pre_rank.setdefault(e["id"], r)
+
     rounds = math.ceil(math.log2(playoff_teams)) if playoff_teams > 1 else 0
     final_period = reg_periods + rounds
     reg_played = {g["p"] for g in games if g["tier"] == "NONE"}
@@ -222,7 +302,13 @@ def load_season(folder):
                 games=games, picks=picks, champ=champ, finalPeriod=final_period, regDone=reg_done,
                 realLineups=real, lineups=lineups,
                 seasonPts={str(PIDX[pid]): v for pid, v in season_pts.items() if pid in PIDX}, rosters=rosters, moves=moves, trades=trades,
-                slots=slots, topPerfs=sorted(perfs, key=lambda x: -x["pts"])[:25])
+                slots=slots, topPerfs=sorted(perfs, key=lambda x: -x["pts"])[:25],
+                upcoming=upcoming, tx=tx, offers={str(k): v for k, v in offers.items()},
+                preRank={str(P(p["playerId"])): pre_rank[p["playerId"]]
+                         for p in d.get("draftDetail", {}).get("picks", []) if p["playerId"] in pre_rank},
+                latestWeek=latest, status=dict(
+                    current=(d.get("status") or {}).get("currentMatchupPeriod"),
+                    final=(d.get("status") or {}).get("finalScoringPeriod")))
 
 def main():
     out, dirs = sys.argv[1], sys.argv[2:]
@@ -244,6 +330,8 @@ def main():
     data = dict(siteName=SITE_NAME, built=datetime.date.today().strftime("%b %d, %Y").replace(" 0", " "),
                 managers={ids[g]: n for g, n in managers.items()},
                 players=PLAYERS, seasons=seasons)
+    import analytics
+    data["stats"] = analytics.compute(data, STARTER_STATS)
     Path(out).write_text(json.dumps(data, separators=(",", ":")))
     print("seasons:", [s["year"] for s in seasons], "| managers:", len(managers),
           "| players:", len(PLAYERS), "| bytes:", Path(out).stat().st_size)

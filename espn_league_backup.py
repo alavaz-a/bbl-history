@@ -267,8 +267,11 @@ def main():
                     print(f"      {view} not available")
                 time.sleep(0.4)
 
+        # Only weeks that have started (ESPN returns copies of the current roster for
+        # future weeks); completed seasons report 19 or so, which covers everything.
+        latest = ((full or basic).get("status") or {}).get("latestScoringPeriod") or MAX_WEEKS
         weeks = 0
-        for week in range(1, MAX_WEEKS + 1):
+        for week in range(1, min(MAX_WEEKS, latest) + 1):
             wk = fetch(session, season, WEEK_VIEWS, need="schedule",
                        week=week, quiet=True)
             if wk:

@@ -1,0 +1,173 @@
+// ================================================================ VERSUS
+TITLES.versus = 'Versus';
+PAGES.versus = (m, o) => {
+  const H = X.h2h;
+  const head = `<div class="ph"><h1>Versus</h1>${select('Manager', [['#/versus', 'Whole league']].concat(mids.map(k => ['#/versus/' + k, mname(k)])), m ? '#/versus/' + m : '#/versus')}</div>`;
+  if (!m) {
+    const pairs = [];
+    mids.forEach(a => mids.forEach(b => { if (a < b && H[a] && H[a][b]) pairs.push({a, b, r: H[a][b]}); }));
+    const n = p => p.r.w + p.r.l + p.r.t;
+    const close = pairs.filter(p => n(p) >= 3).sort((x, y) => Math.abs(x.r.w - x.r.l) - Math.abs(y.r.w - y.r.l) || n(y) - n(x))[0];
+    const most = pairs.slice().sort((x, y) => n(y) - n(x))[0];
+    const lop = pairs.filter(p => n(p) >= 3).sort((x, y) => Math.abs(y.r.w - y.r.l) / n(y) - Math.abs(x.r.w - x.r.l) / n(x))[0];
+    const streak = mids.flatMap(a => Object.entries(H[a] || {}).map(([b, r]) => ({a, b, s: r.streak}))).sort((x, y) => (+y.s.slice(1) || 0) - (+x.s.slice(1) || 0))[0];
+    const hiG = G.slice().sort((x, y) => y.comb - x.comb)[0], blG = G.filter(g => g.reg).sort((x, y) => y.margin - x.margin)[0], clG = G.slice().sort((x, y) => x.margin - y.margin)[0];
+    const pr = p => `${esc(mname(p.a))} vs ${esc(mname(p.b))}`;
+    const cards = [close && card('Closest rivalry', rec(close.r.w, close.r.l, close.r.t), pr(close)), most && card('Most meetings', n(most), pr(most)),
+      lop && card('Most lopsided', rec(lop.r.w, lop.r.l, lop.r.t), pr(lop)), streak && card('Longest active streak', streak.s, `${esc(mname(streak.a))} vs ${esc(mname(streak.b))}`),
+      card('Highest-scoring game', f2(hiG.comb), `${hiG.y} wk ${hiG.p}`), card('Biggest blowout', f2(blG.margin), `${blG.y} wk ${blG.p}`), card('Closest game ever', f2(clG.margin), `${clG.y} wk ${clG.p}`)];
+    const grid = `<div class="tw"><table class="grid"><thead><tr><th class="l">vs →</th>${mids.map(b => `<th>${esc(mname(b).slice(0, 6))}</th>`).join('')}</tr></thead><tbody>${mids.map(a => `<tr><td class="l">${mlink(a)}</td>${mids.map(b => { if (a === b) return '<td class="self">—</td>'; const r = H[a] && H[a][b]; if (!r) return '<td class="sub">·</td>';
+      const d = (r.w - r.l) / Math.max(1, r.w + r.l + r.t); return `<td style="background:${d > 0 ? `rgba(57,255,90,${0.12 + 0.4 * d})` : d < 0 ? `rgba(255,116,102,${0.12 - 0.4 * d})` : 'transparent'}"><a href="#/versus/${a}/${b}">${rec(r.w, r.l, r.t)}</a></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+    return head + stats(cards.filter(Boolean)) + sec('Head-to-head grid', grid, 'Each row is that manager\'s record against each column (all games). Tap a cell for the rivalry.');
+  }
+  const mine = H[m] || {}, C = X.managers[m];
+  const tot = Object.values(mine).reduce((a, r) => [a[0] + r.w, a[1] + r.l, a[2] + r.t], [0, 0, 0]);
+  const rv = C.rival || {};
+  const list = Object.entries(mine).sort((a, b) => (b[1].w + b[1].l + b[1].t) - (a[1].w + a[1].l + a[1].t));
+  o = o || (list[0] && list[0][0]);
+  const r = mine[o];
+  let detail = '';
+  if (r) {
+    const gs = r.g.slice().reverse();
+    const best = arr => arr.length ? arr : null;
+    const ws = r.g.filter(x => x[4] === 'W'), ls = r.g.filter(x => x[4] === 'L');
+    const note = (label, x) => x ? `<div class="li"><span class="k">${label}</span><span>${x[0]} wk ${x[1]}: <b>${f2(x[2])}–${f2(x[3])}</b></span></div>` : '';
+    const CO = X.managers[o];
+    detail = `<div class="box"><h3>${esc(mname(m))} vs ${esc(mname(o))}</h3>
+    ${stats([card('Record', rec(r.w, r.l, r.t), pc(100 * (r.w + r.t / 2) / (r.w + r.l + r.t))), card('Avg margin', sgn((r.pf - r.pa) / (r.w + r.l + r.t), 2)), card('Points', f1(r.pf) + '–' + f1(r.pa)), card('Streak', r.streak || '–')])}
+    ${table([{t: '', l: 1}, {t: esc(mname(m))}, {t: esc(mname(o))}], [['Titles', '🏆'.repeat(C.titles) || 0, '🏆'.repeat(CO.titles) || 0], ['Medals', C.medals, CO.medals], ['Career record', rec(C.w, C.l, C.t), rec(CO.w, CO.l, CO.t)], ['All-play %', p3(C.apPct), p3(CO.apPct)], ['Rating', C.rating, CO.rating]], {sort: false})}
+    <div class="list">${note('Biggest win', ws.slice().sort((a, b) => (b[2] - b[3]) - (a[2] - a[3]))[0])}${note('Closest win', ws.slice().sort((a, b) => (a[2] - a[3]) - (b[2] - b[3]))[0])}${note('Biggest loss', ls.slice().sort((a, b) => (a[2] - a[3]) - (b[2] - b[3]))[0])}${note('Closest loss', ls.slice().sort((a, b) => (b[2] - b[3]) - (a[2] - a[3]))[0])}${note('Highest scoring', r.g.slice().sort((a, b) => (b[2] + b[3]) - (a[2] + a[3]))[0])}</div>
+    ${table([{t: 'Result'}, {t: 'When', l: 1}, {t: 'Score'}, {t: 'Margin'}], gs.map(x => { const g = G.find(z => z.y === x[0] && z.p === x[1] && ((z.hm === m && z.am === o) || (z.hm === o && z.am === m)));
+      return [`<span class="${x[4] === 'W' ? 'pos' : 'negc'}">${x[4]}</span>`, g ? `<a href="${gameLink(g)}">${x[0]} · ${g.reg ? 'wk ' + x[1] : periodLabel(g.s, g.p, g.tier)}</a>` : `${x[0]} wk ${x[1]}`, f2(x[2]) + '–' + f2(x[3]), sgn(x[2] - x[3], 2)]; }), {sort: false})}</div>`;
+  }
+  const rc = (label, k, ic) => rv[k] && mine[rv[k]] ? `<a class="award" href="#/versus/${m}/${rv[k]}"><span class="ic">${ic}</span><div><div class="k">${label}</div><b>${esc(mname(rv[k]))}</b><div class="sub">${rec(mine[rv[k]].w, mine[rv[k]].l, mine[rv[k]].t)}</div></div></a>` : '';
+  return head + `<p class="lede">${mlink(m)} all-time: <b>${rec(...tot)}</b> in ${tot[0] + tot[1] + tot[2]} games.</p>
+  <div class="awards">${rc('Arch rival', 'arch', '⚔️')}${rc('Nemesis', 'nemesis', '👿')}${rc('Prey', 'prey', '🎯')}</div>
+  ${sec('Opponents', table([{t: 'Opponent', l: 1}, {t: 'Record'}, {t: 'Win %'}, {t: 'PF'}, {t: 'PA'}, {t: 'Streak'}],
+    list.map(([k, r]) => [`<a href="#/versus/${m}/${k}">${esc(mname(k))}</a>`, rec(r.w, r.l, r.t), p3((r.w + r.t / 2) / (r.w + r.l + r.t)), f1(r.pf), f1(r.pa), r.streak])))}
+  ${detail}`;
+};
+
+// ================================================================ RECORD BOOK
+TITLES.records = 'Record book';
+TITLES.record = 'Record';
+PAGES.records = (cat = 'overview') => {
+  const head = `<div class="ph"><h1>Record book</h1></div>` + tabs([['overview', 'Overview', '#/records']].concat(CATS.map(([k, l]) => [k, l, '#/records/' + k])), cat);
+  if (cat === 'milestones') {
+    const ms = X.milestones;
+    return head + sec('Milestone watch', table([{t: 'Manager', l: 1}, {t: 'Milestone', l: 1}, {t: 'Has'}, {t: 'To go'}], ms.watch.map(w => [mchip(w.m), `${f0(w.next)} ${ms.labels[w.kind]}`, f0(w.have), f0(w.left)])))
+      + sec('Milestones reached', table([{t: 'When'}, {t: 'Manager', l: 1}, {t: 'Milestone', l: 1}], ms.hit.slice().reverse().map(h => [`${h.y} wk ${h.wk}`, mchip(h.m), `${f0(h.n)} ${ms.labels[h.kind]}`]), {sort: false}));
+  }
+  if (cat === 'overview') {
+    const holders = {};
+    X.records.forEach(r => { r.top.forEach((e, i) => { const k = e.m; holders[k] = holders[k] || {held: 0, top: 0, bad: 0}; if (i === 0) holders[k].held++; holders[k].top++; });
+      (r.bottom || []).slice(0, 1).forEach(e => { holders[e.m] = holders[e.m] || {held: 0, top: 0, bad: 0}; holders[e.m].bad++; }); });
+    const recent = X.feed.filter(f => f.type === 'record').slice(0, 15);
+    return head + sec('Record holders', table([{t: 'Manager', l: 1}, {t: 'Records held'}, {t: 'Top-25 entries'}, {t: 'Worst-of marks'}], mids.filter(k => holders[k]).map(k => [mchip(k), holders[k].held, holders[k].top, holders[k].bad]).sort((a, b) => b[1] - a[1])), 'Worst-of marks = holding the bottom spot of a record with a “worst” list.')
+      + sec('Recently broken', recent.length ? feedList(recent) : empty('None yet.'))
+      + sec('Milestone watch', `<div class="list">${X.milestones.watch.slice(0, 10).map(w => `<div class="li">${mchip(w.m)}<span>${f0(w.left)} ${X.milestones.labels[w.kind]} away from ${f0(w.next)}</span></div>`).join('')}</div>`);
+  }
+  const recs = X.records.filter(r => r.cat === cat);
+  const groups = [...new Set(recs.map(r => r.group))];
+  return head + groups.map(gname => sec(gname, `<div class="recs">${recs.filter(r => r.group === gname).map(r => { const e = r.top[0]; if (!e) return '';
+    return `<a class="recc" href="#/record/${r.id}"><div class="k">${esc(r.name)}</div><div class="v">${fmtRec(r, e.v)} <span class="sub">${esc(r.unit)}</span></div><div class="d">${esc(e.pi != null ? pn(e.pi) + ' · ' : '')}${esc(mname(e.m))}${e.y ? ' · ' + e.y : ''}${e.wk ? ' wk ' + e.wk : ''}</div></a>`; }).join('')}</div>`)).join('');
+};
+PAGES.record = (id, which = 'top') => {
+  const r = RECS[id]; if (!r) return empty('Record not found.');
+  const list = which === 'bottom' && r.bottom ? r.bottom : r.top;
+  const e = list[0];
+  const reign = r.reign || [];
+  const cur = reign[reign.length - 1];
+  const holders = [...new Set(reign.map(x => x.m))];
+  const byM = {}; list.forEach(x => { if (!byM[x.m]) byM[x.m] = x; });
+  return `<div class="tagline"><a href="#/records/${r.cat}">← ${esc((CATS.find(c => c[0] === r.cat) || [0, 'Records'])[1])}</a> · ${esc(r.group)}</div>
+  <div class="ph"><h1>${esc(which === 'bottom' ? r.lowName : r.name)}</h1></div>
+  <p class="lede">${esc(r.desc)}</p>
+  ${r.bottom ? tabs([['top', r.name, `#/record/${id}/top`], ['bottom', r.lowName, `#/record/${id}/bottom`]], which) : ''}
+  ${e ? `<div class="bigrec"><div class="v">${fmtRec(r, e.v)} <span class="sub">${esc(r.unit)}</span></div>${entryWho(e)}<div class="sub">${entryWhen(e)}</div></div>` : ''}
+  ${which === 'top' && reign.length ? stats([card('Held since', cur.y + (cur.wk ? ' wk ' + cur.wk : ''), esc(mname(cur.m))), card('Times broken', reign.length - 1), card('Different holders', holders.length)]) : ''}
+  ${sec('Top 25', table([{t: '#'}, {t: 'Who', l: 1}, {t: 'Value'}, {t: 'When', l: 1}], list.map((x, i) => [i + 1, entryWho(x), {h: `<b>${fmtRec(r, x.v)}</b>`, v: x.v}, entryWhen(x)]), {sort: false}))}
+  ${sec('Best by manager', table([{t: 'Manager', l: 1}, {t: 'Best'}, {t: 'When', l: 1}], Object.values(byM).map(x => [mchip(x.m), fmtRec(r, x.v), entryWhen(x)]), {sort: false}))}
+  ${which === 'top' && reign.length > 1 ? sec('Record history', `<div class="timeline">${reign.slice().reverse().map(x => `<div class="tl"><b>${fmtRec(r, x.v)}</b> ${entryWho(x)}<span class="sub">${x.y}${x.wk ? ' wk ' + x.wk : ''}</span></div>`).join('')}</div>`, 'Every time this record was set or broken, newest first.') : ''}`;
+};
+
+// ================================================================ ACHIEVEMENTS
+TITLES.badges = 'Achievements';
+PAGES.badges = (m, kind = 'good') => {
+  const head = `<div class="ph"><h1>Achievements</h1>${select('Manager', [['#/badges', 'Whole league']].concat(mids.map(k => ['#/badges/' + k, mname(k)])), m ? '#/badges/' + m : '#/badges')}</div>`;
+  const cats = [...new Set(X.badges.map(b => b.cat))];
+  if (!m) {
+    const tot = mids.map(k => { const g = X.badges.filter(b => b.kind === 'good'), bd = X.badges.filter(b => b.kind === 'bad');
+      const cnt = list => list.reduce((a, b) => a + b.earned.filter(e => e.m === k).length, 0), uniq = list => list.filter(b => b.earned.some(e => e.m === k)).length;
+      return [mchip(k), uniq(g), cnt(g), uniq(bd), cnt(bd), cnt(g) + cnt(bd)]; }).sort((a, b) => b[2] - a[2]);
+    const recent = X.feed.filter(f => f.type === 'badge').slice(0, 15);
+    const bySeason = lineChart(mids.map(k => ({label: mname(k), color: mcolor(k), pts: S.map((s, i) => [i, X.badges.reduce((a, b) => a + b.earned.filter(e => e.m === k && e.y === s.year && b.kind === 'good').length, 0)])})), S.map(s => String(s.year)));
+    return head + sec('Badge totals', table([{t: 'Manager', l: 1}, {t: 'Achievements (unique)'}, {t: 'Achievements'}, {t: 'Blunders (unique)'}, {t: 'Blunders'}, {t: 'Total'}], tot))
+      + sec('Recent badges', recent.length ? feedList(recent) : empty('None yet.'))
+      + sec('Achievements by season', bySeason)
+      + sec('All badges', tabs([['good', 'Achievements', '#/badges//good'], ['bad', 'Blunders', '#/badges//bad']], kind) + cats.map(c => { const bs = X.badges.filter(b => b.cat === c && b.kind === kind); if (!bs.length) return '';
+        return `<h3>${esc(c)}</h3><div class="badges">${bs.map(b => `<div class="badge ${b.kind}"><div class="bn">${b.kind === 'good' ? '🎖️' : '🙈'} ${esc(b.name)} ${b.earned.length ? pill('×' + b.earned.length) : ''}</div><div class="sub">${esc(b.desc)}</div><div class="be">${b.earned.slice(-6).reverse().map(e => `${esc(mname(e.m))} <span class="sub">${e.y}${e.wk ? ' wk ' + e.wk : ''}</span>`).join(', ') || '<span class="sub">Not earned yet</span>'}</div></div>`).join('')}</div>`; }).join(''));
+  }
+  const C = X.managers[m];
+  const mine = X.badges.map(b => [b, b.earned.filter(e => e.m === m)]).filter(([, e]) => e.length);
+  const medals = S.map(s => { const A = XS(s.year).awards; const t = s.teams.find(t => t.owner === m); if (!t) return ''; const ic = A.champ === t.id ? '🏆' : A.second === t.id ? '🥈' : A.third === t.id ? '🥉' : ''; return ic ? `<div class="medal"><span>${ic}</span>${s.year}<span class="sub">${esc(t.name)}</span></div>` : ''; }).join('');
+  const timeline = mine.flatMap(([b, es]) => es.map(e => ({b, e}))).sort((a, b) => b.e.y - a.e.y || (b.e.wk || 99) - (a.e.wk || 99));
+  return head + `<div class="ph">${mlogo(m, 56)}<div><h1>${esc(mname(m))}'s trophy case</h1><div class="sub">${C.medals} medals · ${C.titles} titles · medal score ${C.medalScore}</div></div></div>
+  ${medals ? `<div class="medals">${medals}</div>` : ''}
+  ${['good', 'bad'].map(k => sec(k === 'good' ? 'Achievements' : 'Blunders', `<div class="badges">${mine.filter(([b]) => b.kind === k).map(([b, e]) => `<div class="badge ${k}"><div class="bn">${k === 'good' ? '🎖️' : '🙈'} ${esc(b.name)} ${e.length > 1 ? pill('×' + e.length) : ''}</div><div class="sub">${esc(b.desc)}</div><div class="be">${e.map(x => x.y + (x.wk ? ' wk ' + x.wk : '')).join(', ')}</div></div>`).join('') || empty('None.')}</div>`)).join('')}
+  ${sec('Timeline', `<div class="timeline">${timeline.map(({b, e}) => `<div class="tl"><span>${b.kind === 'good' ? '🎖️' : '🙈'} <b>${esc(b.name)}</b></span><span class="sub">${e.y}${e.wk ? ' wk ' + e.wk : ''}</span></div>`).join('')}</div>`)}`;
+};
+
+// ================================================================ MANAGERS
+TITLES.managers = 'Managers';
+TITLES.manager = 'Manager';
+PAGES.managers = () => `<div class="ph"><h1>Managers</h1></div><div class="cards">${mids.map(m => { const C = X.managers[m];
+  return `<a class="tcard" href="#/manager/${m}">${mlogo(m, 48)}<div><b>${esc(mname(m))}</b><div class="sub">${C.years.join(', ')} · ${rec(C.w, C.l, C.t)} · rating ${C.rating}</div><div class="sub">${'🏆'.repeat(C.titles)}${'🥈'.repeat(C.second)}${'🥉'.repeat(C.third)} ${C.playoffApps} playoff trips</div></div></a>`; }).join('')}</div>`;
+PAGES.manager = m => {
+  const C = X.managers[m]; if (!C) return empty('Manager not found.');
+  const teams = S.map(s => [s, s.teams.find(t => t.owner === m)]).filter(([, t]) => t);
+  const rows = teams.map(([s, t]) => { const T = XS(s.year).team[t.id]; return [s.year, tchip(s, t.id), rec(t.w, t.l, t.t), f1(t.pf), rec(T.apW, T.apL, T.apT), T.score, sgn(T.luck), pc(T.coach), (XS(s.year).grades[t.id] || {}).grade || '–', s.champ ? ord(t.rank) : 'seed ' + (t.seed || '–')]; });
+  const hist = X.elo.history[m] || [];
+  const held = X.records.filter(r => r.top[0] && r.top[0].m === m);
+  const fav = Object.entries(X.playersAll).map(([pi]) => { const W = (playerWeeks()[pi] || []).filter(w => mgrOf(w.s, w.tid) === m && !isBench(w.slot)); return [+pi, W.reduce((a, w) => a + (w.pts || 0), 0), W.length]; }).filter(x => x[2]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const rv = C.rival || {};
+  const st = C.streaks;
+  return `<div class="ph">${mlogo(m, 64)}<div><h1>${esc(mname(m))}</h1><div class="sub">${C.seasons} seasons (${C.years.join(', ')}) · league rating ${C.rating}</div></div></div>
+  ${stats([card('Record', rec(C.w, C.l, C.t), p3(C.winPct)), card('All-play', rec(C.apW, C.apL, C.apT), p3(C.apPct)), card('Points', f0(C.pf), f1(C.ppg) + ' per game'), card('Titles', '🏆'.repeat(C.titles) || '0', `${C.medals} medals`), card('Playoffs', C.playoffApps, rec(C.poW, C.poL) + ' in playoff games'), card('Luck', sgn(C.luck), 'wins vs expected'), card('Lineup efficiency', pc(C.coach), C.perfect + ' perfect weeks'), card('Draft value', sgn(C.draftValue)), card('Move value', sgn(C.txValue), C.txCount + ' moves · ' + C.trades + ' trades'), card('Weekly high scores', C.highs, C.topHalf + ' top-half weeks')])}
+  ${sec('Seasons', table([{t: 'Year'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}, {t: 'All-play'}, {t: 'Score'}, {t: 'Luck'}, {t: 'Lineups'}, {t: 'Draft'}, {t: 'Finish'}], rows))}
+  ${hist.length ? sec('League rating', lineChart([{label: mname(m), color: mcolor(m), pts: hist.map((h, i) => [i, h[2]])}], hist.map(h => `${String(h[0]).slice(2)}-${h[1]}`)), 'Elo rating after every game (starts at 1500).') : ''}
+  <div class="two">
+  ${sec('Streaks', table([{t: '', l: 1}, {t: 'Longest'}, {t: 'Current'}], [['Wins', st.best.win || 0, st.current.win], ['Losses', st.best.loss || 0, st.current.loss], ['Weekly high scores', st.best.high || 0, st.current.high], ['Top-half weeks', st.best.topHalf || 0, st.current.topHalf], ['Playoff seasons', st.best.playoffs || 0, '–']], {sort: false}) + `<p class="note">Droughts: ${st.drought.title} completed seasons since a title, ${st.drought.playoffs} since a playoff trip, ${st.drought.high} weeks since a high score.</p>`)}
+  ${sec('Rivals', `<div class="awards">${[['Arch rival', 'arch', '⚔️'], ['Nemesis', 'nemesis', '👿'], ['Prey', 'prey', '🎯']].map(([l, k, ic]) => rv[k] ? `<a class="award" href="#/versus/${m}/${rv[k]}"><span class="ic">${ic}</span><div><div class="k">${l}</div><b>${esc(mname(rv[k]))}</b><div class="sub">${(r => rec(r.w, r.l, r.t))(X.h2h[m][rv[k]])}</div></div></a>` : '').join('')}</div><a class="btn" href="#/versus/${m}">All opponents →</a>`)}
+  </div>
+  ${sec('Favorite players', table([{t: 'Player', l: 1}, {t: 'Starts'}, {t: 'Pts started'}], fav.map(([pi, pts, n]) => [pchip(pi), n, f1(pts)])), 'Most points scored in this manager\'s starting lineups.')}
+  ${sec('Records held', held.length ? `<div class="recs">${held.map(r => `<a class="recc" href="#/record/${r.id}"><div class="k">${esc(r.name)}</div><div class="v">${fmtRec(r, r.top[0].v)} <span class="sub">${esc(r.unit)}</span></div><div class="d">${entryWhen(r.top[0])}</div></a>`).join('')}</div>` : empty('None yet.'))}
+  <div class="row"><a class="btn" href="#/badges/${m}">Trophy case →</a><a class="btn" href="#/draft/${m}">Drafts →</a><a class="btn" href="#/moves/${m}">Transactions →</a></div>`;
+};
+
+// ================================================================ ABOUT
+TITLES.about = 'How stats work';
+PAGES.about = () => `<div class="ph"><h1>How stats work</h1></div>
+<div class="prose">
+<p>Everything here is built from ESPN's own data for our league: league ${[...new Set(S.map(s => s.leagueId))].join(' (2024–2025) and ')} (2026 on). The site updates itself from ESPN every day.</p>
+<h3>Results</h3>
+<p><b>All-play record</b>: your record if you had played every team every week. Each week you get a win for every team you outscored.</p>
+<p><b>Luck</b>: your actual wins minus your expected wins, where expected wins each week = the share of the league you outscored. +2 means you won two more games than your scores deserved.</p>
+<p><b>Strength of schedule</b>: the average score of the opponents you faced. Rank 1 = the hardest schedule.</p>
+<p><b>Season score (0–100)</b>: 50% all-play win %, 30% win %, 20% points (compared with the season's top scorer). Badges: 70+ gold, 60–69 silver, 50–59 bronze, under 40 a rough year.</p>
+<p><b>League rating</b>: an Elo rating (starts at 1500, K = 24) updated after every game, regular season and playoffs, carried across seasons by manager.</p>
+<p><b>Power rankings</b>: 45% all-play win %, 25% win %, 30% average score over the last three weeks (compared with the hottest team).</p>
+<p><b>Medals</b>: 🏆 champion, 🥈 runner-up, 🥉 third. Medal score = 3 / 2 / 1.</p>
+<h3>Lineups</h3>
+<p><b>Lineup efficiency</b>: points scored ÷ points from the best possible lineup you could have started that week (best players at QB, RB, WR, TE, K and D/ST, then the best remaining RB/WR/TE at FLEX; injured-reserve players excluded). A <b>perfect lineup</b> is 100%.</p>
+<p><b>Projection colors</b>: in lineups, green points beat ESPN's projection for that player that week; red fell short.</p>
+<h3>Draft and moves</h3>
+<p><b>Draft value</b>: a player's full-season points minus what that draft slot usually produces. The “usual” curve is fitted across all our completed drafts (expected points = ${X.draftCurve[0]} ${X.draftCurve[1] < 0 ? '−' : '+'} ${Math.abs(X.draftCurve[1])} × ln(pick number)). Grades compare each team's total draft value with the rest of the league that year.</p>
+<p><b>Waiver/free-agent value</b>: points the added players scored in your starting lineup from that week until they left your team, minus points the players you dropped went on to score in other teams' lineups.</p>
+<p><b>Trade value</b>: starter points you got from the players you received, minus the starter points your old players gave the other team. Both sides add up to zero.</p>
+<h3>Games</h3>
+<p>Blowout = won by ${40}+ points. Narrow = decided by under 5. A weekly high score is the league's top score that week; top half = above the middle of the league.</p>
+<p>2024–2025: 4 playoff teams and two-week playoff rounds (scores are two-week totals). 2026 on: 6 playoff teams, one-week rounds.</p>
+<h3>Privacy</h3>
+<p>Only first names and team names are shown. ESPN account IDs are never published.</p>
+</div>`;
