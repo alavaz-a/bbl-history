@@ -57,10 +57,42 @@ function cmpRow(label, a, b, better, av, bv) {
   const aw = ok && (better === 'hi' ? an > bn : an < bn), bw = ok && !aw;
   return `<div class="cr"><span class="${aw ? 'best' : ''}">${a}</span><span class="k">${label}</span><span class="${bw ? 'best' : ''}">${b}</span></div>`;
 }
-PAGES.compare = (a, b) => {
+PAGES.compare = (a, b, y = 'all') => {
   if (!X.managers[a]) a = render.me || mids[0];
   if (!X.managers[b] || b === a) b = (X.managers[a].rival || {}).arch && X.managers[a].rival.arch !== a ? X.managers[a].rival.arch : mids.find(m => m !== a);
-  const A = X.managers[a], B = X.managers[b], link = (x, y) => `#/compare/${x}/${y}`;
+  const yrs = S.filter(s => s.teams.some(t => t.owner === a || t.owner === b)).map(s => s.year).reverse();
+  y = yrs.includes(+y) ? String(y) : 'all';
+  const A = X.managers[a], B = X.managers[b], link = (p, q, yy = y) => `#/compare/${p}/${q}/${yy}`;
+  const picks = `<div class="row">${select('Manager', mids.filter(m => m !== b).map(m => [link(m, b), mname(m)]), link(a, b))}${select('Against', mids.filter(m => m !== a).map(m => [link(a, m), mname(m)]), link(a, b))}${select('Season', [[link(a, b, 'all'), 'All time']].concat(yrs.map(z => [link(a, b, z), String(z)])), link(a, b))}</div>`;
+  const h = h2hFor(a, b, y), span = y === 'all' ? '' : ` in ${y}`;
+  const h2h = sec('Head to head' + span, h ? `${stats([card(`${esc(mname(a))} vs ${esc(mname(b))}`, rec(h.w, h.l, h.t), plural(h.w + h.l + h.t, 'game') + ', playoffs included'), card('Points', f1(h.pf) + '–' + f1(h.pa)), card('Streak', h.streak || '–', esc(mname(a)) + "'s view")])}<a class="btn" href="#/versus/${a}/${b}/${y}">Full rivalry →</a>` : empty(y === 'all' ? 'They have never played each other.' : `They did not play each other in ${y}.`));
+  // rating over time on one shared week axis
+  const hist = m => (X.elo.history[m] || []).filter(q => inYear(y, q[0]));
+  const keys = [...new Set([a, b].flatMap(m => hist(m).map(q => q[0] * 100 + q[1])))].sort((p, q) => p - q);
+  const series = [a, b].map((m, i) => ({label: mname(m), color: i ? C_BLUE : C_ACC, pts: hist(m).map(q => [keys.indexOf(q[0] * 100 + q[1]), q[2]])}));
+  const rating = keys.length > 1 ? sec('League rating' + (y === 'all' ? ' over time' : span), lineChart(series, keys.map(k => 'W' + (k % 100)), {ref: 1500, xgroup: keys.map(k => String(Math.floor(k / 100))), xtitle: i => `${Math.floor(keys[i] / 100)} · week ${keys[i] % 100}`}), 'Elo rating after every game. The dashed line is the 1500 everyone starts at.') : '';
+  const seasons = sec('Season by season', table([{t: 'Season'}, {t: esc(mname(a)), l: 1}, {t: esc(mname(b)), l: 1}], S.slice().reverse().map(s => { const cell = m => { const t = s.teams.find(t => t.owner === m); return t ? `<a href="#/team/${s.year}/${t.id}">${esc(t.name)}</a><div class="sub">${rec(t.w, t.l, t.t)} · ${s.champ ? ord(t.rank) : 'seed ' + (t.seed || '–')}</div>` : '<span class="sub">–</span>'; }; return [`<a href="${link(a, b, s.year)}">${s.year}</a>`, cell(a), cell(b)]; }), {sort: false, stack: false}), 'Tap a year to compare just that season.');
+  const title = `<div class="ph"><h1>Compare managers</h1></div>${picks}`;
+  if (y !== 'all') {   // one season: their two teams side by side
+    const s = SY(y), x = XS(y), tm = m => s.teams.find(t => t.owner === m), ta = tm(a), tb = tm(b);
+    const T = t => t ? x.team[t.id] || {} : {}, Ta = T(ta), Tb = T(tb), no = '–';
+    const v = (t, f) => t ? f(t, T(t)) : no, n = (t, f) => t ? f(t, T(t)) : null;
+    const bd = (m, kind) => X.badges.reduce((q, z) => q + (z.kind === kind ? z.earned.filter(e => e.m === m && e.y === s.year).length : 0), 0);
+    const head = (m, t) => t ? `<a class="mh" href="#/team/${y}/${t.id}">${tlogo(s, t.id, 54)}<b>${esc(t.name)}</b><span class="sub">${esc(mname(m))}</span><span class="big">${rec(t.w, t.l, t.t)}</span><span class="sub">${s.champ ? ord(t.rank) + ' place' : 'seed ' + (t.seed || '–')}</span></a>` : `<div class="mh">${mlogo(m, 54)}<b>${esc(mname(m))}</b><span class="sub">not in the league in ${y}</span></div>`;
+    const row = (label, f, better, nf) => cmpRow(label, v(ta, f), v(tb, f), ta && tb ? better : null, n(ta, nf || f), n(tb, nf || f));
+    const gr = t => (x.grades[t.id] || {});
+    const rows = [
+      row('Record', t => rec(t.w, t.l, t.t), 'hi', t => (t.w + t.t / 2) / ((t.w + t.l + t.t) || 1)), row(s.champ ? 'Final place' : 'Seed', t => ord(s.champ ? t.rank : t.seed), 'lo', t => s.champ ? t.rank : t.seed),
+      row('All-play record', (t, q) => rec(q.apW, q.apL, q.apT), 'hi', (t, q) => q.apPct), row('Points for', t => f1(t.pf), 'hi', t => t.pf), row('Points against', t => f1(t.pa), null, t => t.pa),
+      row('Season score', (t, q) => q.score, 'hi'), row('Weekly high scores', (t, q) => q.highs, 'hi'), row('Luck', (t, q) => sgn(q.luck), 'hi', (t, q) => q.luck),
+      row('Schedule (opp. per game)', (t, q) => f1(q.sos), null, (t, q) => q.sos), row('Lineup efficiency', (t, q) => pc(q.coach), 'hi', (t, q) => q.coach),
+      row('Draft', t => `${gr(t).grade || '–'} (${sgn(gr(t).value)})`, 'hi', t => gr(t).value), row('Move value', (t, q) => sgn(q.txValue), 'hi', (t, q) => q.txValue),
+      cmpRow('Achievements', ta ? bd(a, 'good') : no, tb ? bd(b, 'good') : no, ta && tb ? 'hi' : null), cmpRow('Blunders', ta ? bd(a, 'bad') : no, tb ? bd(b, 'bad') : no, ta && tb ? 'lo' : null)].join('');
+    return `${title}<div class="mhead">${head(a, ta)}<span class="vs">vs</span>${head(b, tb)}</div>
+  <div class="cmp">${rows}</div>
+  <p class="note">The ${y} season only; the better number in each row is highlighted. Regular-season figures.</p>
+  ${h2h}${rating}${seasons}`;
+  }
   const held = m => X.records.filter(r => !dubious(r) && r.top[0] && r.top[0].m === m).length;
   const head = m => { const C = X.managers[m]; return `<a class="mh" href="#/manager/${m}">${mlogo(m, 54)}<b>${esc(mname(m))}</b><span class="sub">${C.years[0]}–${C.years[C.years.length - 1]} · ${plural(C.seasons, 'season')}</span><span class="big">${C.rating}</span><span class="sub">league rating</span></a>`; };
   const rows = [
@@ -72,19 +104,10 @@ PAGES.compare = (a, b) => {
     cmpRow('Lineup efficiency', pc(A.coach), pc(B.coach), 'hi', A.coach, B.coach), cmpRow('Draft value', sgn(A.draftValue), sgn(B.draftValue), 'hi', A.draftValue, B.draftValue),
     cmpRow('Move value', sgn(A.txValue), sgn(B.txValue), 'hi', A.txValue, B.txValue), cmpRow('Records held', held(a), held(b), 'hi'),
     cmpRow('Achievements', badgeCount(a, 'good'), badgeCount(b, 'good'), 'hi'), cmpRow('Blunders', badgeCount(a, 'bad'), badgeCount(b, 'bad'), 'lo')].join('');
-  const h = h2hFor(a, b);
-  const seasons = S.slice().reverse().map(s => { const cell = m => { const t = s.teams.find(t => t.owner === m); return t ? `<a href="#/team/${s.year}/${t.id}">${esc(t.name)}</a><div class="sub">${rec(t.w, t.l, t.t)} · ${s.champ ? ord(t.rank) : 'seed ' + (t.seed || '–')}</div>` : '<span class="sub">–</span>'; }; return [s.year, cell(a), cell(b)]; });
-  // rating over time on one shared week axis
-  const keys = [...new Set([a, b].flatMap(m => (X.elo.history[m] || []).map(x => x[0] * 100 + x[1])))].sort((p, q) => p - q);
-  const series = [a, b].map((m, i) => ({label: mname(m), color: i ? C_BLUE : C_ACC, pts: (X.elo.history[m] || []).map(x => [keys.indexOf(x[0] * 100 + x[1]), x[2]])}));
-  return `<div class="ph"><h1>Compare managers</h1></div>
-  <div class="row">${select('Manager', mids.filter(m => m !== b).map(m => [link(m, b), mname(m)]), link(a, b))}${select('Against', mids.filter(m => m !== a).map(m => [link(a, m), mname(m)]), link(a, b))}</div>
-  <div class="mhead">${head(a)}<span class="vs">vs</span>${head(b)}</div>
+  return `${title}<div class="mhead">${head(a)}<span class="vs">vs</span>${head(b)}</div>
   <div class="cmp">${rows}</div>
-  <p class="note">The better number in each row is highlighted. Regular-season games unless it says playoffs.</p>
-  ${sec('Head to head', h ? `${stats([card(`${esc(mname(a))} vs ${esc(mname(b))}`, rec(h.w, h.l, h.t), plural(h.w + h.l + h.t, 'game') + ', playoffs included'), card('Points', f1(h.pf) + '–' + f1(h.pa)), card('Streak', h.streak || '–', esc(mname(a)) + "'s view")])}<a class="btn" href="#/versus/${a}/${b}">Full rivalry →</a>` : empty('They have never played each other.'))}
-  ${sec('Season by season', table([{t: 'Season'}, {t: esc(mname(a)), l: 1}, {t: esc(mname(b)), l: 1}], seasons, {sort: false, stack: false}))}
-  ${sec('League rating over time', lineChart(series, keys.map(k => 'W' + (k % 100)), {ref: 1500, xgroup: keys.map(k => String(Math.floor(k / 100))), xtitle: i => `${Math.floor(keys[i] / 100)} · week ${keys[i] % 100}`}), 'Elo rating after every game. The dashed line is the 1500 everyone starts at.')}`;
+  <p class="note">All time; the better number in each row is highlighted. Regular-season games unless it says playoffs.</p>
+  ${h2h}${seasons}${rating}`;
 };
 
 // ================================================================ SHARE CARDS (an image of a result or a record)

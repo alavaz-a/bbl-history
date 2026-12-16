@@ -26,7 +26,7 @@ setTimeout(() => {
   routes.push('#/home/playoffs', '#/home/toiletbowl', '#/home/consolation');
   PLISTS.forEach(l => routes.push(`#/players/${l[0]}/ALL/all/all`, `#/players/${l[0]}/RB/${S[0].year}/all`));
   routes.push('#/compare', '#/compare/zz/yy', '#/records/reigns/alltime', '#/records/reigns/season', '#/records/reigns/game');
-  mids.forEach(a => mids.forEach(b => { if (a !== b) routes.push(`#/compare/${a}/${b}`); }));
+  mids.forEach(a => mids.forEach(b => { if (a !== b) { routes.push(`#/compare/${a}/${b}`); S.forEach(s => routes.push(`#/compare/${a}/${b}/${s.year}`)); } }));
   routes.push('#/power', '#/activity', '#/activity/all/all/record', '#/activity/1999/3/zz');
   S.forEach(s => { routes.push('#/power/' + s.year, '#/activity/' + s.year); Object.keys(XS(s.year).power).forEach(w => routes.push(`#/power/${s.year}/${w}`));
     [...new Set(X.feed.filter(f => f.y === s.year).map(f => f.wk))].forEach(w => FEED_TYPES.forEach(t => routes.push(`#/activity/${s.year}/${w}/${t[0]}`))); }); S.forEach(s => routes.push(`#/season/${s.year}/playoffs/playoffs`, `#/season/${s.year}/playoffs/toiletbowl`));
