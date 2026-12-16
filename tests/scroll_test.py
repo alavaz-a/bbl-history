@@ -7,7 +7,7 @@ import json, re, subprocess, sys, tempfile, html as H, os, shutil, platform
 from pathlib import Path
 
 here = Path(__file__).resolve().parent.parent
-site = here / "_site" / "index.html"
+site = here / "_test" / "index.html"
 CHROME = os.environ.get("CHROME") or next((c for c in ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
           shutil.which("google-chrome") or "", shutil.which("chromium") or "", shutil.which("chromium-browser") or ""] if c and os.path.exists(c)), "")
 

@@ -48,7 +48,11 @@ jobs:
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
         run: python3 espn_league_backup.py 642523760
 
+      # The published page is encrypted with the site password (secret SITE_PASSWORD).
+      # Without the secret the build stops here, so an unprotected site is never published.
       - name: Build site
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           python3 build_data.py data.json backups/league_1042925420_full backups/league_642523760_backup
           python3 build_site.py
@@ -56,6 +60,11 @@ jobs:
       # Render every page in headless Chrome; a broken build never replaces the live site
       - name: Test every page
         run: python3 tests/route_test.py && python3 tests/scroll_test.py
+
+      - name: Test the password page
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: python3 tests/gate_test.py
 
       - uses: actions/upload-pages-artifact@v5
         with:

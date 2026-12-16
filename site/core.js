@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- data + helpers
-const D = JSON.parse(document.getElementById('data').textContent);
+const D = JSON.parse(window.__DATA);
 const S = D.seasons, X = D.stats, M = D.managers, PL = D.players;
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -423,7 +423,7 @@ function render() {
   try { html = fn(...parts.slice(1)); }
   catch (err) { console.error(err); html = `<div class="sec"><h2>Something went wrong</h2><p class="note">${esc(err.message)}</p><p><a href="#/">Back to home</a></p></div>`; window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   $('#main').innerHTML = html;
-  try { drawCharts(); markScroll(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
+  try { drawCharts(); drawBrackets(); markScroll(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   document.querySelectorAll('.bnav a').forEach(a => a.classList.toggle('on', (a.dataset.k || '').split(' ').includes(key)));
   // keep the chosen tab in view when a tab row is wider than the screen
   document.querySelectorAll('.tabs').forEach(n => { const on = n.querySelector('.on'); if (on) n.scrollLeft = on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2; });

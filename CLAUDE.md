@@ -26,7 +26,15 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    and calls `analytics.py`, which computes every derived stat (all-play, luck, SOS, lineup efficiency,
    Elo, season score, power rankings, mock schedules, draft/transaction value, records, streaks,
    milestones, badges, feed). Managers get short ids (m1, m2...); only first names are published.
-3. `build_site.py` assembles `_site/` (index.html with site/*.js + data inlined, logo, icons, manifest).
+3. `build_site.py` assembles `_site/` (published) and `_test/` (same site, nothing encrypted, used
+   by the tests and screenshot helpers; never published).
+   Password page: the owner wants the whole site behind one shared password (set 2026-12-16). The
+   published index.html holds only the shell, the password form and one encrypted blob (data + app
+   code: gzip, AES-256-CBC + HMAC-SHA256, keys from PBKDF2 over the upper-cased password). The
+   browser decrypts it after the password is typed and remembers the derived key on that device
+   ("Lock this device" in the footer forgets it). The password is never written to the repo: it
+   comes from env SITE_PASSWORD (GitHub secret of the same name); without it the build refuses to
+   run unless `--unlocked` is passed for local work. `tests/gate_test.py` checks the locked build.
    The app is a single-page, hash-routed, mobile-first site (site/index.html = shell + CSS,
    site/core.js = helpers/router/charts, site/pages_[a-e].js = pages; pages_e.js is the League
    info page: story, timeline, rules and scoring from each season's ESPN settings, exported by
@@ -43,6 +51,8 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    Wayback Machine; a team whose logo is gone for good shows its manager's nearest-season logo.
    Tables on phones: `table()` turns a table with several team columns into one card per row
    (`stack`), and `markScroll()` pins the name column of any table wider than the screen.
+   Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each
+   season's Playoffs tab) plus the consolation ladder; `drawBrackets()` adds the connector lines.
    Design: `site/theme.css` is the look the owner picked on 2026-12-16 ("option B": neon green
    glass cards, floating glass bottom bar), layered after the base CSS in index.html. Headless
    screenshots sometimes draw the bottom bar empty; real Chrome draws it fine.
@@ -53,7 +63,7 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
 
 ## GitHub Action (.github/workflows/rebuild.yml)
 
-Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/route_test.py and tests/scroll_test.py before deploying. It checks out the private repo with a
+Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/route_test.py, tests/scroll_test.py and tests/gate_test.py before deploying. It checks out the private repo with a
 read-only deploy key (secret BACKUP_DEPLOY_KEY) and downloads the new league from ESPN with no
 cookies (the league is meant to be "viewable to public"), or with secrets ESPN_S2 / ESPN_SWID if
 set. If the download fails it still deploys from the saved copy, then a "check" job fails the run
@@ -64,7 +74,7 @@ into the private repo by hand (e.g. at season end).
 
     python3 espn_league_backup.py 642523760 --seasons 2026
     python3 build_data.py data.json backups/league_1042925420_full backups/league_642523760_backup
-    python3 build_site.py && python3 tests/route_test.py
+    python3 build_site.py --unlocked && python3 tests/route_test.py && python3 tests/scroll_test.py
 
 The old league's backup (in the private repo) is the only copy of that history if ESPN purges
 it. Keep it safe and do not re-download over it.

@@ -20,6 +20,26 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .champ.live::after{background:linear-gradient(90deg,var(--acc),transparent)}
 :is(.pod.p1,.bigrec,.mvp,.medal:has(.md1)){border-color:rgba(230,255,87,.55)}.mh.w{border-color:rgba(57,255,90,.6)}
 .stat{padding:14px 16px}
+/* playoff brackets */
+.bkw{padding:10px 8px}
+.bkg{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(150px,1fr));min-width:calc(var(--n)*150px + (var(--n) - 1)*16px);column-gap:16px;row-gap:8px;align-items:center}
+.bkg.cons{align-items:start}
+.bh{grid-row:1;font:700 13px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.04em;color:var(--ink);padding:0 2px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.bh span{font:500 11px/1 var(--body);text-transform:none;letter-spacing:0;color:var(--mut)}
+.bm{position:relative;z-index:1;display:block;min-width:0;padding:3px 7px;background:#101c14;border:1px solid var(--edge);border-radius:12px;color:var(--ink);box-shadow:inset 0 1px 0 rgba(160,255,180,.12)}
+.bm.bye{background:#0c1610;border-style:dashed}
+.bl{font:600 10px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);padding:5px 0 1px}
+.bs{display:flex;align-items:center;gap:5px;min-height:30px;padding:3px 0;font-size:13.5px;color:var(--mut)}
+.bs+.bs{border-top:1px solid var(--line)}
+.bs .sd{flex:none;width:13px;text-align:center;font-size:11px}.bs .sd .md .ic{width:14px;height:14px;vertical-align:-3px}
+.bs .bnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ink)}
+.bs b{font:700 15px/1 var(--disp);color:var(--mut)}
+.bs.w b{color:var(--acc)}.bs.l .bnm{color:var(--mut);font-weight:500}.bs.l .av{opacity:.6}
+.bs.tb .bnm{color:var(--mut);font-weight:500;font-size:12px}
+.bs .bt{font:600 10px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.bs .md .ic{width:15px;height:15px}
+.bkl{position:absolute;left:0;top:0;pointer-events:none}.bkl path{fill:none;stroke:rgba(57,255,90,.45);stroke-width:1.5}
+.bpl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.bpl .bm{flex:1 1 150px;max-width:220px}
 /* floating chrome */
 .top{background:rgba(8,13,10,.55);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.07)}
 .top img{border-radius:11px;border-color:var(--edge)}

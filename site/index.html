@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BBL Fantasy Football</title>
 <meta name="description" content="League history for the BBL fantasy football league: champions, standings, box scores, rosters, drafts, trades, players, rivalries, records and achievements.">
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#030604">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -197,7 +198,19 @@ select,input{font:500 15px/1.2 var(--body);color:var(--ink);background:var(--s1)
 .prose{max-width:720px}.prose p{line-height:1.6}
 .issue{border-top:1px solid var(--line);padding-top:6px}
 footer{max-width:980px;margin:20px auto 0;padding:12px;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}
-__THEME__</style>
+__THEME__
+/* password page */
+body.locked>:not(#gate):not(script){display:none!important}body.locked{padding:0}
+#gate{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 24px)}
+#gate[hidden]{display:none}
+#gateform{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:28px 22px;background:var(--glass);border:1px solid var(--edge);border-radius:26px;box-shadow:var(--hi)}
+#gateform img{border-radius:24px;border:1px solid var(--edge);box-shadow:0 0 40px rgba(57,255,90,.25)}
+#gateform h1{font-size:28px;color:var(--acc)}#gateform p{margin:0;color:var(--mut);font-size:14px}
+#gatepw{width:100%;font-size:18px;text-align:center;letter-spacing:.12em;padding:14px 12px}
+#gatego{width:100%;font:700 18px/1 var(--disp);text-transform:uppercase;letter-spacing:.04em;padding:15px;border:0;border-radius:14px;background:var(--acc);color:#04130a;box-shadow:0 0 22px rgba(57,255,90,.35)}
+#gatego:disabled{opacity:.6}#gatemsg{min-height:20px;color:var(--neg)!important;font-weight:600}
+#gateform.shake{animation:shake .35s}@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -218,14 +231,67 @@ __THEME__</style>
   <div class="bg" onclick="document.body.classList.remove('menu')"></div>
   <div class="pn"><div class="grid" id="sheetgrid"></div></div>
 </div>
-<script id="data" type="application/json">__DATA__</script>
+<div id="gate" hidden>
+  <form id="gateform" autocomplete="off">
+    <img src="logo.jpg" alt="BBL logo" width="120" height="120">
+    <h1>BBL Fantasy Football</h1>
+    <p>League members only. Enter the password to come in.</p>
+    <input id="gatepw" type="password" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Password" aria-label="Password" enterkeyhint="go">
+    <button type="submit" id="gatego">Enter</button>
+    <p id="gatemsg" role="alert"></p>
+  </form>
+</div>
+__PLAIN__
+__VAULT__
 <script>
-__APP__
-document.querySelectorAll('[data-ic]').forEach(e => { e.outerHTML = ic(e.dataset.ic); });
-$('#sheetgrid').innerHTML = SECTIONS.map(([h, i, t]) => `<a href="${h}">${ic(i)}${t}</a>`).join('');
-$('#sitename').textContent = D.siteName || 'League history';
-$('#foot').innerHTML = `Data from ESPN Fantasy Football · Seasons ${S[0].year}–${latest.year} · Updated ${esc(D.built)}<br><a href="#/league">League info</a> · <a href="#/about">How stats work</a>`;
-render();
+// Start-up. An unlocked build carries the data and app as plain text. A locked build carries one
+// encrypted blob: the password page derives the key, checks it, decrypts, and only then loads the app.
+(() => {
+  const el = id => document.getElementById(id);
+  const start = (data, app) => { window.__DATA = data; const sc = document.createElement('script'); sc.textContent = app; document.body.appendChild(sc); };
+  const vaultEl = el('vault');
+  if (!vaultEl) { start(el('data').textContent, el('app').textContent); return; }
+  window.__LOCKED = true;
+  const V = JSON.parse(vaultEl.textContent), KEY = 'bbl-key-v1';
+  const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const store = { get: () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } }, set: v => { try { localStorage.setItem(KEY, v); } catch (e) {} }, del: () => { try { localStorage.removeItem(KEY); } catch (e) {} } };
+  window.lockSite = () => { store.del(); location.reload(); };
+  async function keyFrom(password) {   // PBKDF2 -> 64 bytes: AES key + HMAC key
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.trim().toUpperCase()), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: bytes(V.salt), iterations: V.iter}, base, 512));
+  }
+  async function open(key) {   // returns {data, app}, or null when the key is wrong
+    const iv = bytes(V.iv), ct = bytes(V.ct), signed = new Uint8Array(iv.length + ct.length);
+    signed.set(iv); signed.set(ct, iv.length);
+    const mk = await crypto.subtle.importKey('raw', key.slice(32), {name: 'HMAC', hash: 'SHA-256'}, false, ['verify']);
+    if (!await crypto.subtle.verify('HMAC', mk, bytes(V.mac), signed)) return null;
+    const ak = await crypto.subtle.importKey('raw', key.slice(0, 32), 'AES-CBC', false, ['decrypt']);
+    const zipped = await crypto.subtle.decrypt({name: 'AES-CBC', iv}, ak, ct);
+    const text = await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return JSON.parse(text);
+  }
+  const enter = p => { document.body.classList.remove('locked'); el('gate').remove(); start(p.data, p.app); };
+  const show = msg => { document.body.classList.add('locked'); el('gate').hidden = false; el('gatemsg').textContent = msg || ''; };
+  if (!window.crypto || !crypto.subtle || !window.DecompressionStream) { show('This browser is too old to open the site. Please update your phone or browser.'); el('gatego').disabled = true; return; }
+  document.body.classList.add('locked');
+  el('gateform').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pw = el('gatepw').value; if (!pw.trim()) return;
+    el('gatego').disabled = true; el('gatemsg').textContent = 'Checking…';
+    try {
+      const key = await keyFrom(pw), p = await open(key);
+      if (p) { store.set(b64(key)); enter(p); return; }
+      el('gatemsg').textContent = 'Wrong password. Try again.'; el('gatepw').value = ''; el('gatepw').focus();
+      el('gateform').classList.remove('shake'); void el('gateform').offsetWidth; el('gateform').classList.add('shake');
+    } catch (err) { el('gatemsg').textContent = 'Something went wrong. Reload and try again.'; }
+    el('gatego').disabled = false;
+  });
+  // a device that has entered the password before goes straight in
+  const saved = store.get();
+  if (saved) open(bytes(saved)).then(p => { if (p) enter(p); else { store.del(); show(); } }).catch(() => { store.del(); show(); });
+  else show();
+})();
 </script>
 </body>
 </html>

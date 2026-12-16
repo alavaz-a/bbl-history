@@ -5,7 +5,7 @@ import json, re, subprocess, sys, tempfile, html as H
 from pathlib import Path
 
 here = Path(__file__).resolve().parent.parent
-site = here / "_site" / "index.html"
+site = here / "_test" / "index.html"
 import os, shutil, platform
 CHROME = os.environ.get("CHROME") or next((c for c in ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
           shutil.which("google-chrome") or "", shutil.which("chromium") or "", shutil.which("chromium-browser") or ""] if c and os.path.exists(c)), "")
@@ -23,6 +23,7 @@ setTimeout(() => {
     PLISTS.forEach(l => PS.forEach(p => routes.push(`#/players/${l[0]}/${p}/${y}`)));
     mids.forEach(m => routes.push(`#/versus/${m}/all/${y}`, `#/badges/${m}/good/${y}`, `#/draft/${m}/${y}/ALL`, `#/moves/${m}/${y}`)); routes.push(`#/moves/all/${y}`); });
   S.forEach(s => routes.push('#/league/' + s.year));
+  routes.push('#/home/playoffs', '#/home/consolation'); S.forEach(s => routes.push(`#/season/${s.year}/playoffs/playoffs`, `#/season/${s.year}/playoffs/consolation`));
   S.forEach(s => {
     ['overview', 'teams', 'games', 'playoffs', 'draft', 'moves', 'players', 'badges', 'records'].forEach(t => routes.push(`#/season/${s.year}/${t}`));
     ['stats', 'board', 'grades'].forEach(t => routes.push(`#/season/${s.year}/draft/${t}`));
@@ -57,6 +58,7 @@ setTimeout(() => {
     if (/Infinity/.test(txt)) issues.push('Infinity');
     if (/="[^"]*(NaN|undefined|Infinity)[^"]*"|>(NaN|undefined)</.test(html.replace(/href="[^"]*"/g, ''))) issues.push('NaN/undefined in markup (chart?)');
     if (document.querySelector('#main .chart[data-c]:empty')) issues.push('chart not drawn');
+    if (document.querySelector('#main .bkg:not(.cons) [data-from]') && !document.querySelector('#main .bkg svg.bkl path')) issues.push('bracket lines not drawn');
     if (html.length < 200) issues.push('tiny page (' + html.length + ')');
     if (ms > 1500) issues.push('slow ' + Math.round(ms) + 'ms');
     if (issues.length) bad.push(r + ' :: ' + issues.join('; '));

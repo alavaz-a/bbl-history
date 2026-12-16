@@ -1,6 +1,6 @@
 // ================================================================ HOME
 TITLES.home = 'Home';
-PAGES.home = () => {
+PAGES.home = view => {
   const cur = latest, cx = XS(cur.year);
   const champs = S.slice().reverse().map(s => {
     const A = XS(s.year).awards;
@@ -14,6 +14,7 @@ PAGES.home = () => {
   const standings = cur.teams.slice().sort((a, b) => (a.seed || 99) - (b.seed || 99));
   return `
   <div class="champs">${champs}</div>
+  ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v)) : ''}
   ${sec(`${periodLabel(cur, lastP, wk[0] && wk[0].tier)} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
     `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier) : '')).join('')}</div>`)}
   ${(cur.upcoming || []).length ? sec(`Up next: ${periodLabel(cur, Math.min(...cur.upcoming.map(u => u.p)), cur.upcoming.find(u => u.p === Math.min(...cur.upcoming.map(x => x.p))).tier)}`, `<div class="games">${cur.upcoming.filter(u => u.p === Math.min(...cur.upcoming.map(x => x.p))).map(u => matchupPreview(cur, u)).join('')}</div>`) : ''}
@@ -167,15 +168,17 @@ function seasonGames(s) {
     return sec(`${periodLabel(s, p, wg[0].tier === 'NONE' ? 'NONE' : 'WINNERS_BRACKET')}${wg[0].tier === 'NONE' ? '' : ' · ' + weeksOf(s, p).map(w => 'wk ' + w).join(' + ')} <span class="sub">avg ${f1(avg)}</span> <a class="more" href="#/recap/${s.year}/${p}">Recap →</a>`,
       `<div class="games">${wg.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(s, g.p, g.tier) : '')).join('')}</div>`); }).join('')}`;
 }
-function seasonPlayoffs(s) {
+function seasonPlayoffs(s, view) {
   const po = G.filter(g => g.s === s && !g.reg);
-  if (!po.length) return empty(s.regDone ? 'Playoffs are under way; results appear as rounds finish.' : 'The regular season is still being played.');
+  if (!s.regDone) return empty('The regular season is still being played.');
+  const brackets = sec('Brackets', bracketTabs(s, view, v => `#/season/${s.year}/playoffs/${v}`));
+  if (!po.length) return brackets + `<p class="note">${s.playoffTeams} teams make the playoffs. Results appear here as rounds finish.</p>`;
   const wb = po.filter(g => g.tier === 'WINNERS_BRACKET');
   const top = po.reduce((a, b) => Math.max(b.hs, b.as) > Math.max(a.hs, a.as) ? b : a);
   const cl = wb.length ? wb.reduce((a, b) => b.margin < a.margin ? b : a) : null, bl = wb.length ? wb.reduce((a, b) => b.margin > a.margin ? b : a) : null;
   const fin = wb.find(g => g.p === s.finalPeriod);
   const rounds = [...new Set(po.map(g => g.p))].sort((a, b) => a - b);
-  return `<div class="stats">${card('Top score', f2(Math.max(top.hs, top.as)), esc(team(s, top.hs > top.as ? top.h : top.a).name))}${cl ? card('Closest playoff game', f2(cl.margin), esc(team(s, cl.h).name) + ' vs ' + esc(team(s, cl.a).name)) : ''}${bl ? card('Biggest playoff win', f2(bl.margin), esc(team(s, bl.hs > bl.as ? bl.h : bl.a).name)) : ''}${fin ? card('Title margin', f2(fin.margin), esc(team(s, fin.win === 'HOME' ? fin.h : fin.a).name)) : ''}</div>
+  return `${brackets}<div class="stats">${card('Top score', f2(Math.max(top.hs, top.as)), esc(team(s, top.hs > top.as ? top.h : top.a).name))}${cl ? card('Closest playoff game', f2(cl.margin), esc(team(s, cl.h).name) + ' vs ' + esc(team(s, cl.a).name)) : ''}${bl ? card('Biggest playoff win', f2(bl.margin), esc(team(s, bl.hs > bl.as ? bl.h : bl.a).name)) : ''}${fin ? card('Title margin', f2(fin.margin), esc(team(s, fin.win === 'HOME' ? fin.h : fin.a).name)) : ''}</div>
   ${rounds.map(p => sec(`${periodLabel(s, p, 'WINNERS_BRACKET')} <span class="sub">${weeksOf(s, p).map(w => 'wk ' + w).join(' + ')}</span>`, `<div class="games">${po.filter(g => g.p === p).sort((a, b) => (a.tier === 'WINNERS_BRACKET' ? 0 : 1) - (b.tier === 'WINNERS_BRACKET' ? 0 : 1)).map(g => gameCard(g, periodLabel(s, g.p, g.tier))).join('')}</div>`)).join('')}
   <p class="note">${s.playoffTeams} teams make the playoffs.${s.year <= 2025 ? ' Rounds were two weeks long, so scores are two-week totals.' : ''}</p>`;
 }
