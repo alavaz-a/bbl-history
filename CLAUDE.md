@@ -8,7 +8,10 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
 ## Repos
 
 - Public `alavaz-a/bbl-history` (this folder): scripts, template, logo, workflow. Site at
-  https://alavaz-a.github.io/bbl-history/ (deployed by the Action, not committed).
+  https://bblflhistory.com (custom domain bought at Namecheap on 2026-12-16; DNS: four A records to
+  GitHub Pages and www as a CNAME to alavaz-a.github.io; set in the repo Pages settings, no CNAME
+  file). The old https://alavaz-a.github.io/bbl-history/ address redirects there. Deployed by the
+  Action, not committed.
 - Private `alavaz-a/bbl-history-data`, cloned into `backups/` (gitignored here): the raw ESPN
   backups. They contain account IDs and full names, so they must never go in the public repo.
 
