@@ -56,6 +56,18 @@ body.menu,body.searching,body.sharing{overflow:hidden}
 .inj{display:inline-block;font:700 10px/1 var(--body);letter-spacing:.03em;padding:2px 4px;border-radius:4px;background:rgba(255,116,102,.16);color:var(--neg);vertical-align:1px}
 /* "add to home screen" tip (iPhone Safari only, can be dismissed) */
 .a2hs{display:flex;gap:10px;align-items:center;margin:0 0 12px;padding:10px 12px;border:1px solid var(--edge);border-radius:16px;background:var(--glass);font-size:13.5px;color:var(--mut)}.a2hs b{color:var(--ink)}.a2hs button{flex:none;background:none;border:0;color:var(--mut);font-size:20px;line-height:1;padding:6px}
+/* Layouts that must hold even if the web font fails and a wider fallback is used: grid columns
+   may never grow past the screen, long names wrap or cut off, never push the page wider. */
+.two{grid-template-columns:minmax(0,1fr)}@media (min-width:760px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.awards{grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))}.games{grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr))}
+.cards{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}.badges{grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))}
+.recs{grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr))}.stats{grid-template-columns:repeat(auto-fill,minmax(min(140px,100%),1fr))}
+.award,.award>div,.pod,.mh,.tcard>div,.row,.sel,.lineups>div,.chip{min-width:0}
+.award b,.pod b,.mh b,.tcard b,.champ .cn,.stat .v,.stat .d,.recc .v{overflow-wrap:anywhere}
+.pills .pill,.pill.good,.pill.bad{white-space:normal;line-height:1.3}
+.sel{max-width:100%}.sel select{min-width:0;flex:0 1 auto;text-overflow:ellipsis}.sel>span{flex:none}
+.pcn .sub,.gs .gn .sub,.pv .pvn .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.fi>span:last-child,.li>span,.li>.chip{min-width:0}.li{flex-wrap:wrap}a.li.sr,a.li.bnp{flex-wrap:nowrap}
 /* playoff brackets */
 .bkw{padding:10px 8px}
 .bkg{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(150px,1fr));min-width:calc(var(--n)*150px + (var(--n) - 1)*16px);column-gap:16px;row-gap:8px;align-items:center}

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Render every page of _site/index.html in headless Chrome and report problems.
-Usage: python3 tests/route_test.py [--limit-players N]"""
+Usage: python3 tests/route_test.py [--limit-players N] [--wide-font]
+--wide-font lays the pages out in a wide fallback font, as when the web font fails to load."""
 import json, re, subprocess, sys, tempfile, html as H
 from pathlib import Path
 
@@ -47,6 +48,7 @@ setTimeout(() => {
   routes.push('#/badges//bad', '#/players/total/D/ST', '#/versus/zz/all/1999', '#/league/1999');
   Object.keys(X.playersAll).slice(0, __PLIMIT__).forEach(pi => { routes.push('#/player/' + pi); (X.playersAll[pi].seasons || []).forEach(y => routes.push(`#/player/${pi}/${y}`)); });
   routes.push('#/nonexistent', '#/team/1999/1', '#/game/2025/9999', '#/player/999999', '#/record/nope', '#/manager/zz');
+  if (__WIDE__) document.head.insertAdjacentHTML('beforeend', '<style>*{font-family:Verdana,"DejaVu Sans",sans-serif!important}</style>');   // --wide-font: as if the web font failed
   document.body.style.width = '375px';   // lay every page out at iPhone width
   const bad = [], sizes = {}, links = new Set(), issues0 = [];
   const t0 = performance.now();
@@ -107,7 +109,7 @@ def main():
     limit = 100000
     if "--limit-players" in sys.argv:
         limit = int(sys.argv[sys.argv.index("--limit-players") + 1])
-    page = site.read_text().replace("</body>", HARNESS.replace("__PLIMIT__", str(limit)) + "</body>")
+    page = site.read_text().replace("</body>", HARNESS.replace("__PLIMIT__", str(limit)).replace("__WIDE__", "true" if "--wide-font" in sys.argv else "false") + "</body>")
     tmpdir = Path(tempfile.mkdtemp(prefix="bbltest"))
     for f in site.parent.iterdir():
         if f.name != "index.html" and f.is_file():
