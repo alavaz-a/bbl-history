@@ -1,0 +1,139 @@
+{
+ "gameId": 1,
+ "id": 642523760,
+ "members": [
+  {
+   "displayName": "Genaro Tiburcio",
+   "id": "{32E69BCE-0C08-42AE-A69B-CE0C08D2AE4D}",
+   "isLeagueManager": false
+  },
+  {
+   "displayName": "ImArmando",
+   "id": "{33B6A9BF-EACA-4FAB-B6A9-BFEACA8FAB48}",
+   "isLeagueManager": false
+  },
+  {
+   "displayName": "espn86771310",
+   "id": "{3E04269B-B711-4C8D-8821-13E2DB785CEF}",
+   "isLeagueManager": false
+  },
+  {
+   "displayName": "ESPNFAN5823254408",
+   "id": "{4394BAB9-2FDE-4491-AF14-2115CECE9A13}",
+   "isLeagueManager": false
+  },
+  {
+   "displayName": "ESPNFAN1534269390",
+   "id": "{43ECF701-F418-4903-8D67-955DB720B933}",
+   "isLeagueManager": false
+  },
+  {
+   "displayName": "King Flacko",
+   "id": "{7C9B659A-5801-4F1E-9B65-9A5801DF1EB5}",
+   "isLeagueManager": false
+  },
+  {
+   "displayName": "ESPNFAN9411424613",
+   "id": "{A6547794-7D73-4B0F-B65D-FC4FC6F2EBE0}",
+   "isLeagueManager": false
+  },
+  {
+   "displayName": "antho3255",
+   "id": "{B0CAD415-24ED-4AC4-8AD4-1524ED5AC42B}",
+   "isLeagueManager": false
+  },
+  {
+   "displayName": "Jacob Sanders",
+   "id": "{CFEDAA2F-7240-41BC-833D-78AF0A71602C}",
+   "isLeagueManager": false
+  },
+  {
+   "displayName": "espn36374609",
+   "id": "{F116B1F6-E8E8-41E3-A2FE-FC51E55C893F}",
+   "isLeagueManager": false
+  }
+ ],
+ "scoringPeriodId": 15,
+ "seasonId": 2026,
+ "segmentId": 0,
+ "settings": {
+  "name": "My 2026 League"
+ },
+ "status": {
+  "currentMatchupPeriod": 15,
+  "isActive": true,
+  "latestScoringPeriod": 15
+ },
+ "teams": [
+  {
+   "abbrev": "GR",
+   "id": 1,
+   "owners": [
+    "{7C9B659A-5801-4F1E-9B65-9A5801DF1EB5}"
+   ]
+  },
+  {
+   "abbrev": "AAT",
+   "id": 2,
+   "owners": [
+    "{B0CAD415-24ED-4AC4-8AD4-1524ED5AC42B}"
+   ]
+  },
+  {
+   "abbrev": "GGT",
+   "id": 3,
+   "owners": [
+    "{32E69BCE-0C08-42AE-A69B-CE0C08D2AE4D}"
+   ]
+  },
+  {
+   "abbrev": "FDS",
+   "id": 4,
+   "owners": [
+    "{A6547794-7D73-4B0F-B65D-FC4FC6F2EBE0}"
+   ]
+  },
+  {
+   "abbrev": "ICE",
+   "id": 5,
+   "owners": [
+    "{33B6A9BF-EACA-4FAB-B6A9-BFEACA8FAB48}"
+   ]
+  },
+  {
+   "abbrev": "HOU",
+   "id": 6,
+   "owners": [
+    "{3E04269B-B711-4C8D-8821-13E2DB785CEF}"
+   ]
+  },
+  {
+   "abbrev": "RRT",
+   "id": 7,
+   "owners": [
+    "{F116B1F6-E8E8-41E3-A2FE-FC51E55C893F}"
+   ]
+  },
+  {
+   "abbrev": "FG",
+   "id": 8,
+   "owners": [
+    "{43ECF701-F418-4903-8D67-955DB720B933}"
+   ]
+  },
+  {
+   "abbrev": "ADP",
+   "id": 9,
+   "owners": [
+    "{4394BAB9-2FDE-4491-AF14-2115CECE9A13}"
+   ]
+  },
+  {
+   "abbrev": "CHMP",
+   "id": 10,
+   "owners": [
+    "{CFEDAA2F-7240-41BC-833D-78AF0A71602C}"
+   ]
+  }
+ ]
+}

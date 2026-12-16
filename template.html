@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BBL Fantasy Football history</title>
-<meta name="claude:search" content="League history site for the BBL Fantasy Football league, formerly TMFantasy, on ESPN. Browse champions, all-time standings, each season's standings, playoffs and weekly scores, head-to-head records between managers, league records and draft results. A sports record book with tabs, tables and score lists.">
+<meta name="claude:search" content="League history site for the BBL Fantasy Football league, formerly TMFantasy, on ESPN. Browse champions, all-time standings, each season's standings, playoffs and weekly scores, weekly box scores and lineups, team rosters, trades, adds and drops, player histories, head-to-head records between managers, league records and draft results. A sports record book with tabs, tables and score lists.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -66,6 +66,24 @@ summary{cursor:pointer;padding:11px 14px;font:600 17px/1 var(--display);text-tra
 .rec .k{font:600 12px/1 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .rec .v{font:700 32px/1 var(--display);margin:7px 0 4px}
 .win{color:var(--accent);font-weight:600}.lose{color:var(--loss);font-weight:600}
+summary.game{display:grid;list-style:none;font:inherit;text-transform:none;letter-spacing:normal;padding:10px 14px}
+summary.game::-webkit-details-marker{display:none}
+.gd>summary.game{border-bottom:0}
+.gd .more{grid-column:1/-1;font:600 11px/1 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin-top:4px}
+.gd[open] .more{color:var(--muted)}
+.box{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:2px 14px 14px}
+.box h4{font:700 17px/1.1 var(--display);text-transform:uppercase;margin:6px 0}
+.box table,.tight{font-size:14px}.box th,.box td,.tight th,.tight td{padding:6px 7px}
+.box td.name{min-width:0}
+@media (max-width:640px){.box{grid-template-columns:1fr}}
+tr.bn td{color:var(--muted)}tr.tot td{font-weight:600;border-top:1px solid var(--muted)}
+input{font:500 15px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px;min-width:240px}
+select:disabled{opacity:.5}
+.trade{padding:12px 15px;margin-bottom:10px}
+.trade .when{font:600 12px/1 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.trade .side{margin:4px 0}
+.mv{padding:9px 14px;border-top:1px solid var(--line)}
+.add{color:var(--accent)}.drop{color:var(--loss)}
 footer{margin-top:34px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:12px}
 </style>
 </head>
@@ -81,6 +99,9 @@ footer{margin-top:34px;color:var(--muted);font-size:13px;border-top:1px solid va
 <nav aria-label="Sections">
   <a href="#overview">Overview</a>
   <a href="#seasons">Seasons</a>
+  <a href="#rosters">Rosters</a>
+  <a href="#transactions">Transactions</a>
+  <a href="#players">Players</a>
   <a href="#head-to-head">Head to head</a>
   <a href="#records">Records</a>
   <a href="#drafts">Drafts</a>
@@ -103,6 +124,46 @@ footer{margin-top:34px;color:var(--muted);font-size:13px;border-top:1px solid va
   <p class="note" id="poNote"></p>
   <h3>Regular season, week by week</h3>
   <div class="card" id="weeks"></div>
+  <p class="note" id="boxNote"></p>
+</section>
+
+<section id="rosters">
+  <div class="controls">
+    <label for="rYear">Season</label><select id="rYear"></select>
+    <label for="rTeam">Team</label><select id="rTeam"></select>
+    <label for="rWeek">Week</label><select id="rWeek"></select>
+  </div>
+  <h2 id="rTitle"></h2>
+  <div class="card scroll"><table id="rTable" class="tight"></table></div>
+  <p class="note" id="rNote"></p>
+  <div id="rSeasonWrap">
+    <h3>Everyone who played for this team</h3>
+    <div class="card scroll"><table id="rSeason" class="tight"></table></div>
+    <p class="note">Weeks counts every week the player was on the roster. Points count only weeks he was in the starting lineup.</p>
+  </div>
+</section>
+
+<section id="transactions">
+  <div class="controls"><label for="tYear">Season</label><select id="tYear"></select></div>
+  <h2>Totals by team</h2>
+  <div class="card scroll"><table id="tTotals"></table></div>
+  <p class="note">Totals as counted by ESPN.</p>
+  <h2>Trades</h2>
+  <div id="tTrades"></div>
+  <h2>Adds and drops</h2>
+  <div class="card" id="tMoves"></div>
+  <p class="note" id="tNote"></p>
+</section>
+
+<section id="players">
+  <div class="controls">
+    <label for="pSearch">Player</label>
+    <input id="pSearch" list="pList" placeholder="Type a player's name" autocomplete="off">
+    <datalist id="pList"></datalist>
+  </div>
+  <h2 id="pTitle"></h2>
+  <div class="card scroll"><table id="pTable" class="tight"></table></div>
+  <p class="note" id="pNote"></p>
 </section>
 
 <section id="head-to-head">
@@ -117,7 +178,7 @@ footer{margin-top:34px;color:var(--muted);font-size:13px;border-top:1px solid va
   <p class="note">Single-game records use regular-season weeks only.</p>
   <h2>Best player weeks</h2>
   <div class="card scroll"><table id="perfs"></table></div>
-  <p class="note">Players in a starting lineup that week. Bench points don't count.</p>
+  <p class="note" id="perfNote"></p>
 </section>
 
 <section id="drafts">
@@ -142,6 +203,27 @@ const f1 = n => n.toFixed(1), f2 = n => n.toFixed(2);
 const team = (s, id) => s.teams.find(t => t.id === id);
 const mgr = (s, id) => M[team(s, id).owner] || '?';
 const latest = S[S.length - 1];
+const PL = D.players || [];
+const pn = i => PL[i] ? PL[i][0] : '?', ppos = i => PL[i] ? PL[i][1] : '', pnfl = i => PL[i] ? PL[i][2] : '';
+const SL = {0: 'QB', 2: 'RB', 4: 'WR', 6: 'TE', 23: 'FLEX', 16: 'D/ST', 17: 'K', 20: 'Bench', 21: 'IR'};
+const isBench = sl => sl === 20 || sl === 21;
+const fmt = n => n == null ? '–' : f1(n);
+const day = ms => ms ? new Date(ms).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '';
+const SY = y => S.find(x => x.year === +y);
+const yearOpts = S.slice().reverse().map(s => `<option value="${s.year}">${s.year}</option>`).join('');
+const teamOpts = s => s.teams.slice().sort((a, b) => M[a.owner].localeCompare(M[b.owner]))
+  .map(t => `<option value="${t.id}">${esc(M[t.owner])} · ${esc(t.name)}</option>`).join('');
+const pickLabel = (s, p) => p.r + '.' + String(p.n - (p.r - 1) * s.teams.length).padStart(2, '0');
+const realYears = S.filter(s => s.realLineups).map(s => s.year);
+const before = wk => wk === 1 ? 'Before week 1 (after the draft)' : 'Before week ' + wk;
+const plCell = pi => `<td class="l name"><strong>${esc(pn(pi))}</strong> <span class="sub" style="display:inline">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}</span></td>`;
+function lineupTable(rows, ptsLabel, total){
+  let sum = 0;
+  const body = rows.map(([pi, sl, pts]) => { if (!isBench(sl)) sum += pts || 0;
+    return `<tr class="${isBench(sl) ? 'bn' : ''}"><td class="l">${SL[sl] || '?'}</td>${plCell(pi)}<td>${fmt(pts)}</td></tr>`; }).join('');
+  return `<tr><th class="l">Slot</th><th class="l">Player</th><th>${ptsLabel}</th></tr>` + body +
+    (total ? `<tr class="tot"><td class="l" colspan="2">Starters total</td><td>${f2(sum)}</td></tr>` : '');
+}
 
 // header
 const names = [...new Set(S.map(s => s.league))];
@@ -189,10 +271,20 @@ $('alltime').innerHTML = '<tr><th>Manager</th><th>W–L</th><th>Win %</th><th>Pt
 
 // ---------- seasons
 let curYear = latest.year;
+function boxScore(s, g){
+  const wks = s.periodWeeks[g.p] || [g.p];
+  const L = s.realLineups && wks.length === 1 && s.lineups[wks[0]];
+  if (!L) return '';
+  const side = id => `<div><h4>${esc(team(s, id).name)}</h4><div class="scroll"><table>${lineupTable(L[id] || [], 'Pts', true)}</table></div></div>`;
+  return `<div class="box">${side(g.h)}${side(g.a)}</div>`;
+}
 function gameRow(s, g, tag){
   const hw = g.win === 'HOME', aw = g.win === 'AWAY';
   const line = (id, sc, w) => `<span class="${w ? 'w' : 'x'}">${esc(team(s, id).name)} <span class="sub" style="display:inline">${esc(mgr(s, id))}</span></span><span class="${w ? 'w' : 'x'}">${f2(sc)}</span>`;
-  return `<div class="game">${tag ? '<span class="tag">' + tag + '</span>' : ''}${line(g.h, g.hs, hw)}${line(g.a, g.as_, aw)}</div>`;
+  const inner = `${tag ? '<span class="tag">' + tag + '</span>' : ''}${line(g.h, g.hs, hw)}${line(g.a, g.as_, aw)}`;
+  const box = boxScore(s, g);
+  return box ? `<details class="gd"><summary class="game">${inner}<span class="more">Box score</span></summary>${box}</details>`
+    : `<div class="game">${inner}</div>`;
 }
 function renderSeason(){
   const s = S.find(x => x.year === curYear);
@@ -212,6 +304,8 @@ function renderSeason(){
   const reg = s.games.filter(g => g.tier === 'NONE');
   const ps = [...new Set(reg.map(g => g.p))].sort((a, b) => a - b);
   $('weeks').innerHTML = ps.map(p => `<details><summary>Week ${p}</summary>${reg.filter(g => g.p === p).map(g => gameRow(s, g)).join('')}</details>`).join('');
+  $('boxNote').textContent = s.realLineups ? 'Open any game to see both lineups.'
+    : 'ESPN didn\'t keep week-by-week lineups for this season, so box scores aren\'t available.';
 }
 $('yearBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { curYear = +b.dataset.y; renderSeason(); } });
 renderSeason();
@@ -264,37 +358,159 @@ $('recs').innerHTML = [
   card('Most points in a season', f1(bestPF.t.pf), `${esc(bestPF.t.name)} (${esc(M[bestPF.t.owner])})<span class="sub">${bestPF.s.year} regular season</span>`),
   card('Best regular season', bestRec.t.w + '–' + bestRec.t.l, `${esc(bestRec.t.name)} (${esc(M[bestRec.t.owner])})<span class="sub">${bestRec.s.year}</span>`)
 ].join('');
+let bench = null;
+S.forEach(s => Object.entries(s.lineups).forEach(([wk, L]) => Object.entries(L).forEach(([tid, rows]) => {
+  const b = rows.filter(r => r[1] === 20).reduce((a, r) => a + (r[2] || 0), 0);
+  if (!bench || b > bench.b) bench = {s, wk, tid: +tid, b};
+})));
+if (bench) $('recs').innerHTML += card('Most points left on the bench', f2(bench.b),
+  `${esc(team(bench.s, bench.tid).name)} (${esc(mgr(bench.s, bench.tid))})<span class="sub">${bench.s.year}, week ${bench.wk}</span>`);
 const perfs = [];
 S.forEach(s => s.topPerfs.forEach(p => perfs.push({...p, s})));
 perfs.sort((a, b) => b.pts - a.pts);
-$('perfs').innerHTML = '<tr><th>Player</th><th>Points</th><th class="l">Started by</th><th class="l">When</th></tr>' +
-  perfs.slice(0, 15).map(p => `<tr><td><strong>${esc(p.player)}</strong> <span class="sub" style="display:inline">${p.pos}</span></td><td>${f1(p.pts)}</td>
+$('perfs').innerHTML = '<tr><th class="l">Player</th><th>Points</th><th class="l">Started by</th><th class="l">When</th></tr>' +
+  perfs.slice(0, 15).map(p => `<tr>${plCell(p.pi)}<td>${f1(p.pts)}</td>
   <td class="l">${esc(mgr(p.s, p.team))}</td><td class="l">${p.y}, wk ${p.wk}</td></tr>`).join('');
+$('perfNote').textContent = 'Players in a starting lineup that week; bench points don\'t count. ' +
+  (realYears.length ? 'Only seasons where ESPN kept weekly lineups: ' + realYears.join(', ') + '.' : '');
 
 // ---------- drafts
-$('draftYear').innerHTML = S.slice().reverse().map(s => `<option value="${s.year}">${s.year}</option>`).join('');
+$('draftYear').innerHTML = yearOpts;
 function fillTeams(){
-  const s = S.find(x => x.year === +$('draftYear').value);
-  $('draftTeam').innerHTML = '<option value="0">All teams</option>' + s.teams.slice().sort((a, b) => M[a.owner].localeCompare(M[b.owner]))
-    .map(t => `<option value="${t.id}">${esc(M[t.owner])} · ${esc(t.name)}</option>`).join('');
+  $('draftTeam').innerHTML = '<option value="0">All teams</option>' + teamOpts(SY($('draftYear').value));
 }
 function renderDraft(){
   const s = S.find(x => x.year === +$('draftYear').value), tid = +$('draftTeam').value;
   const ps = s.picks.filter(p => !tid || p.team === tid);
-  $('draft').innerHTML = ps.length ? '<tr><th>Pick</th><th class="l">Player</th><th class="l">Pos</th><th class="l">Drafted by</th></tr>' +
-    ps.map(p => `<tr><td>${p.r}.${String(p.n - (p.r - 1) * s.teams.length).padStart(2, '0')} <span class="sub" style="display:inline">#${p.n}</span></td>
-    <td class="l"><strong>${esc(p.player)}</strong>${p.keeper ? ' <span class="pill">Keeper</span>' : ''}</td><td class="l">${p.pos}</td><td class="l">${esc(mgr(s, p.team))}</td></tr>`).join('')
+  $('draft').innerHTML = ps.length ? '<tr><th>Pick</th><th class="l">Player</th><th class="l">Pos</th><th class="l">Drafted by</th><th>Season pts</th></tr>' +
+    ps.map(p => `<tr><td>${pickLabel(s, p)} <span class="sub" style="display:inline">#${p.n}</span></td>
+    <td class="l"><strong>${esc(pn(p.pi))}</strong>${p.keeper ? ' <span class="pill">Keeper</span>' : ''}</td><td class="l">${esc(ppos(p.pi))}</td><td class="l">${esc(mgr(s, p.team))}</td><td>${fmt(p.sp)}</td></tr>`).join('')
     : '<tr><td class="l">No draft results saved for this season.</td></tr>';
 }
 $('draftYear').addEventListener('change', () => { fillTeams(); renderDraft(); });
 $('draftTeam').addEventListener('change', renderDraft);
 fillTeams(); renderDraft();
 
+// ---------- rosters
+$('rYear').innerHTML = yearOpts;
+function fillRoster(){
+  const s = SY($('rYear').value), keep = $('rTeam').value;
+  $('rTeam').innerHTML = teamOpts(s);
+  if ([...$('rTeam').options].some(o => o.value === keep)) $('rTeam').value = keep;
+  const wks = Object.keys(s.lineups).map(Number).sort((a, b) => b - a);
+  $('rWeek').innerHTML = `<option value="0">${s.champ ? 'End of season' : 'Current roster'}</option>` + wks.map(w => `<option value="${w}">Week ${w}</option>`).join('');
+  $('rWeek').disabled = !wks.length;
+}
+function renderRoster(){
+  const s = SY($('rYear').value), tid = +$('rTeam').value, wk = +$('rWeek').value, t = team(s, tid);
+  $('rTitle').textContent = `${t.name} · ${wk ? 'Week ' + wk : s.champ ? 'End of season' : 'Current roster'}`;
+  $('rTable').innerHTML = wk ? lineupTable(s.lineups[wk][tid] || [], 'Pts', true) : lineupTable(s.rosters[tid] || [], 'Season pts', false);
+  $('rNote').textContent = wk ? '' : (s.realLineups ? '' : 'ESPN only kept each team\'s final roster for this season, so week-by-week lineups can\'t be shown. ') +
+    'Season pts is the player\'s total for the whole NFL season, including weeks on other teams.';
+  $('rSeasonWrap').hidden = !s.realLineups;
+  if (!s.realLineups) return;
+  const P = {};
+  Object.values(s.lineups).forEach(L => (L[tid] || []).forEach(([pi, sl, pts]) => {
+    const r = P[pi] = P[pi] || {pi, wk: 0, st: 0, pts: 0};
+    r.wk++; if (!isBench(sl)) { r.st++; r.pts += pts || 0; }
+  }));
+  const how = pi => {
+    const pk = s.picks.find(p => p.pi === pi && p.team === tid);
+    if (pk) return (pk.keeper ? 'Keeper ' : 'Drafted ') + pickLabel(s, pk);
+    const tr = s.trades.find(x => (x.sides[tid] || []).includes(pi));
+    if (tr) return 'Trade, week ' + tr.wk;
+    const mv = s.moves.find(m => m.team === tid && m.add.includes(pi));
+    return mv ? 'Added ' + before(mv.wk).toLowerCase().replace(' (after the draft)', '') : '';
+  };
+  const now = new Set((s.rosters[tid] || []).map(r => r[0]));
+  $('rSeason').innerHTML = '<tr><th class="l">Player</th><th class="l">How he joined</th><th>Weeks</th><th>Starts</th><th>Pts as starter</th><th class="l">On roster now</th></tr>' +
+    Object.values(P).sort((a, b) => b.pts - a.pts || b.wk - a.wk).map(r => `<tr>${plCell(r.pi)}<td class="l">${how(r.pi)}</td>
+    <td>${r.wk}</td><td>${r.st}</td><td>${f1(r.pts)}</td><td class="l">${now.has(r.pi) ? 'Yes' : 'No'}</td></tr>`).join('');
+}
+$('rYear').addEventListener('change', () => { fillRoster(); renderRoster(); });
+$('rTeam').addEventListener('change', renderRoster);
+$('rWeek').addEventListener('change', renderRoster);
+fillRoster(); renderRoster();
+
+// ---------- transactions
+$('tYear').innerHTML = yearOpts;
+function renderTx(){
+  const s = SY($('tYear').value);
+  const ts = s.teams.slice().sort((a, b) => b.tc.adds - a.tc.adds || M[a.owner].localeCompare(M[b.owner]));
+  $('tTotals').innerHTML = '<tr><th class="l">Team</th><th>Adds</th><th>Drops</th><th>Trades</th><th>Moves to IR</th></tr>' +
+    ts.map(t => `<tr><td class="l name"><strong>${esc(t.name)}</strong><span class="sub">${esc(M[t.owner])}</span></td>
+    <td>${t.tc.adds}</td><td>${t.tc.drops}</td><td>${t.tc.trades}</td><td>${t.tc.ir}</td></tr>`).join('');
+  const nTrades = s.teams.reduce((a, t) => a + t.tc.trades, 0) / 2;
+  if (s.trades.length) {
+    $('tTrades').innerHTML = s.trades.slice().reverse().map(x => `<div class="card trade"><div class="when">${day(x.date) || ''}${x.date ? ' · ' : ''}${before(x.wk)}</div>` +
+      Object.entries(x.sides).map(([tid, got]) => `<div class="side"><strong>${esc(team(s, +tid).name)}</strong> <span class="sub" style="display:inline">${esc(mgr(s, +tid))}</span> got
+      ${got.length ? got.map(pi => `<strong class="add">${esc(pn(pi))}</strong> <span class="sub" style="display:inline">${esc(ppos(pi))}</span>`).join(', ') : 'no players'}</div>`).join('') + '</div>').join('');
+  } else {
+    $('tTrades').innerHTML = `<p class="note">${nTrades ? `${nTrades} trade${nTrades === 1 ? ' was' : 's were'} made this season, but ESPN didn't keep which players were involved.` : 'No trades this season.'}</p>`;
+  }
+  if (s.realLineups) {
+    const wks = [...new Set(s.moves.map(m => m.wk))].sort((a, b) => b - a);
+    $('tMoves').innerHTML = wks.length ? wks.map(wk => `<details><summary>${before(wk)}</summary>` +
+      s.moves.filter(m => m.wk === wk).map(m => `<div class="mv"><strong>${esc(team(s, m.team).name)}</strong> <span class="sub" style="display:inline">${esc(mgr(s, m.team))}${m.date ? ' · ' + day(m.date) : ''}</span><br>` +
+        m.add.map(pi => `<span class="add">+ ${esc(pn(pi))}</span> <span class="sub" style="display:inline">${esc(ppos(pi))}</span>`).concat(
+        m.drop.map(pi => `<span class="drop">− ${esc(pn(pi))}</span> <span class="sub" style="display:inline">${esc(ppos(pi))}</span>`)).join(' &nbsp; ') + '</div>').join('') + '</details>').join('')
+      : '<div class="mv">No adds or drops yet.</div>';
+    $('tNote').textContent = 'Worked out by comparing rosters week to week, so a player added and then dropped in the same week doesn\'t show up here (he still counts in the totals).';
+  } else {
+    $('tMoves').innerHTML = '<div class="mv">ESPN didn\'t keep the individual adds and drops for this season, only the totals above.</div>';
+    $('tNote').textContent = '';
+  }
+}
+$('tYear').addEventListener('change', renderTx);
+renderTx();
+
+// ---------- players
+const PX = {};
+const prec = (pi, s, tid) => { const a = PX[pi] = PX[pi] || {}; const b = a[s.year] = a[s.year] || {};
+  return b[tid] = b[tid] || {how: [], wk: 0, st: 0, pts: 0, end: false, sp: null}; };
+S.forEach(s => {
+  s.picks.forEach(p => { const r = prec(p.pi, s, p.team); r.how.push((p.keeper ? 'Keeper ' : 'Drafted ') + pickLabel(s, p)); r.sp = p.sp; });
+  s.trades.forEach(x => Object.entries(x.sides).forEach(([tid, got]) => {
+    const other = Object.keys(x.sides).find(k => k !== tid);
+    got.forEach(pi => { prec(pi, s, +tid).how.push('Traded in, wk ' + x.wk); if (other) prec(pi, s, +other).how.push('Traded away, wk ' + x.wk); });
+  }));
+  s.moves.forEach(m => { m.add.forEach(pi => prec(pi, s, m.team).how.push('Added, wk ' + m.wk)); m.drop.forEach(pi => prec(pi, s, m.team).how.push('Dropped, wk ' + m.wk)); });
+  Object.values(s.lineups).forEach(L => Object.entries(L).forEach(([tid, rows]) => rows.forEach(([pi, sl, pts]) => {
+    const r = prec(pi, s, +tid); r.wk++; if (!isBench(sl)) { r.st++; r.pts += pts || 0; } })));
+  Object.entries(s.rosters).forEach(([tid, rows]) => rows.forEach(([pi, , sp]) => { const r = prec(pi, s, +tid); r.end = true; r.sp = sp; }));
+});
+const byName = {};
+Object.keys(PX).forEach(pi => { const k = pn(+pi).toLowerCase(); if (!(k in byName)) byName[k] = +pi; });
+$('pList').innerHTML = Object.keys(PX).map(Number).sort((a, b) => pn(a).localeCompare(pn(b))).map(pi => `<option value="${esc(pn(pi))}">`).join('');
+function renderPlayer(){
+  const pi = byName[$('pSearch').value.trim().toLowerCase()];
+  if (pi === undefined) {
+    const top = [];
+    Object.entries(PX).forEach(([pi, ys]) => Object.entries(ys).forEach(([y, ts]) => Object.entries(ts).forEach(([tid, r]) => { if (r.st) top.push({pi: +pi, s: SY(y), tid: +tid, r}); })));
+    top.sort((a, b) => b.r.pts - a.r.pts);
+    $('pTitle').textContent = 'Most points for one team in a season';
+    $('pTable').innerHTML = '<tr><th class="l">Player</th><th class="l">Team</th><th>Season</th><th>Starts</th><th>Pts as starter</th></tr>' +
+      top.slice(0, 25).map(x => `<tr>${plCell(x.pi)}<td class="l name">${esc(team(x.s, x.tid).name)}<span class="sub">${esc(mgr(x.s, x.tid))}</span></td><td>${x.s.year}</td><td>${x.r.st}</td><td>${f1(x.r.pts)}</td></tr>`).join('');
+    $('pNote').textContent = 'Search for any player who was drafted or rostered in the league. This list uses seasons where ESPN kept weekly lineups' + (realYears.length ? ' (' + realYears.join(', ') + ').' : '.');
+    return;
+  }
+  $('pTitle').textContent = pn(pi) + (ppos(pi) ? ' · ' + ppos(pi) : '');
+  const rows = [];
+  Object.entries(PX[pi]).sort((a, b) => b[0] - a[0]).forEach(([y, ts]) => Object.entries(ts).forEach(([tid, r]) => rows.push({s: SY(y), tid: +tid, r})));
+  $('pTable').innerHTML = '<tr><th>Season</th><th class="l">Team</th><th class="l">History</th><th>Weeks</th><th>Starts</th><th>Pts as starter</th><th>Season pts</th></tr>' +
+    rows.map(({s, tid, r}) => `<tr><td>${s.year}</td><td class="l name">${esc(team(s, tid).name)}<span class="sub">${esc(mgr(s, tid))}</span></td>
+    <td class="l">${esc(r.how.concat(r.end ? [s.champ ? 'On final roster' : 'On roster now'] : []).join(' · ') || '–')}</td>
+    <td>${s.realLineups ? r.wk : '–'}</td><td>${s.realLineups ? r.st : '–'}</td><td>${s.realLineups ? f1(r.pts) : '–'}</td><td>${fmt((s.seasonPts || {})[pi] ?? r.sp)}</td></tr>`).join('');
+  $('pNote').textContent = 'Season pts is the player\'s total for the whole NFL season, including weeks on other teams. Weeks and starts are only known for seasons where ESPN kept weekly lineups.';
+}
+$('pSearch').addEventListener('input', renderPlayer);
+renderPlayer();
+
 $('foot').textContent = 'Source: ESPN Fantasy Football, leagues ' + [...new Set(S.map(s => s.leagueId))].join(' and ') +
-  '. Seasons covered: ' + S.map(s => s.year).join(', ') + '.';
+  '. Seasons covered: ' + S.map(s => s.year).join(', ') + '.' + (D.built ? ' Updated ' + D.built + '.' : '');
 
 // ---------- tabs
-const tabs = ['overview', 'seasons', 'head-to-head', 'records', 'drafts'];
+const tabs = ['overview', 'seasons', 'rosters', 'transactions', 'players', 'head-to-head', 'records', 'drafts'];
 function route(){
   const h = location.hash.slice(1), cur = tabs.includes(h) ? h : 'overview';
   tabs.forEach(t => $(t).classList.toggle('on', t === cur));

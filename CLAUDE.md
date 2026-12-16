@@ -27,10 +27,11 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
 ## GitHub Action (.github/workflows/rebuild.yml)
 
 Runs Tuesdays 12:00 UTC, on push to main, and by hand. It checks out the private repo with a
-read-only deploy key (secret BACKUP_DEPLOY_KEY), downloads the new league with secrets
-ESPN_S2 / ESPN_SWID (skipped with a warning if unset), builds, and deploys to Pages. It does
-not commit the fresh download back; snapshot the new league into the private repo by hand
-(e.g. at season end). espn_s2 expires roughly yearly: when the Action fails, update the secrets.
+read-only deploy key (secret BACKUP_DEPLOY_KEY) and downloads the new league from ESPN with no
+cookies (the league is meant to be "viewable to public"), or with secrets ESPN_S2 / ESPN_SWID if
+set. If the download fails it still deploys from the saved copy, then a "check" job fails the run
+so GitHub emails the owner. It does not commit the fresh download back; snapshot the new league
+into the private repo by hand (e.g. at season end).
 
 ## Rebuild locally
 
@@ -40,6 +41,16 @@ not commit the fresh download back; snapshot the new league into the private rep
 
 The old league's backup (in the private repo) is the only copy of that history if ESPN purges
 it. Keep it safe and do not re-download over it.
+
+## Site data notes
+
+- 2026 onward has real week-by-week lineups (box scores, rosters by week, adds/drops/trades
+  worked out by diffing weekly rosters; ESPN fills acquisitionType/Date only in the newest files).
+- 2024-2025 (old league): ESPN returned the end-of-season roster for every week, so there are no
+  weekly lineups, box scores or transaction details; only final rosters, drafts, scores and
+  ESPN's per-team transaction totals. build_data detects this (`realLineups`).
+- `players.json` per season is ESPN's public player list, used to name dropped draft picks.
+- ESPN's player stats include the previous season too: always match `seasonId`.
 
 ## Notes
 

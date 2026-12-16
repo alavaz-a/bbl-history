@@ -11,8 +11,9 @@ Usage (Mac):
 
 It asks for your two ESPN login cookies (espn_s2 and SWID). They are typed
 locally, used only to talk to ESPN, and never saved to disk. If the environment
-variables ESPN_S2 and ESPN_SWID are set (as in the GitHub Action), those are
-used instead of asking.
+variables ESPN_S2 and ESPN_SWID are set, those are used instead of asking.
+A league set to "viewable to public" on ESPN needs no cookies: press Enter at
+both prompts (or, when not run from a terminal, it just tries without them).
 
 Output: a folder  backups/league_<ID>_backup/  next to this script
 """
@@ -37,7 +38,7 @@ SEASON_VIEWS = [
     "mTeam", "mRoster", "mSettings", "mStandings", "mMatchupScore",
     "mDraftDetail", "mStatus", "mNav", "mTransactions2",
 ]
-WEEK_VIEWS = ["mMatchup", "mMatchupScore", "mBoxscore", "mRoster"]
+WEEK_VIEWS = ["mMatchup", "mMatchupScore", "mBoxscore", "mRoster", "mTransactions2"]
 
 
 def endpoints(season):
@@ -97,16 +98,18 @@ def save(path, data):
 def main():
     s2 = os.environ.get("ESPN_S2", "").strip()
     swid = os.environ.get("ESPN_SWID", "").strip()
-    if not s2 or not swid:
-        print("Paste your ESPN cookies (input is hidden).")
+    if (not s2 or not swid) and sys.stdin.isatty():
+        print("Paste your ESPN cookies (input is hidden). Press Enter twice if the league is public.")
         s2 = getpass.getpass("espn_s2: ").strip()
         swid = getpass.getpass("SWID (with braces): ").strip()
     if not s2 or not swid:
-        sys.exit("Both cookies are required.")
+        s2 = swid = ""
+        print("No cookies given: trying as a public league.")
 
     session = requests.Session()
-    session.cookies.set("espn_s2", s2)
-    session.cookies.set("SWID", swid)
+    if s2:
+        session.cookies.set("espn_s2", s2)
+        session.cookies.set("SWID", swid)
     session.headers["User-Agent"] = "Mozilla/5.0"
 
     found = []
@@ -149,8 +152,21 @@ def main():
             time.sleep(0.4)          # be polite to ESPN
         print(f"    saved {weeks} weekly files")
 
+        # Names of every NFL player that season (public, no cookies needed), so
+        # draft picks dropped before season end still have a name.
+        try:
+            r = requests.get(f"{BASE}/seasons/{season}/players", params={"view": "players_wl"},
+                             headers={"User-Agent": "Mozilla/5.0",
+                                      "x-fantasy-filter": '{"filterActive":null}'}, timeout=60)
+            if r.status_code == 200 and isinstance(r.json(), list):
+                save(folder / "players.json", r.json())
+                print("    saved player names")
+        except (requests.RequestException, ValueError) as e:
+            print(f"    player names not saved: {e}")
+
     if not found:
-        sys.exit("No seasons could be downloaded. Check the cookies and retry.")
+        sys.exit("No seasons could be downloaded. If the league is private, ESPN needs "
+                 "your cookies (or they have expired).")
 
     print(f"\nDone. Seasons saved: {found} -> {OUT}")
 

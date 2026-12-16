@@ -19,6 +19,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      download: ${{ steps.download.outcome }}
     steps:
       - uses: actions/checkout@v7
 
@@ -35,16 +37,16 @@ jobs:
 
       - run: pip install requests
 
+      # Works with no cookies if the league is public on ESPN; otherwise set the
+      # ESPN_S2 and ESPN_SWID secrets. If it fails, the site is still rebuilt from
+      # the saved copy, and the "check" job below marks the run as failed.
       - name: Download the new league from ESPN
+        id: download
+        continue-on-error: true
         env:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
-        run: |
-          if [ -z "$ESPN_S2" ] || [ -z "$ESPN_SWID" ]; then
-            echo "::warning::ESPN_S2 / ESPN_SWID secrets not set; using the saved copy of the new league"
-          else
-            python3 espn_league_backup.py 642523760
-          fi
+        run: python3 espn_league_backup.py 642523760
 
       - name: Build site
         run: |
@@ -66,3 +68,12 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  check:
+    needs: [build, deploy]
+    if: needs.build.outputs.download == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Could not download the new league from ESPN, so the site shows the last saved data. Make the league viewable to the public on ESPN, or update the ESPN_S2 / ESPN_SWID secrets."
+          exit 1
