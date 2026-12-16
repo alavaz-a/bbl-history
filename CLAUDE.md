@@ -36,7 +36,7 @@ into the private repo by hand (e.g. at season end).
 ## Rebuild locally
 
     python3 espn_league_backup.py 642523760
-    python3 build_data.py data.json backups/league_1042925420_backup backups/league_642523760_backup
+    python3 build_data.py data.json backups/league_1042925420_full backups/league_642523760_backup
     python3 build_site.py
 
 The old league's backup (in the private repo) is the only copy of that history if ESPN purges
@@ -44,11 +44,20 @@ it. Keep it safe and do not re-download over it.
 
 ## Site data notes
 
-- 2026 onward has real week-by-week lineups (box scores, rosters by week, adds/drops/trades
-  worked out by diffing weekly rosters; ESPN fills acquisitionType/Date only in the newest files).
-- 2024-2025 (old league): ESPN returned the end-of-season roster for every week, so there are no
-  weekly lineups, box scores or transaction details; only final rosters, drafts, scores and
-  ESPN's per-team transaction totals. build_data detects this (`realLineups`).
+- Old league, two folders in the private repo:
+  - `league_1042925420_backup/`: the first download (via ESPN's leagueHistory address). Every
+    week holds the end-of-season roster, so it has no weekly lineups. Kept as the original copy.
+  - `league_1042925420_full/`: pulled 2026-12-15 with `--season-endpoint --everything`. Real
+    weekly lineups (verified: starters sum to every team's weekly score), box scores, the
+    transaction log inside each week_NN.json (waivers, free agents, trade offers, declines,
+    vetoes), league-scored stats for ~1,100 players, and the league activity feed
+    (`league_feed_2026.json`: ESPN keeps a deleted league's feed under the year it was deleted).
+    The site is built from this folder.
+- ESPN's transaction log only comes week by week (scoringPeriodId) and only without a type
+  filter. The communication (feed) endpoint 404s for past seasons.
+- Adds/drops/trades on the site are worked out by diffing weekly rosters; ESPN fills
+  acquisitionType/Date only in the newest files. Players who moved directly between two teams in
+  the same week as a confirmed trade count as part of it.
 - `players.json` per season is ESPN's public player list, used to name dropped draft picks.
 - ESPN's player stats include the previous season too: always match `seasonId`.
 

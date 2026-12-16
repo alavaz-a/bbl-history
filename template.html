@@ -272,11 +272,10 @@ $('alltime').innerHTML = '<tr><th>Manager</th><th>W–L</th><th>Win %</th><th>Pt
 // ---------- seasons
 let curYear = latest.year;
 function boxScore(s, g){
-  const wks = s.periodWeeks[g.p] || [g.p];
-  const L = s.realLineups && wks.length === 1 && s.lineups[wks[0]];
-  if (!L) return '';
-  const side = id => `<div><h4>${esc(team(s, id).name)}</h4><div class="scroll"><table>${lineupTable(L[id] || [], 'Pts', true)}</table></div></div>`;
-  return `<div class="box">${side(g.h)}${side(g.a)}</div>`;
+  const wks = (s.periodWeeks[g.p] || [g.p]).filter(w => s.lineups[w]);
+  if (!s.realLineups || !wks.length) return '';
+  const side = (L, id, wk) => `<div><h4>${esc(team(s, id).name)}${wks.length > 1 ? ' · week ' + wk : ''}</h4><div class="scroll"><table>${lineupTable(L[id] || [], 'Pts', true)}</table></div></div>`;
+  return wks.map(wk => `<div class="box">${side(s.lineups[wk], g.h, wk)}${side(s.lineups[wk], g.a, wk)}</div>`).join('');
 }
 function gameRow(s, g, tag){
   const hw = g.win === 'HOME', aw = g.win === 'AWAY';

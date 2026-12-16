@@ -174,6 +174,7 @@ def load_season(folder):
                 for pid, _, _, _ in es:
                     cur[pid] = tid
             mv, tr = defaultdict(lambda: dict(add=[], drop=[], date=0)), defaultdict(lambda: defaultdict(list))
+            direct = []   # players who went straight from one team to another
             for pid in set(owner_prev) | set(cur):
                 a, b = owner_prev.get(pid), cur.get(pid)
                 if a == b: continue
@@ -181,11 +182,21 @@ def load_season(folder):
                 if a and b and how == "TRADE":
                     tr[frozenset((a, b))][b].append((P(pid), when or 0))
                     continue
+                if a and b:
+                    direct.append((a, b, pid))
                 if a: mv[a]["drop"].append(P(pid))
                 if b:
                     mv[b]["add"].append(P(pid))
                     if how == "ADD": mv[b]["date"] = max(mv[b]["date"], when or 0)
+            # ESPN marks a trade only on the player's current team, so a traded player
+            # who later moved on looks like a drop + add. Same week, same two teams as
+            # a confirmed trade: count him in the trade.
+            for a, b, pid in direct:
+                if frozenset((a, b)) in tr:
+                    tr[frozenset((a, b))][b].append((P(pid), 0))
+                    mv[a]["drop"].remove(P(pid)); mv[b]["add"].remove(P(pid))
             for tid, m in mv.items():
+                if not m["add"] and not m["drop"]: continue
                 moves.append(dict(wk=wk, team=tid, add=m["add"], drop=m["drop"], date=m["date"] or None))
             for pair, sides in tr.items():
                 date = max(dt for got in sides.values() for _, dt in got) or None

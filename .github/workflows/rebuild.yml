@@ -50,7 +50,7 @@ jobs:
 
       - name: Build site
         run: |
-          python3 build_data.py data.json backups/league_1042925420_backup backups/league_642523760_backup
+          python3 build_data.py data.json backups/league_1042925420_full backups/league_642523760_backup
           python3 build_site.py
           mkdir _site
           cp index.html logo.jpg _site/
