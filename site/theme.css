@@ -25,7 +25,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .pj{flex:none;text-align:right}.pj b{display:block;font:700 20px/1 var(--disp);color:var(--mut)}.pj span{font-size:11.5px;color:var(--mut)}
 .pj.fav b{color:var(--ink)}.pj.fav span{color:var(--acc);font-weight:600}
 .wp{height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;margin:0 0 8px}.wp i{display:block;height:100%;border-radius:3px;background:var(--acc);box-shadow:0 0 8px rgba(57,255,90,.6)}
-.prk{font-weight:600;color:var(--acc)}.road .rx{padding-top:8px;margin-top:2px;border-top:1px solid var(--line);line-height:1.5}
+.prk{font-weight:600;color:var(--acc)}a.preview{transition:transform .12s ease,filter .12s ease}a.preview:active{transform:scale(.975);filter:brightness(1.2)}.road .rx{padding-top:8px;margin-top:2px;border-top:1px solid var(--line);line-height:1.5}
 /* header buttons, search, pinned tabs, "your week" */
 .top button+button{margin-left:-2px}#backbtn[hidden]{display:none}.top .tt{cursor:pointer}
 #qres .list{max-height:60vh;overflow:auto}#search .pn{top:calc(env(safe-area-inset-top) + 8px);bottom:auto;max-height:76vh;padding:12px}
@@ -39,6 +39,14 @@ tr:has(.chip.me)>td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 #sharesheet .pn{top:50%;bottom:auto;transform:translateY(-50%);max-height:92vh;text-align:center}#shareimg{width:100%;max-width:420px;border-radius:18px;border:1px solid var(--edge)}#sharesheet .row{justify-content:center}.btn.go{background:var(--acc);color:#04130a;border-color:var(--acc);font-weight:600}button.btn{font:inherit;font-size:14px;cursor:pointer}
 .awards.wk .award .k .ic{width:13px;height:13px;vertical-align:-2px}
 .sub.wrap{white-space:normal;min-width:150px}
+a.preview{display:block;color:var(--ink)}.pvgo{display:block;margin-top:8px;font:600 13px var(--body);color:var(--acc)}
+.wp.big{height:8px;border-radius:4px;margin:8px 0 10px}
+.duel{background:var(--s1);border:1px solid var(--edge);border-radius:var(--r);padding:4px 8px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.pr:last-child{border-bottom:0}
+.pc{display:flex;align-items:center;gap:6px;min-width:0;color:var(--ink)}.pc.r{flex-direction:row-reverse;text-align:right}
+.pcn{flex:1;min-width:0;display:flex;flex-direction:column}.pcn b{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pcn .sub{font-size:11.5px}
+.pcv{flex:none;font:700 16px/1.1 var(--disp);color:var(--mut);display:flex;flex-direction:column}.pc.up .pcv{color:var(--acc)}.pcv small{font:500 10px var(--body);color:var(--mut)}
+a.li.bnp{justify-content:flex-start;color:var(--ink)}.bnp .bnn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* playoff brackets */
 .bkw{padding:10px 8px}
 .bkg{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(150px,1fr));min-width:calc(var(--n)*150px + (var(--n) - 1)*16px);column-gap:16px;row-gap:8px;align-items:center}

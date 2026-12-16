@@ -80,6 +80,9 @@ HARNESS = r"""
   await nav(gameLink(anyGame)); await Promise.race([shareGame(anyGame.y, anyGame.i).catch(e => { window.__shareErr = String(e); }), wait(8000)]); await wait(100);
   check('share card opens', document.body.classList.contains('sharing') && /^blob:/.test(document.getElementById('shareimg').src), (window.__shareErr || '') + ' ' + document.getElementById('shareimg').src.slice(0, 30));
   closeShare();
+  await Promise.race([shareManager(anyGame.hm, 'all').catch(e => { window.__shareErr = String(e); }), wait(8000)]); await wait(100);
+  check('manager share card opens', document.body.classList.contains('sharing'), window.__shareErr || '');
+  closeShare();
   const pre = document.createElement('pre'); pre.id = 'RESULT'; pre.textContent = JSON.stringify({out, err: window.__err || []}); document.body.appendChild(pre);
 })();
 </script>

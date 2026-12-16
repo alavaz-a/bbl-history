@@ -201,6 +201,24 @@ def load_season(folder):
                     if sl not in BENCH and pts is not None:
                         perfs.append(dict(y=year, wk=wk, team=tid, pi=P(pid), pts=pts))
 
+    # lineups as set for the next games (the week in play), with ESPN's projection per player
+    preview = {}
+    if upcoming and real:
+        next_p = min(u["p"] for u in upcoming)
+        for wk in period_weeks.get(next_p, [next_p]):
+            if wk not in weeks:
+                continue
+            preview[wk] = {}
+            for tid, es in roster_at(wk).items():
+                rows = []
+                for pid, sl, pts, e in es:
+                    pl = e.get("playerPoolEntry", {}).get("player", {})
+                    act, proj = week_stat(pl, wk, year, 0), week_stat(pl, wk, year, 1)
+                    rows.append([P(pid), sl, pts, round(proj["appliedTotal"], 2) if proj else None,
+                                 line_of(act and act.get("stats"))])
+                rows.sort(key=slot_key)
+                preview[wk][tid] = rows
+
     # current (or end-of-season) roster from the season summary
     rosters = {}
     for t in d["teams"]:
@@ -352,7 +370,7 @@ def load_season(folder):
                 teams=list(teams.values()), regPeriods=reg_periods, playoffTeams=playoff_teams,
                 periodWeeks={str(k): v for k, v in period_weeks.items()},
                 games=games, picks=picks, champ=champ, finalPeriod=final_period, regDone=reg_done,
-                realLineups=real, lineups=lineups,
+                realLineups=real, lineups=lineups, preview=preview,
                 seasonPts={str(PIDX[pid]): v for pid, v in season_pts.items() if pid in PIDX}, rosters=rosters, moves=moves, trades=trades,
                 slots=slots, topPerfs=sorted(perfs, key=lambda x: -x["pts"])[:25],
                 upcoming=upcoming, tx=tx, offers={str(k): v for k, v in offers.items()},

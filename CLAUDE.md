@@ -64,8 +64,9 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    title chances for the season in progress and the odds-by-week history. All-time records get
    week-by-week reigns (`lead` records; Reigns tab in the record book, `reignsPage()`).
    site/pages_g.js: odds tables and chart, weekly awards on the recap, the Compare page
-   (`#/compare/a/b`) and share cards (canvas images of a result or record, `shareGame` /
-   `shareRecord`). The Toilet Bowl bracket marks its winner and the Fantasy Loser (last place;
+   (`#/compare/a/b/year`), share cards (canvas images: `shareGame`, `shareRecord`,
+   `shareManager` for all time or one season) and the matchup preview page (`#/preview/year/i`,
+   an upcoming game player by player, from `season.preview` = lineups set for the week in play). The Toilet Bowl bracket marks its winner and the Fantasy Loser (last place;
    each season's punishment is in `PUNISHMENTS`, bracket.js, given by the owner: add a line
    for each new season).
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier

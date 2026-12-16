@@ -181,3 +181,68 @@ async function shareRecord(id) {
   });
   showShare(blob, `bbl-record-${id}.png`, r.name);
 }
+
+// ================================================================ MATCHUP PREVIEW (an upcoming game, player by player)
+TITLES.preview = 'Matchup preview';
+const shortName = n => { const p = String(n).split(' '); return p.length > 1 && !/D\/ST$/.test(n) ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
+PAGES.preview = (y, i) => {
+  const s = SY(y), u = s && (s.upcoming || [])[+i];
+  if (!u) return empty('That game is not on the schedule any more. It may have been played.') + `<div class="row"><a class="btn" href="#/games/${s ? s.year : ''}">Go to Gamecenter →</a></div>`;
+  const wks = weeksOf(s, u.p), wk = wks.find(w => s.preview && s.preview[w]), L = wk != null ? s.preview[wk] : null;
+  const rowsOf = tid => L && L[tid] ? L[tid] : (s.rosters[tid] || []).map(r => [r[0], r[1], null, null, '']);   // no projections yet: current roster
+  const H = rowsOf(u.h), A = rowsOf(u.a), st = rows => rows.filter(r => !isBench(r[1])), bn = rows => rows.filter(r => isBench(r[1]));
+  const live = u.hl != null || u.al != null, wc = winChance(u.hp, u.ap), hPct = wc == null ? null : Math.round(wc * 100);
+  const x = XS(s.year), pwW = Object.keys(x.power).map(Number).sort((a, b) => a - b), pw = tid => pwW.length ? x.power[pwW[pwW.length - 1]].findIndex(r => r[0] === tid) + 1 : null;
+  const ppg = tid => { const r = x.tw[tid] || []; return r.length ? r.reduce((q, z) => q + z.pts, 0) / r.length : null; };
+  const head = (tid, proj, lv, pct) => { const t = team(s, tid); return `<a class="mh${pct != null && pct >= 50 ? ' w' : ''}" href="#/team/${s.year}/${tid}">${tlogo(s, tid, 54)}<b>${esc(t.name)}</b><span class="sub">${esc(mname(t.owner))} · ${rec(t.w, t.l, t.t)}</span><span class="big">${lv != null ? f1(lv) : proj != null ? f1(proj) : '–'}</span><span class="sub">${lv != null ? `live · projected ${f1(proj)}` : proj != null ? 'projected' : 'no projection yet'}${pct != null ? ` · ${pct}% to win` : ''}</span></a>`; };
+  const O = x.odds || {}, hh = h2hFor(mgrOf(s, u.h), mgrOf(s, u.a)), hm = mgrOf(s, u.h), am = mgrOf(s, u.a);
+  const cmp = [
+    u.hp != null ? cmpRow('Projected points', f1(u.hp), f1(u.ap), 'hi') : '', hPct != null ? cmpRow('Win chance', hPct + '%', (100 - hPct) + '%', 'hi', hPct, 100 - hPct) : '',
+    cmpRow('Seed', team(s, u.h).seed || '–', team(s, u.a).seed || '–', 'lo'), cmpRow('Streak', teamStreak(s, u.h, u.p), teamStreak(s, u.a, u.p)),
+    cmpRow('Points per game', f1(ppg(u.h)), f1(ppg(u.a)), 'hi'), pw(u.h) ? cmpRow('Power rank', pw(u.h), pw(u.a), 'lo') : '',
+    O[u.h] && O[u.a] && (O[u.h].title || O[u.a].title) ? cmpRow('Title odds', pct0(O[u.h].title), pct0(O[u.a].title), 'hi', O[u.h].title, O[u.a].title) : ''].join('');
+  // starters side by side, slot by slot
+  const cell = (r, other, side) => { if (!r) return `<div class="pc ${side}"></div>`; const [pi, , pts, proj] = r, val = pts != null ? pts : proj, ov = other ? (other[2] != null ? other[2] : other[3]) : null;
+    return `<a class="pc ${side}${val != null && ov != null && val > ov ? ' up' : ''}" href="#/player/${pi}">${headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(pn(pi)))}</b><span class="sub">${esc([ppos(pi), pnfl(pi)].filter(Boolean).join(' · '))}</span></span><span class="pcv">${val != null ? f1(val) : '–'}${pts != null && proj != null ? `<small>proj ${f1(proj)}</small>` : ''}</span></a>`; };
+  const sh = st(H), sa = st(A), n = Math.max(sh.length, sa.length);
+  const duel = Array.from({length: n}, (_, k) => `<div class="pr">${cell(sh[k], sa[k], 'l')}<span class="slot">${SLOTN[(sh[k] || sa[k])[1]] || '?'}</span>${cell(sa[k], sh[k], 'r')}</div>`).join('');
+  const sum = rows => rows.some(r => r[3] != null) ? rows.reduce((q, r) => q + (r[3] || 0), 0) : null;
+  const benchList = (tid, rows) => `<div><h3>${esc(team(s, tid).name)} bench</h3><div class="list">${bn(rows).map(r => `<a class="li bnp" href="#/player/${r[0]}">${headshot(r[0], 26)}<span class="bnn">${esc(pn(r[0]))} <span class="sub">${esc(ppos(r[0]))}${r[1] === 21 ? ' · IR' : ''}</span></span><span class="sub">${r[3] != null ? f1(r[3]) : '–'}</span></a>`).join('') || '<div class="li"><span class="sub">Empty</span></div>'}</div></div>`;
+  const others = (s.upcoming || []).map((o, k) => [o, k]).filter(([o, k]) => o.p === u.p && k !== +i);
+  return `<div class="tagline">${s.year} · ${periodLabel(s, u.p, u.tier)} · ${wkSpan(s, u.p)}${live ? ' · <span class="lv">live</span>' : ' · preview'}</div>
+  <div class="mhead">${head(u.h, u.hp, live ? u.hl || 0 : null, hPct)}<span class="vs">vs</span>${head(u.a, u.ap, live ? u.al || 0 : null, hPct == null ? null : 100 - hPct)}</div>
+  ${hPct != null ? `<div class="wp big" role="img" aria-label="Win chance ${hPct}% to ${100 - hPct}%"><i style="width:${hPct}%"></i></div>` : ''}
+  <div class="cmp">${cmp}</div>
+  ${sec('Player by player', `<div class="duel">${duel}</div>${sum(sh) != null ? `<div class="tot">Starters' projections: <b>${f1(sum(sh))}</b> vs <b>${f1(sum(sa))}</b></div>` : ''}`,
+    L ? `The lineups as set right now for week ${wk}, with ESPN's projection for each player${live ? ' (points so far once a player\'s game starts)' : ''}. The higher number in each slot is in green.` : 'Projections appear once ESPN opens the week. These are the current rosters.')}
+  <div class="two">${benchList(u.h, H)}${benchList(u.a, A)}</div>
+  ${sec('Rivalry', hh ? `${stats([card(`${esc(mname(hm))} vs ${esc(mname(am))}`, rec(hh.w, hh.l, hh.t), 'all-time'), card('Points', f1(hh.pf) + '–' + f1(hh.pa)), card('Streak', hh.streak || '–', esc(mname(hm)) + "'s view")])}` : empty('First meeting.'))}
+  <div class="row"><a class="btn" href="#/versus/${hm}/${am}">Full rivalry →</a><a class="btn" href="#/compare/${hm}/${am}/${s.year}">Compare the managers →</a></div>
+  ${others.length ? sec('Other games this round', `<div class="games">${others.map(([o]) => matchupPreview(s, o)).join('')}</div>`) : ''}
+  ${u.hp != null ? `<p class="note">${oddsNote()}</p>` : ''}`;
+};
+
+// ---- share card for one manager: all time (y = 'all') or one season
+async function shareManager(m, y = 'all') {
+  const C = X.managers[m]; if (!C) return;
+  const s = y === 'all' ? null : SY(y), t = s ? s.teams.find(q => q.owner === m) : null; if (s && !t) return;
+  const [ls, ltid] = mteam(m), T = t ? XS(s.year).team[t.id] || {} : null, gr = t ? XS(s.year).grades[t.id] || {} : null;
+  const tiles = t ? [['Record', rec(t.w, t.l, t.t)], [s.champ ? 'Finish' : 'Seed', ord(s.champ ? t.rank : t.seed)], ['Points for', f0(t.pf)], ['All-play', rec(T.apW, T.apL, T.apT)],
+      ['Season score', T.score], ['Weekly highs', T.highs], ['Draft grade', gr.grade || '–'], ['Luck', sgn(T.luck)]]
+    : [['Record', rec(C.w, C.l, C.t)], ['Win %', p3(C.winPct)], ['Titles', C.titles], ['Medals', C.medals], ['Playoff trips', C.playoffApps], ['Points per game', f1(C.ppg)], ['Weekly highs', C.highs], ['League rating', C.rating]];
+  const title = t ? t.name : mname(m), sub = t ? `${mname(m)} · ${s.year} season` : `${plural(C.seasons, 'season')} · ${C.years[0]}–${C.years[C.years.length - 1]} · all time`;
+  const medalLine = t ? (XS(s.year).awards.champ === t.id ? 'LEAGUE CHAMPION' : XS(s.year).awards.second === t.id ? 'RUNNER-UP' : XS(s.year).awards.third === t.id ? 'THIRD PLACE' : '') : C.titles ? plural(C.titles, 'championship').toUpperCase() : '';
+  const blob = await drawCard(async (c, W, useImgs) => {
+    if (t || ltid != null) await badge(c, t ? s : ls, t ? t.id : ltid, 170, 300, 92, useImgs);
+    c.textAlign = 'left'; c.fillStyle = '#e6f6e8'; fitText(c, title.toUpperCase(), 290, 300, 730, 84);
+    c.fillStyle = '#86a08c'; c.font = '500 36px Barlow, Arial, sans-serif'; c.fillText(sub, 292, 352);
+    if (medalLine) { c.fillStyle = '#e6ff57'; c.font = '600 32px Barlow, Arial, sans-serif'; c.fillText(medalLine, 292, 400); }
+    tiles.forEach(([k, v], i) => {
+      const col = i % 2, row = Math.floor(i / 2), x = 64 + col * 488, yy = 448 + row * 132;
+      c.fillStyle = 'rgba(57,255,90,.08)'; c.strokeStyle = 'rgba(57,255,90,.28)'; c.lineWidth = 2; c.beginPath(); c.roundRect(x, yy, 464, 112, 26); c.fill(); c.stroke();
+      c.textAlign = 'left'; c.fillStyle = '#86a08c'; c.font = '600 28px Barlow, Arial, sans-serif'; c.fillText(String(k).toUpperCase(), x + 28, yy + 68);
+      c.textAlign = 'right'; c.fillStyle = '#39ff5a'; fitText(c, String(v == null ? '–' : v), x + 436, yy + 78, 220, 64);
+    });
+  });
+  showShare(blob, `bbl-${mname(m).toLowerCase()}-${y}.png`, title);
+}

@@ -25,6 +25,7 @@ setTimeout(() => {
   S.forEach(s => routes.push('#/league/' + s.year));
   routes.push('#/home/playoffs', '#/home/toiletbowl', '#/home/consolation');
   PLISTS.forEach(l => routes.push(`#/players/${l[0]}/ALL/all/all`, `#/players/${l[0]}/RB/${S[0].year}/all`));
+  S.forEach(s => (s.upcoming || []).forEach((u, k) => routes.push(`#/preview/${s.year}/${k}`))); routes.push('#/preview/2026/999', '#/preview/1999/0');
   routes.push('#/compare', '#/compare/zz/yy', '#/records/reigns/alltime', '#/records/reigns/season', '#/records/reigns/game');
   mids.forEach(a => mids.forEach(b => { if (a !== b) { routes.push(`#/compare/${a}/${b}`); S.forEach(s => routes.push(`#/compare/${a}/${b}/${s.year}`)); } }));
   routes.push('#/power', '#/activity', '#/activity/all/all/record', '#/activity/1999/3/zz');
