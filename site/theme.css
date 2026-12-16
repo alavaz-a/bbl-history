@@ -38,6 +38,7 @@ a.li.sr{justify-content:flex-start;color:var(--ink)}a.li.sr .ct{display:flex;fle
 tr:has(.chip.me)>td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 #sharesheet .pn{top:50%;bottom:auto;transform:translateY(-50%);max-height:92vh;text-align:center}#shareimg{width:100%;max-width:420px;border-radius:18px;border:1px solid var(--edge)}#sharesheet .row{justify-content:center}.btn.go{background:var(--acc);color:#04130a;border-color:var(--acc);font-weight:600}button.btn{font:inherit;font-size:14px;cursor:pointer}
 .awards.wk .award .k .ic{width:13px;height:13px;vertical-align:-2px}
+.sub.wrap{white-space:normal;min-width:150px}
 /* playoff brackets */
 .bkw{padding:10px 8px}
 .bkg{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(150px,1fr));min-width:calc(var(--n)*150px + (var(--n) - 1)*16px);column-gap:16px;row-gap:8px;align-items:center}

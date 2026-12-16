@@ -89,7 +89,7 @@ PAGES.league = y => {
     ${fact('Seeding tiebreaker', {TOTAL_POINTS_SCORED: 'Total points scored', H2H_RECORD: 'Head-to-head record', INTRA_DIVISION_RECORD: 'Division record', TOTAL_POINTS_AGAINST: 'Points against'}[I.playoff.tie] || '')}
     ${fact('Starting lineup', starters.map(([k, n]) => `${n} ${k}`).join(' · '))}
     ${fact('Bench and IR', `${slots.BE || 0} bench · ${slots.IR || 0} injured reserve`)}
-    ${fact('Last-place punishment', PUNISHMENT)}
+    ${fact('Last-place punishment', punishment(s.year))}
   </div>`;
   const moves = `<div class="list">
     ${fact('Draft', `${I.draft.type === 'SNAKE' ? 'Snake' : I.draft.type === 'AUCTION' ? 'Auction' : esc(I.draft.type || '')} · ${fmtDay(I.draft.date)}`)}
@@ -119,6 +119,7 @@ PAGES.league = y => {
   ${sec(`How points are scored · ${s.year}`, `<div class="two score">${groups}</div>${unknown.length ? `<p class="note">Plus ${unknown.length} other scoring ${unknown.length > 1 ? 'items' : 'item'} on ESPN.</p>` : ''}`,
     'Any range not listed (for example 18–27 points allowed) is worth 0.' + (S.every(z => JSON.stringify(z.info.scoring) === JSON.stringify(first.info.scoring)) ? ' Scoring has been the same every season.' : ''))}
   ${!s.champ ? tradeBlock(s) : ''}
+  ${sec('Fantasy loser punishments', table([{t: 'Season'}, {t: 'Punishment', l: 1}, {t: 'Fantasy loser', l: 1}], S.slice().reverse().filter(z => punishment(z.year)).map(z => { const A = XS(z.year).awards; return [`<a href="#/season/${z.year}/playoffs/toiletbowl">${z.year}</a>`, `<b>${esc(punishShort(z.year))}</b><div class="sub wrap">${esc(punishment(z.year))}</div>`, A.last != null ? tchip(z, A.last) : '<span class="sub">To be decided</span>']; }), {sort: false, stack: false}), 'What last place has to do. The loser is whoever finishes at the bottom of the Toilet Bowl.')}
   ${sec('Managers', roster)}
   <div class="row"><a class="btn" href="#/about">How our stats work →</a><a class="btn" href="#/history">League history →</a><a class="btn" href="#/records">Record book →</a></div>`;
 };

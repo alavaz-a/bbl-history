@@ -66,7 +66,8 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    site/pages_g.js: odds tables and chart, weekly awards on the recap, the Compare page
    (`#/compare/a/b`) and share cards (canvas images of a result or record, `shareGame` /
    `shareRecord`). The Toilet Bowl bracket marks its winner and the Fantasy Loser (last place;
-   punishment text in `PUNISHMENT`, bracket.js).
+   each season's punishment is in `PUNISHMENTS`, bracket.js, given by the owner: add a line
+   for each new season).
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
    LOSERS_CONSOLATION_LADDER); never "consolation" in anything shown on the site.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each

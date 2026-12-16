@@ -65,8 +65,15 @@ function bracketHTML(s) {
 }
 // The Toilet Bowl (ESPN's losers' consolation ladder) drawn as a bracket. Teams that missed the
 // playoffs keep playing: winners move up (solid lines), losers move down (dashed lines). Whoever
-// finishes on top wins the Toilet Bowl; whoever finishes last is the Fantasy Loser (PUNISHMENT).
-const PUNISHMENT = '9/9/9: 9 beers, 9 hot dogs, 9 innings';
+// finishes on top wins the Toilet Bowl; whoever finishes last is the Fantasy Loser and does that
+// season's punishment. PUNISHMENTS is league lore from the owner: [short name, what it is].
+const PUNISHMENTS = {
+  2024: ['Waffle House challenge', '24 hours in a Waffle House, 1 waffle = −1 hour'],
+  2025: ['9/9/9', '9 beers, 9 hot dogs, 9 miles'],
+  2026: ['9/9/9', '9 beers, 9 hot dogs, 9 innings'],
+};
+const punishment = y => PUNISHMENTS[y] ? PUNISHMENTS[y][1] : '';        // full text, '' when not set for that season
+const punishShort = y => PUNISHMENTS[y] ? PUNISHMENTS[y][0] : '';
 function toiletBowlHTML(s) {
   const E = poEntries(s).filter(e => e.tier === 'LOSERS_CONSOLATION_LADDER');
   if (!E.length) return empty(s.regDone ? 'No Toilet Bowl games.' : 'Set when the regular season ends.');
@@ -84,9 +91,9 @@ function toiletBowlHTML(s) {
     return bGame(s, e, label, ` style="grid-column:${c + 1};grid-row:${i + 2}" data-id="${c}-${i}"${from.length ? ` data-from="${from.map(f => f.id + (f.won ? '' : ':l')).join(',')}"` : ''}`, marks);
   }).join('')).join('');
   const aw = (label, t, sub, cls) => `<${t ? `a href="#/team/${s.year}/${t.id}"` : 'div'} class="award ${cls}">${t ? tlogo(s, t.id, 38) : ic(cls === 'lose' ? 'alert' : 'trophy')}<div><div class="k">${label}</div><b>${t ? esc(t.name) : 'To be decided'}</b><div class="sub">${t ? esc(mname(t.owner)) + ' · ' : ''}${sub}</div></div></${t ? 'a' : 'div'}>`;
-  return `<div class="awards">${aw('Toilet Bowl winner', winner, winner ? `finished ${ord(winner.rank)}` : 'best finish outside the playoffs', 'win')}${aw('Fantasy loser', loser, PUNISHMENT, 'lose')}</div>
+  return `<div class="awards">${aw('Toilet Bowl winner', winner, winner ? `finished ${ord(winner.rank)}` : 'best finish outside the playoffs', 'win')}${aw('Fantasy loser', loser, punishment(s.year) || 'finishes last', 'lose')}</div>
     <div class="tw bkw"><div class="bkg cons" style="--n:${ps.length}">${cols}</div></div>
-    <p class="note">The Toilet Bowl is for the teams that missed the playoffs (seeds ${s.playoffTeams + 1}–${n}). Solid lines follow the winners up, dashed lines follow the losers down${ps.length < last - s.regPeriods ? '; later rounds are set as results come in' : ''}. Last place earns the punishment: ${PUNISHMENT}.</p>`;
+    <p class="note">The Toilet Bowl is for the teams that missed the playoffs (seeds ${s.playoffTeams + 1}–${n}). Solid lines follow the winners up, dashed lines follow the losers down${ps.length < last - s.regPeriods ? '; later rounds are set as results come in' : ''}.${punishment(s.year) ? ` Last place earns the ${s.year} punishment: ${punishment(s.year)}.` : ''}</p>`;
 }
 // both brackets behind two tabs (hrefOf turns 'playoffs' / 'toiletbowl' into a link)
 function bracketTabs(s, view, hrefOf) {
