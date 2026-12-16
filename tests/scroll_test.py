@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check where the page scrolls to after navigating (headless Chrome, phone-sized window).
+"""Check navigation behaviour (headless Chrome): scrolling, pinned tabs, search, back button, my team.
 A dropdown or a tab on the same page must keep your place, a link to another page must start
 at the top, and the browser's back button must return to where you were.
 Usage: python3 tests/scroll_test.py"""
@@ -49,6 +49,25 @@ HARNESS = r"""
   await nav('#/season/' + latest.year + '/records'); await wait(50);
   const on = document.querySelector('#main .tabs a.on'), r = on.getBoundingClientRect();
   check('chosen tab is visible', r.left >= 0 && r.right <= innerWidth + 1, Math.round(r.left) + '..' + Math.round(r.right));
+  // 8. pinned page tabs open the new tab from the top
+  window.scrollTo(0, 900); await wait(50);
+  [...document.querySelectorAll('#main .tabs.pin a')].find(a => a.textContent === 'Overview').click(); await wait(80);
+  check('pinned tab opens at top', scrollY === 0 && location.hash.includes('/overview'), scrollY + ' ' + location.hash);
+  // 9. search finds a player, opens the page and closes itself; the back button returns
+  const from = location.hash;
+  openSearch(); const q = document.getElementById('q'); q.value = pn(0).split(' ')[0]; q.dispatchEvent(new Event('input')); await wait(30);
+  const hit = document.querySelector('#qres a');
+  check('search finds results', !!hit && document.body.classList.contains('searching'), document.getElementById('qres').textContent.slice(0, 40));
+  if (hit) { hit.click(); await wait(80); }
+  check('search result opens and closes search', location.hash !== from && !document.body.classList.contains('searching'), location.hash);
+  check('back button shown off the home page', getComputedStyle(document.getElementById('backbtn')).display !== 'none', '');
+  document.getElementById('backbtn').click(); await wait(200);
+  check('back button returns', location.hash === from, location.hash);
+  // 10. picking "my team" shows the Your week card; home hides the back button
+  await nav('#/'); setMe(mids.find(m => latest.teams.some(t => t.owner === m))); await wait(30);
+  check('your-week card appears', [...document.querySelectorAll('#main h2')].some(h => h.textContent.trim() === 'Your week'), '');
+  check('back button hidden on home', getComputedStyle(document.getElementById('backbtn')).display === 'none', '');
+  setMe('');
   const pre = document.createElement('pre'); pre.id = 'RESULT'; pre.textContent = JSON.stringify({out, err: window.__err || []}); document.body.appendChild(pre);
 })();
 </script>

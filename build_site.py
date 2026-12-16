@@ -56,15 +56,19 @@ def main():
     data = (here / "data.json").read_text()
     app = "\n".join((src / f).read_text() for f in JS)
     assert "</script" not in app.lower(), "app code must not contain a closing script tag"
-    shell = (src / "index.html").read_text().replace("__THEME__", (src / "theme.css").read_text())
+    build = hashlib.sha1((data + app).encode()).hexdigest()[:12]   # changes whenever the data or the app does
+    shell = (src / "index.html").read_text().replace("__THEME__", (src / "theme.css").read_text()).replace("__BUILD__", build)
     plain = shell.replace("__VAULT__", "").replace("__PLAIN__",
         '<script id="data" type="application/json">' + data.replace("</", "<\\/") + "</script>\n"
         '<script id="app" type="text/plain">' + app + "</script>")
     write(here / "_test", plain)
+    (here / "_test" / "version.txt").write_text(build)
     if unlocked and not password:
         write(here / "_site", plain)
         print("NOTE: _site was built with NO password page (--unlocked).")
         return
+    (here / "_site").mkdir(exist_ok=True)
+    (here / "_site" / "version.txt").write_text(build)
     vault = encrypt(password, json.dumps(dict(data=data, app=app)).encode())
     write(here / "_site", shell.replace("__PLAIN__", "").replace("__VAULT__",
         '<script id="vault" type="application/json">' + json.dumps(vault) + "</script>"))

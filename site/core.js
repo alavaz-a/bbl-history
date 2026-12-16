@@ -54,6 +54,8 @@ const ICONS = {
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   award: '<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.500-8"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/>',
+  back: '<path d="m15 5-7 7 7 7"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.800-3.800"/>',
   shield: '<path d="M12 3 4.5 5.8V11c0 4.600 3.100 8.300 7.500 10 4.400-1.700 7.500-5.400 7.500-10V5.800z"/><path d="m9 11.500 2.200 2.200L15.200 9.700"/>',
   rules: '<path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
   flame: '<path d="M12 3c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-1.700.7-3 1.500-4 .3 1.500 1 2.200 2 2.500C10 9 10.500 5.500 12 3z"/>',
@@ -111,10 +113,10 @@ const mlink = m => `<a class="ml" href="#/manager/${m}">${esc(mname(m))}</a>`;
 const tlink = (s, tid) => `<a href="#/team/${s.year}/${tid}">${esc(team(s, tid).name)}</a>`;
 const plink = pi => `<a href="#/player/${pi}">${esc(pn(pi))}</a>`;
 function tchip(s, tid, extra = '') {
-  return `<span class="chip">${tlogo(s, tid)}<span class="ct"><span class="cn">${tlink(s, tid)}</span><span class="sub">${mlink(mgrOf(s, tid))}${extra}</span></span></span>`;
+  return `<span class="chip${mgrOf(s, tid) === render.me ? ' me' : ''}">${tlogo(s, tid)}<span class="ct"><span class="cn">${tlink(s, tid)}</span><span class="sub">${mlink(mgrOf(s, tid))}${extra}</span></span></span>`;
 }
 function mchip(m, extra = '') {
-  return `<span class="chip">${mlogo(m)}<span class="ct"><span class="cn">${mlink(m)}</span>${extra ? `<span class="sub">${extra}</span>` : ''}</span></span>`;
+  return `<span class="chip${m === render.me ? ' me' : ''}">${mlogo(m)}<span class="ct"><span class="cn">${mlink(m)}</span>${extra ? `<span class="sub">${extra}</span>` : ''}</span></span>`;
 }
 function pchip(pi, extra = '') {
   return `<span class="chip">${headshot(pi)}<span class="ct"><span class="cn">${plink(pi)}</span><span class="sub">${esc(ppos(pi))}${pnfl(pi) && pnfl(pi) !== 'FA' ? ' · ' + esc(pnfl(pi)) : ''}${extra}</span></span></span>`;
@@ -139,7 +141,7 @@ function table(cols, rows, opts = {}) {
   }).join('')}</tr>`).join('');
   return `<div class="tw"><table class="${opts.sort === false ? '' : 'sortable'}${stack ? ' stack' : ''}"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>`;
 }
-const tabs = (items, cur) => `<nav class="tabs">${items.map(([id, label, href]) => `<a href="${href}" class="${id === cur ? 'on' : ''}">${label}</a>`).join('')}</nav>`;
+const tabs = (items, cur, cls = '') => `<nav class="tabs ${cls}">${items.map(([id, label, href]) => `<a href="${href}" class="${id === cur ? 'on' : ''}">${label}</a>`).join('')}</nav>`;
 const select = (label, opts, cur) => `<label class="sel"><span>${label}</span><select onchange="go(this.value)">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 // position filter: 'DST' in links because 'D/ST' would split the route
 const POSF = ['ALL', 'QB', 'RB', 'WR', 'TE', 'K', 'DST'];
@@ -410,7 +412,7 @@ const SCROLL = {};
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return;
-  render.nav = true; if (a.closest('.tabs')) render.keep = true;
+  render.nav = true; if (a.closest('.tabs') && !a.closest('.tabs.pin')) render.keep = true;   // pinned page tabs open the new tab from its top
 });
 function render() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -420,9 +422,14 @@ function render() {
   const y = render.keep && key === render.key ? scrollY : !render.nav && SCROLL[location.hash] != null ? SCROLL[location.hash] : 0;
   let html;
   CH.length = 0;
+  render.me = me();
   try { html = fn(...parts.slice(1)); }
   catch (err) { console.error(err); html = `<div class="sec"><h2>Something went wrong</h2><p class="note">${esc(err.message)}</p><p><a href="#/">Back to home</a></p></div>`; window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
-  $('#main').innerHTML = html;
+  const main = $('#main');
+  main.innerHTML = html;
+  main.classList.remove('in'); void main.offsetWidth; main.classList.add('in');   // quick fade-in
+  $('#backbtn').hidden = key === 'home';
+  closeSearch();
   try { drawCharts(); drawBrackets(); markScroll(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   document.querySelectorAll('.bnav a').forEach(a => a.classList.toggle('on', (a.dataset.k || '').split(' ').includes(key)));
   // keep the chosen tab in view when a tab row is wider than the screen
@@ -451,4 +458,34 @@ document.addEventListener('scroll', e => { if (e.target.classList && e.target.cl
 addEventListener('resize', markScroll);
 function closeMenu() { document.body.classList.remove('menu'); }
 // remember where the page being left was scrolled to, then draw the new one
-addEventListener('hashchange', e => { if (e.oldURL) SCROLL[new URL(e.oldURL).hash] = scrollY; render(); });
+addEventListener('hashchange', e => { if (e.oldURL) SCROLL[new URL(e.oldURL).hash] = scrollY; render.depth = Math.max(0, (render.depth || 0) + (render.nav ? 1 : -1)); render(); });
+// header back button: back through this visit's pages, or home when there is nowhere to go back to
+function goBack() { if (render.depth > 0) history.back(); else go('#/'); }
+
+// ---------------------------------------------------------------- "my team" (remembered on this device only)
+function me() { try { const m = localStorage.getItem('bbl-me'); return X.managers[m] ? m : null; } catch (e) { return null; } }
+function setMe(m) { try { if (m) localStorage.setItem('bbl-me', m); else localStorage.removeItem('bbl-me'); } catch (e) {} render.keep = true; render(); }
+
+// ---------------------------------------------------------------- search (players, teams, managers, pages)
+let SIDX = null;
+const sNorm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '');
+function searchIndex() {
+  if (SIDX) return SIDX; SIDX = [];
+  const put = (t, k, h, i) => SIDX.push({t, k, h, i, n: sNorm(t), c: sNorm(t).replace(/ /g, '')});
+  mids.forEach(m => put(mname(m), 'Manager', '#/manager/' + m, () => mlogo(m, 30)));
+  const seen = {};
+  S.slice().reverse().forEach(s => s.teams.forEach(t => { const k = t.name.toLowerCase() + '|' + t.owner; if (seen[k]) seen[k].yrs.push(s.year); else seen[k] = {t, s, yrs: [s.year]}; }));
+  Object.values(seen).forEach(x => put(x.t.name, `Team · ${mname(x.t.owner)} · ${x.yrs.slice().reverse().join(', ')}`, `#/team/${x.s.year}/${x.t.id}`, () => tlogo(x.s, x.t.id, 30)));
+  PL.forEach((p, pi) => { if (p && p[0] && p[0] !== 'Unknown player') put(p[0], [p[1], p[2]].filter(Boolean).join(' · ') || 'Player', '#/player/' + pi, () => headshot(pi, 30)); });
+  SECTIONS.forEach(([h, icn, t]) => put(t, 'Page', h, () => `<span class="av" style="--s:30px">${ic(icn)}</span>`));
+  return SIDX;
+}
+function runSearch(q) {
+  const n = sNorm(q).trim(), c = n.replace(/ /g, ''), out = $('#qres');
+  if (!c) { out.innerHTML = '<p class="note">Type a player, team or manager.</p>'; return; }
+  const hits = searchIndex().map(x => x.n.startsWith(n) ? [0, x] : x.n.includes(' ' + n) ? [1, x] : x.n.includes(n) || x.c.includes(c) ? [2, x] : null).filter(Boolean)
+    .sort((a, b) => a[0] - b[0] || a[1].t.localeCompare(b[1].t)).slice(0, 25);
+  out.innerHTML = hits.length ? `<div class="list">${hits.map(([, x]) => `<a class="li sr" href="${x.h}">${x.i()}<span class="ct"><b>${esc(x.t)}</b><span class="sub">${esc(x.k)}</span></span></a>`).join('')}</div>` : '<p class="note">No matches.</p>';
+}
+function openSearch() { closeMenu(); document.body.classList.add('searching'); const q = $('#q'); q.value = ''; runSearch(''); q.focus(); }
+function closeSearch() { document.body.classList.remove('searching'); }

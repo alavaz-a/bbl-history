@@ -44,6 +44,7 @@ setTimeout(() => {
   routes.push('#/badges//bad', '#/players/total/D/ST', '#/versus/zz/all/1999', '#/league/1999');
   Object.keys(X.playersAll).slice(0, __PLIMIT__).forEach(pi => { routes.push('#/player/' + pi); (X.playersAll[pi].seasons || []).forEach(y => routes.push(`#/player/${pi}/${y}`)); });
   routes.push('#/nonexistent', '#/team/1999/1', '#/game/2025/9999', '#/player/999999', '#/record/nope', '#/manager/zz');
+  document.body.style.width = '375px';   // lay every page out at iPhone width
   const bad = [], sizes = {};
   const t0 = performance.now();
   for (const r of routes) {
@@ -64,6 +65,14 @@ setTimeout(() => {
     if (document.querySelector('#main .chart[data-c]:empty')) issues.push('chart not drawn');
     if (document.querySelector('#main .bkg:not(.cons) [data-from]') && !document.querySelector('#main .bkg svg.bkl path')) issues.push('bracket lines not drawn');
     if (html.length < 200) issues.push('tiny page (' + html.length + ')');
+    // phone width: nothing may stick out past the right edge unless it sits in a sideways scroller
+    const lim = document.getElementById('main').getBoundingClientRect().right + 1;
+    const walk = el => { for (const c of el.children) { const cs = getComputedStyle(c); if (cs.display === 'none') continue;
+        if (c.getBoundingClientRect().right > lim) return c;
+        if (/(auto|scroll)/.test(cs.overflowX)) continue;
+        const f = walk(c); if (f) return f; } return null; };
+    const wide = walk(document.getElementById('main'));
+    if (wide) issues.push('wider than a phone: <' + wide.tagName.toLowerCase() + ' class="' + (wide.getAttribute('class') || '') + '"> ' + (wide.textContent || '').trim().slice(0, 40));
     if (ms > 1500) issues.push('slow ' + Math.round(ms) + 'ms');
     if (issues.length) bad.push(r + ' :: ' + issues.join('; '));
     sizes[r] = html.length;

@@ -56,7 +56,7 @@ PAGES.versus = (m = 'all', o = 'all', y = 'all') => {
 TITLES.records = 'Record book';
 TITLES.record = 'Record';
 PAGES.records = (cat = 'overview') => {
-  const head = `<div class="ph"><h1>Record book</h1></div>` + tabs([['overview', 'Overview', '#/records']].concat(CATS.map(([k, l]) => [k, l, '#/records/' + k])), cat);
+  const head = `<div class="ph"><h1>Record book</h1></div>` + tabs([['overview', 'Overview', '#/records']].concat(CATS.map(([k, l]) => [k, l, '#/records/' + k])), cat, 'pin');
   if (cat === 'milestones') {
     const ms = X.milestones;
     return head + sec('Milestone watch', table([{t: 'Manager', l: 1}, {t: 'Milestone', l: 1}, {t: 'Has'}, {t: 'To go'}], ms.watch.map(w => [mchip(w.m), `${f0(w.next)} ${ms.labels[w.kind]}`, f0(w.have), f0(w.left)])))

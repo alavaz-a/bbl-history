@@ -16,6 +16,7 @@ PAGES.home = view => {
   const act = X.feed.filter(f => f.y === X.feed[0].y && f.wk === X.feed[0].wk);   // newest week only
   return `
   <div class="champs">${champs}</div>
+  ${myWeek(cur)}
   ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v)) : ''}
   ${ups.length ? sec(`Up next: ${periodLabel(cur, nextP, ups[0].tier)}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? oddsNote() : '') : ''}
   ${wk.length ? sec(`${periodLabel(cur, lastP, wk[0].tier)} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
@@ -99,7 +100,7 @@ PAGES.season = (y = latest.year, tab = 'overview', sub, extra) => {
   const s = SY(y) || latest; y = s.year;
   const T = [['overview', 'Overview'], ['teams', 'Teams'], ['games', 'Matchups'], ['playoffs', 'Playoffs'], ['draft', 'Draft'], ['moves', 'Moves'], ['players', 'Players'], ['badges', 'Badges'], ['records', 'Records']];
   const head = `<div class="ph"><h1>${y} season</h1>${select('Season', S.slice().reverse().map(x => [`#/season/${x.year}/${tab}`, String(x.year)]), `#/season/${y}/${tab}`)}</div>` +
-    tabs(T.map(([id, l]) => [id, l, `#/season/${y}/${id}`]), tab);
+    tabs(T.map(([id, l]) => [id, l, `#/season/${y}/${id}`]), tab, 'pin');
   const fn = {overview: seasonOverview, teams: seasonTeams, games: seasonGames, playoffs: seasonPlayoffs, draft: seasonDraft, moves: seasonMoves, players: seasonPlayers, badges: seasonBadges, records: seasonRecords}[tab] || seasonOverview;
   return head + fn(s, sub, extra);
 };

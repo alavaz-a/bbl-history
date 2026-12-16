@@ -42,12 +42,12 @@ main{max-width:980px;margin:0 auto;padding:14px 12px;min-width:0;overflow-x:clip
 .bnav .ic{width:23px;height:23px}.bnav .on{color:var(--acc)}
 /* menu sheet */
 .sheet{position:fixed;inset:0;z-index:40;display:none}
-body.menu .sheet{display:block}
+body.menu #menusheet,body.searching #search{display:block}
 .sheet .bg{position:absolute;inset:0;background:rgba(0,0,0,.6)}
 .sheet .pn{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto}
 .sheet .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.sheet a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:13px;text-align:center}
-.sheet a .ic,.tile .ic{width:24px;height:24px;color:var(--acc)}
+#sheetgrid a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:13px;text-align:center}
+#sheetgrid a .ic,.tile .ic{width:24px;height:24px;color:var(--acc)}
 /* layout pieces */
 .ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 12px}.ph h1{flex:1;min-width:180px}
 .ph.player h1{font-size:30px}
@@ -200,7 +200,9 @@ select,input{font:500 15px/1.2 var(--body);color:var(--ink);background:var(--s1)
 footer{max-width:980px;margin:20px auto 0;padding:12px;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}
 __THEME__
 /* password page */
-body.locked>:not(#gate):not(script){display:none!important}body.locked{padding:0}
+body.locked>:not(#gate):not(#splash):not(script){display:none!important}body.locked{padding:0}
+#splash{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--mut);font-size:14px}#splash[hidden]{display:none}
+#splash img{border-radius:22px;border:1px solid var(--edge);animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.55;transform:scale(.97)}}
 #gate{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 24px)}
 #gate[hidden]{display:none}
 #gateform{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:28px 22px;background:var(--glass);border:1px solid var(--edge);border-radius:26px;box-shadow:var(--hi)}
@@ -214,8 +216,10 @@ body.locked>:not(#gate):not(script){display:none!important}body.locked{padding:0
 </head>
 <body>
 <header class="top">
-  <a href="#/"><img src="logo.jpg" alt="BBL logo"></a>
-  <div class="tt"><div class="lg" id="sitename">BBL Fantasy Football</div><div class="pt" id="ptitle"></div></div>
+  <button type="button" id="backbtn" aria-label="Back" hidden onclick="goBack()"><i data-ic="back"></i></button>
+  <a href="#/" class="home"><img src="logo.jpg" alt="BBL logo"></a>
+  <div class="tt" onclick="window.scrollTo({top: 0, behavior: 'smooth'})"><div class="lg" id="sitename">BBL Fantasy Football</div><div class="pt" id="ptitle"></div></div>
+  <button type="button" aria-label="Search" onclick="openSearch()"><i data-ic="search"></i></button>
   <button type="button" aria-label="Menu" onclick="document.body.classList.toggle('menu')"><i data-ic="menu"></i></button>
 </header>
 <main id="main"></main>
@@ -227,10 +231,15 @@ body.locked>:not(#gate):not(script){display:none!important}body.locked{padding:0
   <a href="#/players" data-k="players player"><i data-ic="user"></i>Players</a>
   <button type="button" onclick="document.body.classList.toggle('menu')" data-k="more"><i data-ic="menu"></i>More</button>
 </nav>
-<div class="sheet" role="dialog" aria-label="All sections">
+<div class="sheet" id="menusheet" role="dialog" aria-label="All sections">
   <div class="bg" onclick="document.body.classList.remove('menu')"></div>
   <div class="pn"><div class="grid" id="sheetgrid"></div></div>
 </div>
+<div class="sheet" id="search" role="dialog" aria-label="Search">
+  <div class="bg" onclick="closeSearch()"></div>
+  <div class="pn"><div class="sbar"><input id="q" type="search" placeholder="Search players, teams, managers…" aria-label="Search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" onclick="closeSearch()">Cancel</button></div><div id="qres"></div></div>
+</div>
+<div id="splash" hidden><img src="logo.jpg" alt="" width="96" height="96"><span>Loading…</span></div>
 <div id="gate" hidden>
   <form id="gateform" autocomplete="off">
     <img src="logo.jpg" alt="BBL logo" width="120" height="120">
@@ -249,6 +258,13 @@ __VAULT__
 (() => {
   const el = id => document.getElementById(id);
   const start = (data, app) => { window.__DATA = data; const sc = document.createElement('script'); sc.textContent = app; document.body.appendChild(sc); };
+  // when the app comes back to the front after a while, pick up a newer build if there is one
+  let checked = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || Date.now() - checked < 10 * 60 * 1000) return;
+    checked = Date.now();
+    fetch('version.txt?t=' + checked, {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => { if (v.trim() && v.trim() !== '__BUILD__') location.reload(); }).catch(() => {});
+  });
   const vaultEl = el('vault');
   if (!vaultEl) { start(el('data').textContent, el('app').textContent); return; }
   window.__LOCKED = true;
@@ -271,8 +287,8 @@ __VAULT__
     const text = await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     return JSON.parse(text);
   }
-  const enter = p => { document.body.classList.remove('locked'); el('gate').remove(); start(p.data, p.app); };
-  const show = msg => { document.body.classList.add('locked'); el('gate').hidden = false; el('gatemsg').textContent = msg || ''; };
+  const enter = p => { document.body.classList.remove('locked'); el('gate').remove(); el('splash').remove(); start(p.data, p.app); };
+  const show = msg => { document.body.classList.add('locked'); el('splash').hidden = true; el('gate').hidden = false; el('gatemsg').textContent = msg || ''; };
   if (!window.crypto || !crypto.subtle || !window.DecompressionStream) { show('This browser is too old to open the site. Please update your phone or browser.'); el('gatego').disabled = true; return; }
   document.body.classList.add('locked');
   el('gateform').addEventListener('submit', async e => {
@@ -289,6 +305,7 @@ __VAULT__
   });
   // a device that has entered the password before goes straight in
   const saved = store.get();
+  if (saved) el('splash').hidden = false;
   if (saved) open(bytes(saved)).then(p => { if (p) enter(p); else { store.del(); show(); } }).catch(() => { store.del(); show(); });
   else show();
 })();

@@ -56,6 +56,10 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    `winChance()` in site/pages_f.js, which also holds the Power rankings (`#/power/year/week`) and
    League activity (`#/activity/year/week/type`) pages. The trade block lists only players still
    on the roster.
+   Mobile extras (core.js, boot.js, pages_f.js): header back button and search sheet, pinned
+   page tabs (`tabs(..., 'pin')`), a "Your week" card for the manager picked on the device
+   (localStorage `bbl-me`), a loading screen, and a reload when `version.txt` shows a newer build.
+   route_test.py also lays every page out at 375px and fails if anything sticks out.
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
    LOSERS_CONSOLATION_LADDER); never "consolation" in anything shown on the site.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each

@@ -47,3 +47,20 @@ PAGES.activity = (y = 'all', w = 'all', type = 'all') => {
   ${items.length ? feedList(items) : empty('Nothing for this choice.')}
   <p class="note">Records set, badges earned and milestones reached, newest first. Pick a season to choose a single week.</p>`;
 };
+
+// ================================================================ "YOUR WEEK" (home page, for the manager picked on this device)
+function myWeek(s) {
+  const m = render.me;
+  if (!m) return sec('Make it yours', `<div class="box"><p class="note" style="margin:0 0 10px">Pick your name to see your team and matchup at the top of this page. It is saved on this device only.</p><div class="pills">${mids.filter(k => s.teams.some(t => t.owner === k)).map(k => `<button type="button" class="btn" onclick="setMe('${k}')">${esc(mname(k))}</button>`).join('')}</div></div>`);
+  const t = s.teams.find(t => t.owner === m), C = X.managers[m];
+  const change = `<button type="button" class="linkbtn" onclick="setMe('')">Not ${esc(mname(m))}? Change</button>`;
+  const links = `<div class="row">${t ? `<a class="btn" href="#/team/${s.year}/${t.id}">My team →</a>` : ''}<a class="btn" href="#/manager/${m}">My history →</a><a class="btn" href="#/versus/${m}">My rivals →</a><a class="btn" href="#/badges/${m}">Trophy case →</a></div>`;
+  if (!t) return sec(`${esc(mname(m))}'s corner`, `<div class="box">${mchip(m, `${rec(C.w, C.l, C.t)} all-time · rating ${C.rating}`)}<p class="note">No team in ${s.year}.</p></div>${links}${change}`);
+  const x = XS(s.year), wks = Object.keys(x.power).map(Number).sort((a, b) => a - b), pw = wks.length ? x.power[wks[wks.length - 1]].findIndex(r => r[0] === t.id) + 1 : 0;
+  const last = G.filter(g => g.s === s && (g.h === t.id || g.a === t.id)).sort((a, b) => b.p - a.p)[0];
+  const next = (s.upcoming || []).filter(u => u.h === t.id || u.a === t.id).sort((a, b) => a.p - b.p)[0];
+  const inPlayoffs = s.regDone && t.seed <= s.playoffTeams, alive = !(t.x && t.x.clinch === 'ELIMINATED');
+  const status = s.champ ? `Finished ${ord(t.rank)}` : !next && inPlayoffs && alive && s.upcoming.length ? 'Bye this week' : '';
+  const head = `<a class="award mine" href="#/team/${s.year}/${t.id}">${tlogo(s, t.id, 44)}<div><div class="k">${esc(mname(m))} · ${s.year}</div><b>${esc(t.name)}</b><div class="sub">${rec(t.w, t.l, t.t)} · ${s.regDone ? 'seed' : 'currently'} ${t.seed || '–'}${pw ? ' · power rank ' + pw : ''}${status ? ' · ' + status : ''}</div></div></a>`;
+  return sec('Your week', `${head}<div class="games">${next ? matchupPreview(s, next) : ''}${last ? gameCard(last, `Your last game · ${last.reg ? 'week ' + last.p : periodLabel(s, last.p, last.tier)}`) : ''}</div>${links}${change}`);
+}
