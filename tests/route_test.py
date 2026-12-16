@@ -50,6 +50,8 @@ setTimeout(() => {
     if (/\bundefined\b/.test(txt)) issues.push('undefined');
     if (/\[object Object\]/.test(txt)) issues.push('[object Object]');
     if (/Infinity/.test(txt)) issues.push('Infinity');
+    if (/="[^"]*(NaN|undefined|Infinity)[^"]*"|>(NaN|undefined)</.test(html.replace(/href="[^"]*"/g, ''))) issues.push('NaN/undefined in markup (chart?)');
+    if (document.querySelector('#main .chart[data-c]:empty')) issues.push('chart not drawn');
     if (html.length < 200) issues.push('tiny page (' + html.length + ')');
     if (ms > 1500) issues.push('slow ' + Math.round(ms) + 'ms');
     if (issues.length) bad.push(r + ' :: ' + issues.join('; '));
@@ -69,7 +71,7 @@ def main():
     page = site.read_text().replace("</body>", HARNESS.replace("__PLIMIT__", str(limit)) + "</body>")
     tmpdir = Path(tempfile.mkdtemp(prefix="bbltest"))
     for f in site.parent.iterdir():
-        if f.name != "index.html":
+        if f.name != "index.html" and f.is_file():
             (tmpdir / f.name).write_bytes(f.read_bytes())
     (tmpdir / "index.html").write_text(page)
     extra = ["--no-sandbox"] if platform.system() == "Linux" else []

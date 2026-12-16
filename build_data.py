@@ -6,7 +6,7 @@ optionally <season>/players.json (ESPN's public player list, for names).
 
 Only first names of managers are published, and ESPN account IDs are replaced
 by short ids (m1, m2...)."""
-import datetime, json, math, sys
+import datetime, json, math, os, sys
 from pathlib import Path
 from collections import defaultdict
 
@@ -23,6 +23,16 @@ NFL = {0: "FA", 1: "ATL", 2: "BUF", 3: "CHI", 4: "CIN", 5: "CLE", 6: "DAL", 7: "
 # Global player table: every player is published once as [name, pos, nfl team]
 # and referred to everywhere else by its index in this list.
 PLAYERS, PIDX = [], {}
+
+# custom team logos saved by fetch_logos.py: {url: file name in backups/logos, "" = dead link}
+_LOGOS_F = os.path.join(os.path.dirname(os.path.abspath(__file__)), "backups", "logos", "index.json")
+LOGOS = json.load(open(_LOGOS_F)) if os.path.isfile(_LOGOS_F) else {}
+
+
+def local_logo(url):
+    if url in LOGOS:
+        return "logos/" + LOGOS[url] if LOGOS[url] else None
+    return url
 
 def pidx(pid, info):
     """Index of a player in PLAYERS; info is (name, pos, nfl). Later seasons win."""
@@ -99,7 +109,7 @@ def load_season(folder):
         teams[t["id"]] = dict(id=t["id"], name=team_name(t), abbrev=t.get("abbrev"), owner=owner,
             w=rec.get("wins", 0), l=rec.get("losses", 0), t=rec.get("ties", 0),
             pf=round(rec.get("pointsFor", 0), 2), pa=round(rec.get("pointsAgainst", 0), 2),
-            rank=t.get("rankCalculatedFinal") or None, seed=t.get("playoffSeed"), logo=t.get("logo"),
+            rank=t.get("rankCalculatedFinal") or None, seed=t.get("playoffSeed"), logo=local_logo(t.get("logo")),
             tc=dict(adds=tc.get("acquisitions", 0), drops=tc.get("drops", 0), trades=tc.get("trades", 0),
                     moves=tc.get("moveToActive", 0), ir=tc.get("moveToIR", 0)))
 

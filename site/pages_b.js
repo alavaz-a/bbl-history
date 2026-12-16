@@ -32,7 +32,7 @@ PAGES.games = (y, p) => {
   p = +p || ps[0];
   const wg = G.filter(g => g.s === s && g.p === p);
   const avgBy = S.map(z => { const gs = G.filter(g => g.s === z && g.reg); const sc = gs.flatMap(g => [g.hs, g.as]); return sc.length ? [sc.reduce((a, b) => a + b, 0) / sc.length, Math.max(...sc), Math.min(...sc)] : [null, null, null]; });
-  const cat = (title, ic, list, note) => sec(`${ic} ${title}`, `<div class="games">${list.slice(0, 6).map(g => gameCard(g, `${g.y} · ${g.reg ? 'wk ' + g.p : periodLabel(g.s, g.p, g.tier)}`)).join('')}</div>`, note);
+  const cat = (title, list, note) => sec(title, `<div class="games">${list.slice(0, 6).map(g => gameCard(g, `${g.y} · ${g.reg ? 'wk ' + g.p : periodLabel(g.s, g.p, g.tier)}`)).join('')}</div>`, note);
   const reg = G.filter(g => g.reg);
   const imp = g => g.comb / 10 - g.margin + (g.tier === 'WINNERS_BRACKET' ? 40 + (g.p === g.s.finalPeriod ? 40 : 0) : 0);
   const sc = wg.flatMap(g => [g.hs, g.as]);
@@ -41,13 +41,13 @@ PAGES.games = (y, p) => {
   ${sc.length ? stats([card('Average score', f1(sc.reduce((a, b) => a + b, 0) / sc.length)), card('High', f2(Math.max(...sc))), card('Low', f2(Math.min(...sc))), card('Total points', f0(sc.reduce((a, b) => a + b, 0)))]) : ''}
   ${sec(`${periodLabel(s, p, (wg[0] || {}).tier)} matchups <a class="more" href="#/recap/${y}/${p}">Recap →</a>`, `<div class="games">${wg.map(g => { const hh = h2hBefore(g); return gameCard(g, `${g.tier !== 'NONE' ? periodLabel(s, g.p, g.tier) + ' · ' : ''}H2H before: ${esc(mname(g.hm))} ${rec(hh.w, hh.l, hh.t)}`); }).join('')}</div>`)}
   ${(s.upcoming || []).length ? sec('Up next', `<div class="games">${s.upcoming.filter(u => u.p === Math.min(...s.upcoming.map(x => x.p))).map(u => matchupPreview(s, u)).join('')}</div>`) : ''}
-  ${sec('Average matchup score by season', barChart(S.map(z => String(z.year)), [{label: 'Average', color: '#39ff5a', vals: avgBy.map(a => a[0])}, {label: 'High', color: '#4fc3f7', vals: avgBy.map(a => a[1])}, {label: 'Low', color: '#ff7466', vals: avgBy.map(a => a[2])}]), 'Regular-season scores.')}
-  ${cat('Top matchups', '🔥', G.slice().sort((a, b) => imp(b) - imp(a)), 'Ranked by stakes, scoring and closeness.')}
-  ${cat('Shootouts', '🔫', reg.slice().sort((a, b) => b.comb - a.comb), 'Highest combined scores (regular season).')}
-  ${cat('Blowouts', '🧨', reg.slice().sort((a, b) => b.margin - a.margin))}
-  ${cat('Nailbiters', '😰', G.slice().sort((a, b) => a.margin - b.margin))}
-  ${cat('Snoozers', '🥱', reg.slice().sort((a, b) => a.comb - b.comb), 'Lowest combined scores.')}
-  ${cat('Championships', '🏆', G.filter(g => g.tier === 'WINNERS_BRACKET' && g.p === g.s.finalPeriod).sort((a, b) => b.y - a.y))}
+  ${sec('Average matchup score by season', barChart(S.map(z => String(z.year)), [{label: 'Low', color: C_DIM, vals: avgBy.map(a => a[2])}, {label: 'Average', color: C_ACC, vals: avgBy.map(a => a[0])}, {label: 'High', color: C_BLUE, vals: avgBy.map(a => a[1])}]), 'Lowest, average and highest team score in a regular-season week.')}
+  ${cat('Top matchups', G.slice().sort((a, b) => imp(b) - imp(a)), 'Ranked by stakes, scoring and closeness.')}
+  ${cat('Shootouts', reg.slice().sort((a, b) => b.comb - a.comb), 'Highest combined scores (regular season).')}
+  ${cat('Blowouts', reg.slice().sort((a, b) => b.margin - a.margin))}
+  ${cat('Nailbiters', G.slice().sort((a, b) => a.margin - b.margin))}
+  ${cat('Snoozers', reg.slice().sort((a, b) => a.comb - b.comb), 'Lowest combined scores.')}
+  ${cat('Championships', G.filter(g => g.tier === 'WINNERS_BRACKET' && g.p === g.s.finalPeriod).sort((a, b) => b.y - a.y))}
   `;
 };
 
@@ -73,7 +73,7 @@ PAGES.game = (y, i) => {
     hA ? cmp('vs own average', sgn(100 * (g.hs - hA * wks.length) / (hA * wks.length)) + '%', sgn(100 * (g.as - aA * wks.length) / (aA * wks.length)) + '%', 'hi') : '',
     cmp('vs league average', sgn(100 * (g.hs - wkAvg) / wkAvg) + '%', sgn(100 * (g.as - wkAvg) / wkAvg) + '%', 'hi'),
     cmp('Lineup efficiency', pc(gs.coach && gs.coach[0]), pc(gs.coach && gs.coach[1]), 'hi'),
-    cmp('Best possible', f2(gs.opt && gs.opt[0]), f2(gs.opt && gs.opt[1]), 'hi'),
+    cmp('Best possible', f2(gs.opt && gs.opt[0]), f2(gs.opt && gs.opt[1])),
     g.reg ? cmp('All-play this week', apW(g.h), apW(g.a)) : ''].join('')}</div>`;
   const lineups = wks.map(w => { const L = s.lineups[w] || {};
     return `${wks.length > 1 ? `<h3>Week ${w}</h3>` : ''}<div class="lineups"><div>${tchip(s, g.h)}${lineupTable(s, L[g.h] || [], 'Pts', true)}</div><div>${tchip(s, g.a)}${lineupTable(s, L[g.a] || [], 'Pts', true)}</div></div>`; }).join('');
@@ -107,7 +107,7 @@ PAGES.playoffs = () => {
   const grid = table([{t: 'Manager', l: 1}].concat(S.map(s => ({t: String(s.year)}))),
     mids.map(m => [mchip(m)].concat(S.map(s => { const t = s.teams.find(t => t.owner === m); if (!t) return ''; const A = XS(s.year).awards;
       if (!s.champ) return s.regDone && t.seed <= s.playoffTeams ? pill('in') : '<span class="sub">–</span>';
-      if (A.champ === t.id) return '🏆'; if (A.second === t.id) return '🥈'; if (A.third === t.id) return '🥉';
+      if (A.champ === t.id) return medal(1); if (A.second === t.id) return medal(2); if (A.third === t.id) return medal(3);
       return t.seed <= s.playoffTeams ? pill(ord(t.rank), 'good') : `<span class="sub">${ord(t.rank)}</span>`; }))), {sort: false});
   const exp = mids.map(m => { const my = sides.filter(x => x.m === m); return {m, w: my.filter(x => x.v > x.o).length, e: my.reduce((a, x) => a + x.v / (x.v + x.o), 0), pts: my.reduce((a, x) => a + x.v, 0), n: my.length}; }).filter(x => x.n);
   const road = done.slice().reverse().map(s => { const A = XS(s.year).awards, c = A.champ, T = XS(s.year).team[c];
@@ -116,14 +116,14 @@ PAGES.playoffs = () => {
     ${games.map(g => { const me = g.h === c; return `<a class="rg" href="${gameLink(g)}"><span>${periodLabel(s, g.p, g.tier)}</span><span>vs ${esc(team(s, me ? g.a : g.h).name)}</span><b>${f2(me ? g.hs : g.as)}–${f2(me ? g.as : g.hs)}</b></a>`; }).join('')}</div>`; }).join('');
   return `<div class="ph"><h1>Playoffs</h1></div>
   ${stats([card('Most appearances', C[most].playoffApps, mlink(most)), hi ? card('Highest playoff score', f2(hi.v), `${esc(team(hi.g.s, hi.tid).name)} · ${hi.g.y}`) : '', lo ? card('Lowest playoff score', f2(lo.v), `${esc(team(lo.g.s, lo.tid).name)} · ${lo.g.y}`) : '', bl ? card('Biggest playoff win', f2(bl.margin), `${bl.y} ${periodLabel(bl.s, bl.p, bl.tier)}`) : '', cl ? card('Closest playoff game', f2(cl.margin), `${cl.y} ${periodLabel(cl.s, cl.p, cl.tier)}`) : ''])}
-  ${sec('Playoff participation', grid, '🏆 champion · 🥈 runner-up · 🥉 third · green = made the playoffs.')}
+  ${sec('Playoff participation', grid, `${medal(1)} champion · ${medal(2)} runner-up · ${medal(3)} third · green = made the playoffs.`)}
   ${sec('Playoff predictors', table([{t: 'Who', l: 1}].concat(done.map(s => ({t: String(s.year)}))).concat([{t: 'Made playoffs'}, {t: 'Won title'}]),
     [['Regular-season #1', 'regChamp'], ['Points leader', 'pointsChamp'], ['All-play leader', 'apChamp'], ['Best drafter', 'bestDraft'], ['Best moves', 'bestMgr'], ['Best lineups', 'bestCoach'], ['Luckiest', 'luckiest'], ['Toughest schedule', 'hardest'], ['Defending champ', 'defending']].map(([label, key]) => {
       let made = 0, won = 0, n = 0;
       const cells = done.map(s => { const A = XS(s.year).awards; let tid = A[key];
         if (key === 'defending') { const prev = S[S.indexOf(s) - 1]; const pm = prev && XS(prev.year).awards.champ != null ? mgrOf(prev, XS(prev.year).awards.champ) : null; const t = pm && s.teams.find(t => t.owner === pm); tid = t ? t.id : null; }
         if (tid == null) return '–'; n++; const t = team(s, tid); const mp = t.seed <= s.playoffTeams, w = A.champ === tid; made += mp; won += w;
-        return `${esc(t.name)} ${w ? '🏆' : mp ? pill(ord(t.rank), 'good') : '<span class="sub">' + ord(t.rank) + '</span>'}`; });
+        return `${esc(t.name)} ${w ? medal(1) : mp ? pill(ord(t.rank), 'good') : '<span class="sub">' + ord(t.rank) + '</span>'}`; });
       return [label].concat(cells).concat([n ? made + '/' + n : '–', n ? won + '/' + n : '–']); }), {sort: false}),
     'Did the season\'s best regular-season team, top scorer, best drafter and so on go on to make the playoffs or win it all?')}
   ${sec('Road to the championship', road || empty('No completed seasons yet.'))}
@@ -168,9 +168,9 @@ PAGES.recap = (y, p) => {
     if (sl[0]) t += `${esc(team(s, lT).name)}'s top scorer was ${esc(pn(sl[0][0]))} with ${f1(sl[0][2])}. `;
     if (bm) t += `Ouch: ${esc(pn(bm.b[0]))} scored ${f1(bm.b[2])} on ${esc(team(s, lT).name)}'s bench while ${esc(pn(bm.o[0]))} started and scored ${f1(bm.o[2])}. `;
     const callouts = [];
-    if (hiT && (hiT[0] === g.h || hiT[0] === g.a)) callouts.push(`🏆 ${esc(team(s, hiT[0]).name)} had the week's top score`);
-    if (loT && (loT[0] === g.h || loT[0] === g.a)) callouts.push(`👎 ${esc(team(s, loT[0]).name)} had the week's lowest score`);
-    if (g === close) callouts.push('😰 Closest game of the week'); if (g === blow) callouts.push('🧨 Biggest blowout of the week');
+    if (hiT && (hiT[0] === g.h || hiT[0] === g.a)) callouts.push(`${esc(team(s, hiT[0]).name)} had the week's top score`);
+    if (loT && (loT[0] === g.h || loT[0] === g.a)) callouts.push(`${esc(team(s, loT[0]).name)} had the week's lowest score`);
+    if (g === close) callouts.push('Closest game of the week'); if (g === blow) callouts.push('Biggest blowout of the week');
     return `<div class="story">${gameCard(g, g.tier !== 'NONE' ? periodLabel(s, g.p, g.tier) : '')}<p>${t}</p>${callouts.length ? `<div class="pills">${callouts.map(c => pill(c)).join('')}</div>` : ''}</div>`;
   };
   // standings through this week (regular season)
@@ -188,7 +188,7 @@ PAGES.recap = (y, p) => {
   ${mvp ? `<div class="mvp">${headshot(mvp[1][0], 64)}<div><div class="k">Player of the week</div><b>${plink(mvp[1][0])}</b><div class="sub">${f1(mvp[1][2])} pts · ${esc(team(s, mvp[0]).name)}${mvp[1][4] ? ' · ' + esc(mvp[1][4]) : ''}</div></div></div>` : ''}
   ${sec('Matchup recaps', wg.map(story).join(''))}
   ${wg[0].reg ? `<div class="two">${sec(`Standings after week ${p}`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}], st.map(([t, r], i) => [i + 1, tchip(s, t), rec(r.w, r.l, r.t), f1(r.pf)]), {sort: false}))}
-  ${pw ? sec('Power rankings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, v, tag], i) => [i + 1, tchip(s, t, tag ? ' · ' + pill(tag === 'hot' ? '🔥 hot' : '🧊 cold', tag) : ''), f1(v)]), {sort: false})) : ''}</div>
+  ${pw ? sec('Power rankings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, v, tag], i) => [i + 1, tchip(s, t, tag ? ' · ' + hotcold(tag) : ''), f1(v)]), {sort: false})) : ''}</div>
   ${sec('All-play standings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'All-play'}], st.slice().sort((a, b) => b[1].apW - a[1].apW).map(([t, r], i) => [i + 1, tchip(s, t), rec(r.apW, r.apL)]), {sort: false}))}` : ''}
   ${nextGames.length ? sec(`Next up: ${periodLabel(s, nextP, nextGames[0].tier)}`, `<div class="games">${nextGames.map(u => matchupPreview(s, u)).join('')}</div>`) : ''}
   </div>`;

@@ -10,6 +10,7 @@ const f2 = v => num(v) == null ? '–' : (+v).toFixed(2);
 const sgn = (v, d = 1) => num(v) == null ? '–' : (v > 0 ? '+' : '') + (+v).toFixed(d);
 const p3 = v => num(v) == null ? '–' : (+v).toFixed(3).replace(/^0/, '');      // .625
 const pc = v => num(v) == null ? '–' : (+v).toFixed(1) + '%';
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
 const rec = (w, l, t) => `${w}–${l}${t ? '–' + t : ''}`;
 const SY = y => S.find(s => s.year == y);
@@ -24,7 +25,7 @@ const SLOTN = {0: 'QB', 2: 'RB', 4: 'WR', 6: 'TE', 23: 'FLEX', 16: 'D/ST', 17: '
 const isBench = sl => sl === 20 || sl === 21;
 const go = h => { location.hash = h; };
 const mids = Object.keys(X.managers).sort((a, b) => mname(a).localeCompare(mname(b)));
-const COLORS = ['#39ff5a', '#4fc3f7', '#ff8a65', '#ffd54f', '#ba68c8', '#4db6ac', '#f06292', '#aed581', '#90a4ae', '#ffb74d', '#7986cb', '#e57373'];
+const COLORS = ['#39ff5a', '#4fc3f7', '#ff8a65', '#ffd54f', '#ba68c8', '#4db6ac', '#f06292', '#e8efe9', '#90a4ae', '#c9a27e', '#7986cb', '#e57373'];
 const mcolor = m => COLORS[mids.indexOf(m) % COLORS.length];
 const periodLabel = (s, p, tier) => {
   if (!tier || tier === 'NONE') return 'Week ' + p;
@@ -33,6 +34,41 @@ const periodLabel = (s, p, tier) => {
   return 'Consolation';
 };
 const weeksOf = (s, p) => s.periodWeeks[p] || [p];
+
+// ---------------------------------------------------------------- icons (one line-drawn set)
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  football: '<ellipse cx="12" cy="12" rx="10" ry="6" transform="rotate(-45 12 12)"/><path d="m9.5 14.5 5-5M10 11.5l2.5 2.5M11.5 10l2.5 2.5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M16 4.6a3.5 3.5 0 0 1 0 6.8M19 14.3a5 5 0 0 1 3 4.7v1"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  news: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"/>',
+  medal: '<circle cx="12" cy="15" r="5.5"/><path d="M9 10.3 6 3h4l2 4 2-4h4l-3 7.3"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  swap: '<path d="m17 3 4 4-4 4"/><path d="M21 7H7a4 4 0 0 0-4 4M7 21l-4-4 4-4"/><path d="M3 17h14a4 4 0 0 0 4-4"/>',
+  versus: '<path d="M4 4l11 11M20 4 9 15M14 18l4-4M6 14l4 4M17 17l3 3M7 17l-3 3"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  award: '<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.500-8"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/>',
+  flame: '<path d="M12 3c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-1.700.7-3 1.500-4 .3 1.500 1 2.200 2 2.500C10 9 10.500 5.500 12 3z"/>',
+  snow: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  alert: '<path d="M10.300 4.300 2.600 17.500A2 2 0 0 0 4.300 20.500h15.400a2 2 0 0 0 1.700-3L13.700 4.300a2 2 0 0 0-3.400 0z"/><path d="M12 10v4M12 17.500h.01"/>',
+  star: '<path d="m12 3 2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/>',
+  up: '<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>',
+};
+const ic = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+// podium marks: trophy for a title, numbered medals for 2nd and 3rd
+const medal = place => `<span class="md md${place}" title="${['Champion', 'Runner-up', 'Third place'][place - 1]}">${place === 1 ? ic('trophy') : `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS.medal}<text x="12" y="18">${place}</text></svg>`}</span>`;
+const medals = (t, s, b) => medal(1).repeat(t || 0) + medal(2).repeat(s || 0) + medal(3).repeat(b || 0);
+// every section of the site: [link, icon, name] (menu sheet and the home page tiles)
+const SECTIONS = [['#/history', 'clock', 'History'], ['#/season', 'calendar', 'Seasons'], ['#/games', 'football', 'Gamecenter'], ['#/recap', 'news', 'Weekly recap'], ['#/playoffs', 'trophy', 'Playoffs'], ['#/draft', 'list', 'Draft'],
+  ['#/moves', 'swap', 'Transactions'], ['#/players', 'user', 'Players'], ['#/versus', 'versus', 'Versus'], ['#/records', 'chart', 'Record book'], ['#/badges', 'award', 'Achievements'], ['#/managers', 'users', 'Managers'], ['#/about', 'info', 'How stats work']];
+const hotcold = tag => pill(ic(tag === 'hot' ? 'flame' : 'snow') + ' ' + tag, tag);
+const bicon = kind => ic(kind === 'good' ? 'award' : 'alert', kind === 'good' ? 'good' : 'bad');
 
 // ---------------------------------------------------------------- images
 function headshot(pi, size = 36) {
@@ -45,9 +81,9 @@ function headshot(pi, size = 36) {
 }
 function tlogo(s, tid, size = 32) {
   const t = team(s, tid);
-  const ini = (t.abbrev || t.name || '?').slice(0, 3);
-  const src = t.logo && /^https:/.test(t.logo) ? t.logo : '';
-  return `<span class="av tm" style="--s:${size}px;--c:${mcolor(t.owner)}"><b>${esc(ini)}</b>${src ? `<img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(src)}" onerror="this.remove()">` : ''}</span>`;
+  const ini = (t.abbrev || t.name || '?').slice(0, 4);
+  const src = t.logo && /^(https:|logos\/)/.test(t.logo) ? t.logo : '';
+  return `<span class="av tm${/\.svg$/.test(src) ? ' stock' : ''}${ini.length > 3 ? ' long' : ''}" style="--s:${size}px;--c:${mcolor(t.owner)}"><b>${esc(ini)}</b>${src ? `<img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(src)}" onerror="this.remove()">` : ''}</span>`;
 }
 // latest team (logo + name) a manager used, for manager-level lists
 function mteam(m) {
@@ -101,59 +137,196 @@ document.addEventListener('click', e => {
 });
 
 // ---------------------------------------------------------------- charts (inline SVG)
-function lineChart(series, xs, o = {}) {
-  const W = 640, H = o.h || 220, pl = 34, pr = 10, pt = 10, pb = 26;
-  const all = series.flatMap(s => s.pts.map(p => p[1])).filter(v => v != null);
-  if (!all.length) return empty('No data yet.');
-  let lo = o.min ?? Math.min(...all), hi = o.max ?? Math.max(...all);
-  if (lo === hi) { lo -= 1; hi += 1; }
-  const X_ = i => pl + (xs.length < 2 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (xs.length - 1));
-  const Y_ = v => o.invert ? pt + (v - lo) * (H - pt - pb) / (hi - lo) : H - pb - (v - lo) * (H - pt - pb) / (hi - lo);
-  const ticks = 4, grid = Array.from({length: ticks + 1}, (_, i) => lo + i * (hi - lo) / ticks);
-  const g = grid.map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y_(v)}" y2="${Y_(v)}" class="gl"/><text x="${pl - 4}" y="${Y_(v) + 3}" class="ax" text-anchor="end">${o.yfmt ? o.yfmt(v) : Math.round(v)}</text>`).join('');
-  const step = Math.ceil(xs.length / 10);
-  const xl = xs.map((x, i) => i % step === 0 || i === xs.length - 1 ? `<text x="${X_(i)}" y="${H - 8}" class="ax" text-anchor="middle">${esc(x)}</text>` : '').join('');
-  const lines = series.map(s => {
-    const pts = s.pts.filter(p => p[1] != null);
-    const d = pts.map((p, j) => `${j ? 'L' : 'M'}${X_(p[0]).toFixed(1)},${Y_(p[1]).toFixed(1)}`).join('');
-    return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2}" opacity="${s.op || 1}"/>` +
-      pts.map(p => `<circle cx="${X_(p[0])}" cy="${Y_(p[1])}" r="${pts.length > 30 ? 1.5 : 3}" fill="${s.color}"><title>${esc(s.label)}: ${o.yfmt ? o.yfmt(p[1]) : p[1]}</title></circle>`).join('');
-  }).join('');
-  const legend = series.length > 1 ? `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join('')}</div>` : '';
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img">${g}${xl}${lines}</svg>${legend}</div>`;
+// A chart call only reserves a box; drawCharts() fills it once the page is in the DOM, using the
+// box's real pixel width, so text is 11px on a phone and on a desktop alike. Tap or hover a chart
+// for exact values; tap a line or its name to spotlight it.
+const CH = [], DRAW = {};
+const C_ACC = '#39ff5a', C_NEG = '#ff7466', C_BLUE = '#4fc3f7', C_DIM = '#5d7a64', SURF = '#0d150f';
+const chartBox = (kind, a) => `<div class="chart" data-c="${CH.push({kind, a}) - 1}"></div>`;
+function lineChart(series, xs, o = {}) {   // series: [{label, short, color, pts: [[xIndex, value]]}]
+  series = series.map(s => ({...s, pts: s.pts.filter(p => p[1] != null)})).filter(s => s.pts.length);
+  return series.length ? chartBox('line', {series, xs, o}) : empty('No data yet.');
 }
-function barChart(labels, series, o = {}) {
-  const W = 640, H = o.h || 200, pl = 34, pr = 6, pt = 8, pb = 26;
-  const all = series.flatMap(s => s.vals).filter(v => v != null);
-  if (!all.length) return empty('No data yet.');
-  const hi = Math.max(0, ...all), lo = Math.min(0, ...all), span = hi - lo || 1;
-  const Y_ = v => H - pb - (v - lo) * (H - pt - pb) / span;
-  const gw = (W - pl - pr) / labels.length, bw = Math.max(2, gw * 0.8 / series.length);
-  const grid = [lo, lo + span / 2, hi].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y_(v)}" y2="${Y_(v)}" class="gl"/><text x="${pl - 4}" y="${Y_(v) + 3}" class="ax" text-anchor="end">${Math.round(v)}</text>`).join('');
-  const step = Math.ceil(labels.length / 12);
-  const bars = labels.map((lb, i) => series.map((s, j) => {
-    const v = s.vals[i]; if (v == null) return '';
-    const x = pl + i * gw + gw * 0.1 + j * bw, y = Math.min(Y_(v), Y_(0)), h = Math.abs(Y_(v) - Y_(0));
-    const col = typeof s.color === 'function' ? s.color(v, i) : s.color;
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" fill="${col}"><title>${esc(lb)} · ${esc(s.label)}: ${f2(v)}</title></rect>`;
-  }).join('') + (i % step === 0 ? `<text x="${pl + i * gw + gw / 2}" y="${H - 8}" class="ax" text-anchor="middle">${esc(lb)}</text>` : '')).join('');
-  const legend = series.length > 1 ? `<div class="legend">${series.map(s => `<span><i style="background:${typeof s.color === 'string' ? s.color : '#888'}"></i>${esc(s.label)}</span>`).join('')}</div>` : '';
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}</svg>${legend}</div>`;
+function barChart(labels, series, o = {}) {   // series: [{label, color (string or fn(v, i)), vals}]
+  return series.some(s => s.vals.some(v => v != null)) ? chartBox('bar', {labels, series, o}) : empty('No data yet.');
 }
 function scatter(points, o = {}) {   // points: [{x, y, label, color}]
-  const W = 640, H = o.h || 220, pl = 40, pr = 10, pt = 10, pb = 28;
-  if (!points.length) return empty('No data yet.');
+  return points.length ? chartBox('scatter', {points, o}) : empty('No data yet.');
+}
+function niceTicks(lo, hi, n, ints) {
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  let step = (ints ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map(m => m * mag).find(v => v >= raw - 1e-9);
+  if (ints) step = Math.max(1, Math.round(step));
+  const out = [];
+  for (let v = Math.floor(lo / step + 1e-9) * step; v < hi + step - 1e-9; v += step) out.push(+v.toFixed(8));
+  return out;
+}
+const tickFmt = ticks => { const dec = ticks.some(t => t % 1) ? (ticks.some(t => (t * 10) % 1) ? 2 : 1) : 0; return v => (+v).toLocaleString('en-US', {minimumFractionDigits: dec, maximumFractionDigits: dec}); };
+const textW = t => String(t).length * 6.2;
+// x-axis labels: thinned so they never touch; with `group` (one name per column) each run of
+// equal names gets one centred label and a divider (seasons on a week-by-week chart)
+function xLabels(labels, xOf, yText, top, bottom, pw, group) {
+  if (group) {
+    let out = '', start = 0;
+    for (let i = 1; i <= group.length; i++) if (i === group.length || group[i] !== group[start]) {
+      const a = xOf(start), b = xOf(i - 1);
+      if (b - a + 20 >= textW(group[start]) || group.length < 3) out += `<text x="${((a + b) / 2).toFixed(1)}" y="${yText}" class="ax" text-anchor="middle">${esc(group[start])}</text>`;
+      if (i < group.length) { const m = ((b + xOf(i)) / 2).toFixed(1); out += `<line x1="${m}" x2="${m}" y1="${top}" y2="${bottom + 6}" class="sep"/>`; }
+      start = i;
+    }
+    return out;
+  }
+  const lw = Math.max(...labels.map(textW)) + 10, step = Math.max(1, Math.ceil(labels.length * lw / (pw || 1)));
+  return labels.map((l, i) => i % step ? '' : `<text x="${xOf(i).toFixed(1)}" y="${yText}" class="ax" text-anchor="middle">${esc(l)}</text>`).join('');
+}
+const yGrid = (ticks, Y_, x1, x2, fmt) => ticks.map(v => `<line x1="${x1}" x2="${x2}" y1="${Y_(v).toFixed(1)}" y2="${Y_(v).toFixed(1)}" class="gl"/><text x="${x1 - 6}" y="${(Y_(v) + 3.5).toFixed(1)}" class="ax" text-anchor="end">${fmt(v)}</text>`).join('');
+
+DRAW.line = (w, {series, xs, o}) => {
+  const n = xs.length, multi = series.length > 1, rank = !!o.rank, inv = rank || !!o.invert;
+  const vals = series.flatMap(s => s.pts.map(p => p[1])).concat(o.ref != null ? [o.ref] : []);
+  const ticks = rank ? Array.from({length: Math.max(2, o.max)}, (_, i) => i + 1) : niceTicks(Math.min(...vals), Math.max(...vals), 4, vals.every(Number.isInteger));
+  const fmt = o.yfmt || tickFmt(ticks), tfmt = rank ? ord : (o.tfmt || (v => Number.isInteger(v) ? v.toLocaleString() : f2(v)));
+  const lo = ticks[0], hi = ticks[ticks.length - 1], names = series.map(s => s.short || s.label);
+  const pl = Math.max(...ticks.map(t => textW(fmt(t)))) + 12, pr = multi ? Math.min(104, Math.max(...names.map(textW)) + 24) : 14, pt = 10, pb = 26;
+  const H = o.h || (rank ? pt + pb + (ticks.length - 1) * 22 : 190), pw = Math.max(40, w - pl - pr), ph = H - pt - pb;
+  const X_ = i => pl + (n < 2 ? pw / 2 : i * pw / (n - 1)), Y_ = v => inv ? pt + (v - lo) * ph / (hi - lo) : pt + ph - (v - lo) * ph / (hi - lo);
+  const dots = n <= 6;
+  const body = series.map((s, k) => {
+    const d = s.pts.map((p, j) => `${j ? 'L' : 'M'}${X_(p[0]).toFixed(1)},${Y_(p[1]).toFixed(1)}`).join(''), e = s.pts[s.pts.length - 1];
+    const area = multi || inv ? '' : `<path d="${d}L${X_(e[0]).toFixed(1)},${pt + ph}L${X_(s.pts[0][0]).toFixed(1)},${pt + ph}Z" fill="${s.color}" opacity=".1"/>`;
+    return `${area}<g class="ln" data-s="${k}"><path d="${d}" class="hit"/><path d="${d}" stroke="${s.color}" class="l"/>${(dots ? s.pts : [e]).map(p => `<circle cx="${X_(p[0]).toFixed(1)}" cy="${Y_(p[1]).toFixed(1)}" r="3.5" fill="${s.color}" class="dot"/>`).join('')}</g>`;
+  }).join('');
+  // names at the line ends, pushed apart where lines finish close together
+  let ends = '';
+  if (multi) {
+    const groups = {};
+    series.forEach((s, k) => { const e = s.pts[s.pts.length - 1]; (groups[e[0]] = groups[e[0]] || []).push({k, y: Y_(e[1]), y0: Y_(e[1])}); });
+    Object.entries(groups).forEach(([xi, g]) => {
+      g.sort((a, b) => a.y - b.y);
+      // labels that would overlap form a block centred on its members' true positions
+      const GAP = 12, lo_ = pt - 2, hi_ = pt + ph + 4;
+      let blocks = g.map(q => ({q: [q], sum: q.y0}));
+      const place = b => { const half = (b.q.length - 1) * GAP / 2; b.top = Math.max(lo_, Math.min(hi_ - 2 * half, b.sum / b.q.length - half)); b.bot = b.top + 2 * half; };
+      blocks.forEach(place);
+      for (let i = 0; i < blocks.length - 1;) {
+        if (blocks[i + 1].top < blocks[i].bot + GAP) { blocks[i].q.push(...blocks[i + 1].q); blocks[i].sum += blocks[i + 1].sum; blocks.splice(i + 1, 1); place(blocks[i]); i = Math.max(0, i - 1); }
+        else i++;
+      }
+      blocks.forEach(b => b.q.forEach((q, j) => { q.y = b.top + j * GAP; }));
+      const moved = g.some(q => Math.abs(q.y - q.y0) > 3), lx = X_(+xi) + (moved ? 16 : 8);
+      g.forEach(q => { ends += (moved ? `<path d="M${(X_(+xi) + 5).toFixed(1)},${q.y0.toFixed(1)}L${(lx - 3).toFixed(1)},${q.y.toFixed(1)}" class="ld" data-s="${q.k}" stroke="${series[q.k].color}"/>` : '') + `<text x="${lx.toFixed(1)}" y="${(q.y + 4).toFixed(1)}" class="el" data-s="${q.k}">${esc(names[q.k])}</text>`; });
+    });
+  }
+  const ref = o.ref != null ? `<line x1="${pl}" x2="${pl + pw}" y1="${Y_(o.ref)}" y2="${Y_(o.ref)}" class="ref"/>` : '';
+  const svg = yGrid(ticks, Y_, pl, pl + pw, fmt) + xLabels(xs, X_, H - 7, pt, pt + ph, pw, o.xgroup) + ref + body + ends;
+  const hit = mx => {
+    const i = Math.max(0, Math.min(n - 1, Math.round((mx - pl) / pw * (n - 1))));
+    const rows = series.map((s, k) => { const p = s.pts.find(p => p[0] === i); return p ? {k, v: p[1]} : null; }).filter(Boolean).sort((a, b) => inv ? a.v - b.v : b.v - a.v);
+    return rows.length ? {x: X_(i), title: o.xtitle ? o.xtitle(i) : xs[i], rows: rows.map(r => [series[r.k].color, series[r.k].label, tfmt(r.v), r.k])} : null;
+  };
+  return {H, svg, hit, top: pt, bottom: pt + ph};
+};
+
+DRAW.bar = (w, {labels, series, o}) => {
+  const n = labels.length, k = series.length, marks = o.marks;
+  const vals = series.flatMap(s => s.vals).concat(marks ? marks.vals : []).filter(v => v != null);
+  const ticks = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals), 3, vals.every(Number.isInteger));
+  const fmt = o.yfmt || tickFmt(ticks), tfmt = o.tfmt || (v => Number.isInteger(v) ? v.toLocaleString() : f2(v));
+  const lo = ticks[0], hi = ticks[ticks.length - 1];
+  const pl = Math.max(...ticks.map(t => textW(fmt(t)))) + 12, pr = 6, pt = 16, pb = 26, H = o.h || 190, pw = Math.max(40, w - pl - pr), ph = H - pt - pb;
+  const Y_ = v => pt + ph - (v - lo) * ph / (hi - lo);
+  const gw = pw / n, gap = k > 1 ? 2 : 0, bw = Math.max(1.5, Math.min(24, (gw * (gw > 10 ? 0.7 : 0.82) - gap * (k - 1)) / k)), grp = k * bw + gap * (k - 1);
+  const X_ = i => pl + i * gw + gw / 2, showV = n * k <= 12 && bw >= 16;
+  const col = (s, v, i) => typeof s.color === 'function' ? s.color(v, i) : s.color;
+  let bars = '';
+  labels.forEach((lb, i) => {
+    series.forEach((s, j) => {
+      const v = s.vals[i]; if (v == null) return;
+      const x = X_(i) - grp / 2 + j * (bw + gap), y0 = Y_(0), y1 = v === 0 ? y0 - 1 : Y_(v), up = y1 < y0, r = Math.min(3, bw / 2, Math.abs(y1 - y0)), q = up ? r : -r;
+      bars += `<path d="M${x.toFixed(1)},${y0.toFixed(1)}V${(y1 + q).toFixed(1)}Q${x.toFixed(1)},${y1.toFixed(1)} ${(x + r).toFixed(1)},${y1.toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)},${y1.toFixed(1)} ${(x + bw).toFixed(1)},${(y1 + q).toFixed(1)}V${y0.toFixed(1)}Z" fill="${col(s, v, i)}"/>`;
+      if (showV) bars += `<text x="${(x + bw / 2).toFixed(1)}" y="${(up ? y1 - 4 : y1 + 12).toFixed(1)}" class="vl" text-anchor="middle">${Math.abs(v) >= 100 ? f0(v) : Number.isInteger(v) ? v : f1(v)}</text>`;
+    });
+    if (marks && marks.vals[i] != null) { const y = Y_(marks.vals[i]).toFixed(1); bars += `<line x1="${(X_(i) - grp / 2 - 2).toFixed(1)}" x2="${(X_(i) + grp / 2 + 2).toFixed(1)}" y1="${y}" y2="${y}" class="mk"/>`; }
+  });
+  const svg = yGrid(ticks, Y_, pl, pl + pw, fmt) + `<line x1="${pl}" x2="${pl + pw}" y1="${Y_(0)}" y2="${Y_(0)}" class="bl"/>` + xLabels(labels, X_, H - 7, pt, pt + ph, pw, o.xgroup) + bars;
+  const lg = (o.legend || (k > 1 ? series.map(s => [typeof s.color === 'string' ? s.color : C_DIM, s.label]) : [])).map(([c, l]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).concat(marks ? [`<span><i class="mk"></i>${esc(marks.label)}</span>`] : []);
+  const hit = mx => {
+    const i = Math.max(0, Math.min(n - 1, Math.floor((mx - pl) / gw)));
+    const rows = series.map(s => s.vals[i] == null ? null : [col(s, s.vals[i], i), o.rowLabel ? o.rowLabel(s, i) : s.label, tfmt(s.vals[i])]).filter(Boolean);
+    if (marks && marks.vals[i] != null) rows.push(['', marks.label, tfmt(marks.vals[i])]);
+    return rows.length ? {x: X_(i), title: o.xtitle ? o.xtitle(i) : labels[i], rows, band: [pl + i * gw, gw]} : null;
+  };
+  return {H, svg, hit, legend: lg.length ? `<div class="legend">${lg.join('')}</div>` : '', top: pt, bottom: pt + ph};
+};
+
+DRAW.scatter = (w, {points, o}) => {
   const xs = points.map(p => p.x), ys = points.map(p => p.y);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const X_ = v => pl + (v - x0) * (W - pl - pr) / ((x1 - x0) || 1), Y_ = v => o.invertY ? pt + (v - y0) * (H - pt - pb) / ((y1 - y0) || 1) : H - pb - (v - y0) * (H - pt - pb) / ((y1 - y0) || 1);
-  const dots = points.map(p => `<circle cx="${X_(p.x)}" cy="${Y_(p.y)}" r="5" fill="${p.color || '#39ff5a'}" opacity=".85"><title>${esc(p.label)}</title></circle>`).join('');
-  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="${pl}" x2="${W - pr}" y1="${H - pb}" y2="${H - pb}" class="gl"/><text x="${W / 2}" y="${H - 6}" class="ax" text-anchor="middle">${esc(o.xl || '')}</text><text x="12" y="${H / 2}" class="ax" transform="rotate(-90 12 ${H / 2})" text-anchor="middle">${esc(o.yl || '')}</text>${dots}</svg></div>`;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), xpad = (x1 - x0 || 1) * 0.03;
+  const tx = niceTicks(x0, x1, 4, xs.every(Number.isInteger)).filter(v => v >= x0 - xpad && v <= x1 + xpad);
+  const ty = o.invertY ? niceTicks(Math.min(1, ...ys), Math.max(...ys), 5, true) : niceTicks(Math.min(...ys), Math.max(...ys), 4, ys.every(Number.isInteger));
+  const fx = tickFmt(tx), fy = tickFmt(ty);
+  const pl = Math.max(...ty.map(t => textW(fy(t)))) + 12, pr = 14, pt = o.yl ? 26 : 10, pb = 40, H = o.h || 240, pw = Math.max(40, w - pl - pr), ph = H - pt - pb;
+  const X_ = v => pl + (v - (x0 - xpad)) * pw / ((x1 - x0 || 1) + 2 * xpad);
+  const Y_ = v => o.invertY ? pt + (v - ty[0]) * ph / (ty[ty.length - 1] - ty[0]) : pt + ph - (v - ty[0]) * ph / (ty[ty.length - 1] - ty[0]);
+  const zero = (x0 < 0 && x1 > 0 ? `<line x1="${X_(0)}" x2="${X_(0)}" y1="${pt}" y2="${pt + ph}" class="bl"/>` : '') + (!o.invertY && ty[0] < 0 && ty[ty.length - 1] > 0 ? `<line x1="${pl}" x2="${pl + pw}" y1="${Y_(0)}" y2="${Y_(0)}" class="bl"/>` : '');
+  const svg = yGrid(ty, Y_, pl, pl + pw, fy) + tx.map(v => `<text x="${X_(v).toFixed(1)}" y="${pt + ph + 16}" class="ax" text-anchor="middle">${fx(v)}</text>`).join('') + zero +
+    (o.yl ? `<text x="2" y="12" class="ax at">${esc(o.yl)}</text>` : '') + (o.xl ? `<text x="${pl + pw / 2}" y="${H - 5}" class="ax at" text-anchor="middle">${esc(o.xl)}</text>` : '') +
+    points.map(p => `<circle cx="${X_(p.x).toFixed(1)}" cy="${Y_(p.y).toFixed(1)}" r="4" fill="${p.color || C_BLUE}" class="dot"/>`).join('');
+  const hit = (mx, my) => {
+    let best = null, bd = 30 * 30;
+    points.forEach(p => { const d = (X_(p.x) - mx) ** 2 + (Y_(p.y) - my) ** 2; if (d < bd) { bd = d; best = p; } });
+    return best ? {x: X_(best.x), y: Y_(best.y), title: best.label, rows: (best.rows || []).map(r => ['', r[0], r[1]]), ring: true} : null;
+  };
+  return {H, svg, hit, top: pt, bottom: pt + ph};
+};
+
+function drawCharts() {
+  document.querySelectorAll('.chart[data-c]').forEach(el => {
+    const c = CH[+el.dataset.c]; if (!c) return;
+    const w = Math.max(240, Math.floor(el.clientWidth) - 16);
+    if (el._w === w) return; el._w = w;
+    const r = DRAW[c.kind](w, c.a);
+    el.innerHTML = `<svg width="${w}" height="${r.H}" viewBox="0 0 ${w} ${r.H}" role="img" aria-label="Chart. Tap for values.">` +
+      `<rect class="xb" y="${r.top}" height="${r.bottom - r.top}" visibility="hidden"/>${r.svg}<line class="xh" y1="${r.top}" y2="${r.bottom}" visibility="hidden"/><circle class="xc" r="7" visibility="hidden"/></svg>${r.legend || ''}<div class="tip" hidden></div>`;
+    el._hit = r.hit;
+  });
 }
-function hbars(rows, o = {}) {   // rows: [{label(html), v}]
-  if (!rows.length) return empty('No data yet.');
-  const mx = Math.max(...rows.map(r => Math.abs(r.v))) || 1;
-  return `<div class="hbars">${rows.map(r => `<div class="hb"><div class="hl">${r.label}</div><div class="hbar"><i class="${r.v < 0 ? 'neg' : ''}" style="width:${(100 * Math.abs(r.v) / mx).toFixed(1)}%"></i></div><div class="hv">${o.fmt ? o.fmt(r.v) : f1(r.v)}</div></div>`).join('')}</div>`;
+function chartTip(el, e) {
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'); if (!svg || !tip) return;
+  const box = svg.getBoundingClientRect(), h = e && el._hit ? el._hit(e.clientX - box.left, e.clientY - box.top) : null;
+  const xh = svg.querySelector('.xh'), xb = svg.querySelector('.xb'), xc = svg.querySelector('.xc');
+  [xh, xb, xc].forEach(z => z.setAttribute('visibility', 'hidden'));
+  if (!h) { tip.hidden = true; return; }
+  const f = el.dataset.f;
+  tip.innerHTML = `<b>${esc(h.title)}</b>` + h.rows.map(([c, l, v, k]) => `<div class="${f != null && String(k) === f ? 'f' : ''}"><span>${c ? `<i style="background:${c}"></i>` : '<i class="mk"></i>'}${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
+  tip.hidden = false;
+  if (h.band) { xb.setAttribute('x', h.band[0]); xb.setAttribute('width', h.band[1]); xb.setAttribute('visibility', 'visible'); }
+  else if (h.ring) { xc.setAttribute('cx', h.x); xc.setAttribute('cy', h.y); xc.setAttribute('visibility', 'visible'); }
+  else { xh.setAttribute('x1', h.x); xh.setAttribute('x2', h.x); xh.setAttribute('visibility', 'visible'); }
+  const cw = el.clientWidth, tw = tip.offsetWidth, x = h.x + svg.offsetLeft;
+  let left = x + 12; if (left + tw > cw - 4) left = x - 12 - tw;
+  tip.style.left = Math.max(4, Math.min(cw - tw - 4, left)) + 'px';
+  tip.style.top = (h.y != null ? Math.max(4, h.y - tip.offsetHeight - 6) : 8) + 'px';
 }
+let _tipEl = null;
+function chartPointer(e) {
+  const el = e.target.closest && e.target.closest('.chart[data-c]');
+  if (_tipEl && _tipEl !== el) chartTip(_tipEl, null);
+  _tipEl = el;
+  if (el && e.target.closest('svg')) chartTip(el, e); else if (el) chartTip(el, null);
+}
+document.addEventListener('pointerdown', chartPointer);
+document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons || e.pressure > 0) chartPointer(e); });
+document.addEventListener('click', e => {   // spotlight one line
+  const t = e.target.closest('.chart [data-s]'); if (!t) return;
+  const el = t.closest('.chart'), k = t.dataset.s, on = el.dataset.f !== k;
+  if (on) el.dataset.f = k; else delete el.dataset.f;
+  el.classList.toggle('hasf', on);
+  el.querySelectorAll('[data-s]').forEach(z => z.classList.toggle('f', on && z.dataset.s === k));
+});
+let _rz = 0;
+addEventListener('resize', () => { clearTimeout(_rz); _rz = setTimeout(drawCharts, 150); });
 
 // ---------------------------------------------------------------- shared data helpers
 // every game with manager ids, from the base data
@@ -184,6 +357,10 @@ function entryWhen(e) {
   return t;
 }
 const fmtRec = (r, v) => r.fmt === 'pct' ? p3(v) : r.fmt === 'neg' ? f2(-v) : (Math.abs(v) >= 100 && Number.isInteger(v) ? f0(v) : (Number.isInteger(v) ? v : f2(v)));
+// unit with the right number (1 win, 2 wins); records nobody wants to hold
+const unitOf = (r, v) => Math.abs(v) === 1 ? ({losses: 'loss'}[r.unit] || r.unit.replace(/s$/, '')) : r.unit;
+const DUBIOUS = /loss|losing|low scores|left on bench|bench points|bench week|interceptions|fumbles|drought|bottom-half|opponent points/i;
+const dubious = r => DUBIOUS.test(r.name);
 const RECS = Object.fromEntries(X.records.map(r => [r.id, r]));
 const BADGES = Object.fromEntries(X.badges.map(b => [b.id, b]));
 const CATS = [['career', 'All-time'], ['season', 'Season'], ['matchup', 'Matchup'], ['player', 'Players'], ['stats', 'NFL stats'], ['draft', 'Draft & moves'], ['streaks', 'Streaks & droughts'], ['milestones', 'Milestones']];
@@ -197,9 +374,11 @@ function render() {
   const key = parts[0] || 'home';
   const fn = PAGES[key] || PAGES.home;
   let html;
+  CH.length = 0;
   try { html = fn(...parts.slice(1)); }
   catch (err) { console.error(err); html = `<div class="sec"><h2>Something went wrong</h2><p class="note">${esc(err.message)}</p><p><a href="#/">Back to home</a></p></div>`; window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   $('#main').innerHTML = html;
+  try { drawCharts(); markScroll(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   document.querySelectorAll('.bnav a').forEach(a => a.classList.toggle('on', (a.dataset.k || '').split(' ').includes(key)));
   $('#ptitle').textContent = TITLES[key] || '';
   document.title = (TITLES[key] ? TITLES[key] + ' · ' : '') + (D.siteName || 'League history');
@@ -207,5 +386,9 @@ function render() {
   if (!render.keepScroll) window.scrollTo(0, 0);
   render.keepScroll = false;
 }
+// tables wider than the screen fade out on the side that has more to scroll to
+function markScroll() { document.querySelectorAll('.tw').forEach(t => { const more = t.scrollWidth - t.clientWidth - t.scrollLeft > 4; t.classList.toggle('mr', more); }); }
+document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('tw')) e.target.classList.toggle('mr', e.target.scrollWidth - e.target.clientWidth - e.target.scrollLeft > 4); }, true);
+addEventListener('resize', markScroll);
 function closeMenu() { document.body.classList.remove('menu'); }
 addEventListener('hashchange', render);

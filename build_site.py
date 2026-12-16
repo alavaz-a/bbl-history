@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Assemble the site into _site/: index.html (app + data inlined), logo, icons, manifest.
+"""Assemble the site into _site/: index.html (app + data inlined), logo, icons, manifest,
+saved team logos (backups/logos).
 Usage: python3 build_site.py   (reads data.json and site/)"""
 import shutil
 from pathlib import Path
@@ -17,4 +18,10 @@ out.mkdir(exist_ok=True)
 for f in ["icon-180.png", "icon-512.png", "manifest.webmanifest"]:
     shutil.copy(src / f, out / f)
 shutil.copy(here / "logo.jpg", out / "logo.jpg")
+logos = here / "backups" / "logos"
+if logos.is_dir():
+    (out / "logos").mkdir(exist_ok=True)
+    for f in logos.iterdir():
+        if f.suffix.lower() in (".jpg", ".png", ".gif", ".webp"):
+            shutil.copy(f, out / "logos" / f.name)
 print("wrote", out / "index.html", (out / "index.html").stat().st_size, "bytes")

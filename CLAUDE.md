@@ -26,8 +26,15 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
 3. `build_site.py` assembles `_site/` (index.html with site/*.js + data inlined, logo, icons, manifest).
    The app is a single-page, hash-routed, mobile-first site (site/index.html = shell + CSS,
    site/core.js = helpers/router/charts, site/pages_[a-d].js = pages).
+   Charts are drawn by `drawCharts()` after each render at the box's real pixel width (line, bar,
+   scatter in core.js; tap for values). Icons are the inline SVG set `ICONS` in core.js: no emoji.
+   Team logos: ESPN stock art is hot-linked; custom ones (ESPN uploads need a login, other hosts
+   vanish) are saved by `fetch_logos.py` into `backups/logos/` (private repo) with an index.json,
+   and build_data/build_site swap in and copy the local file. Re-run fetch_logos.py with the
+   cookies in env when a team changes its logo.
 4. `tests/route_test.py` renders every route in headless Chrome and fails on exceptions or NaN/undefined
-   text. `tests/phone.sh '#/route' out.png` screenshots a page at iPhone width (375px frame).
+   text. `tests/phone.sh '#/route' out.png [height] [scroll]` screenshots a page at iPhone width (375px frame);
+   `tests/text.sh '#/route'` prints a page's visible text for proofreading.
 
 ## GitHub Action (.github/workflows/rebuild.yml)
 
