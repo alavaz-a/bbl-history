@@ -12,7 +12,7 @@ JS = ["core.js", "pages_a.js", "pages_b.js", "pages_c.js", "pages_d.js", "pages_
 data = (here / "data.json").read_text().replace("</", "<\\/")
 app = "\n".join((src / f).read_text() for f in JS)
 assert "</script" not in app.lower(), "app code must not contain a closing script tag"
-html = (src / "index.html").read_text().replace("__LOOKS__", (src / "looks.css").read_text()).replace("__DATA__", data).replace("__APP__", app)
+html = (src / "index.html").read_text().replace("__THEME__", (src / "theme.css").read_text()).replace("__DATA__", data).replace("__APP__", app)
 out.mkdir(exist_ok=True)
 (out / "index.html").write_text(html)
 for f in ["icon-180.png", "icon-512.png", "manifest.webmanifest"]:

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BBL Fantasy Football</title>
 <meta name="description" content="League history for the BBL fantasy football league: champions, standings, box scores, rosters, drafts, trades, players, rivalries, records and achievements.">
-<meta name="theme-color" content="#060a07">
+<meta name="theme-color" content="#030604">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://a.espncdn.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#060a07;--s1:#0d150f;--s2:#132018;--ink:#e6f6e8;--mut:#86a08c;--line:#1b3222;--acc:#39ff5a;--gold:#e6ff57;--neg:#ff7466;--blue:#4fc3f7;
+:root{color-scheme:dark;--bg:#030604;--s1:#0a140d;--s2:#132018;--ink:#e6f6e8;--mut:#86a08c;--line:#1b3222;--acc:#39ff5a;--gold:#e6ff57;--neg:#ff7466;--blue:#4fc3f7;
  --disp:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;--nav:64px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
@@ -197,11 +197,7 @@ select,input{font:500 15px/1.2 var(--body);color:var(--ink);background:var(--s1)
 .prose{max-width:720px}.prose p{line-height:1.6}
 .issue{border-top:1px solid var(--line);padding-top:6px}
 footer{max-width:980px;margin:20px auto 0;padding:12px;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}
-__LOOKS__</style>
-<script>
-// look previews: ?look=glass | neon | graphite (kept for the visit); ?look=off returns to the current design
-(() => { let l = new URLSearchParams(location.search).get('look'); try { if (l) sessionStorage.look = l; else l = sessionStorage.look; } catch (e) {} if (['glass', 'neon', 'graphite'].includes(l)) document.documentElement.dataset.look = l; })();
-</script>
+__THEME__</style>
 </head>
 <body>
 <header class="top">
@@ -228,7 +224,6 @@ __APP__
 document.querySelectorAll('[data-ic]').forEach(e => { e.outerHTML = ic(e.dataset.ic); });
 $('#sheetgrid').innerHTML = SECTIONS.map(([h, i, t]) => `<a href="${h}">${ic(i)}${t}</a>`).join('');
 $('#sitename').textContent = D.siteName || 'League history';
-if (new URLSearchParams(location.search).get('look')) { const cur = document.documentElement.dataset.look || 'off'; document.body.insertAdjacentHTML('beforeend', `<div id="lookbar">${[['off', 'Current'], ['glass', 'A · Glass'], ['neon', 'B · Neon'], ['graphite', 'C · Graphite']].map(([k, t]) => `<a href="?look=${k}${location.hash}" class="${k === cur ? 'on' : ''}">${t}</a>`).join('')}</div>`); document.addEventListener('click', e => { const a = e.target.closest('#lookbar a'); if (a) { e.preventDefault(); location.href = a.getAttribute('href').split('#')[0] + location.hash; } }); }
 $('#foot').innerHTML = `Data from ESPN Fantasy Football · Seasons ${S[0].year}–${latest.year} · Updated ${esc(D.built)}<br><a href="#/league">League info</a> · <a href="#/about">How stats work</a>`;
 render();
 </script>

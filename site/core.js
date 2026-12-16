@@ -177,7 +177,7 @@ document.addEventListener('click', e => {
 // box's real pixel width, so text is 11px on a phone and on a desktop alike. Tap or hover a chart
 // for exact values; tap a line or its name to spotlight it.
 const CH = [], DRAW = {};
-const C_ACC = '#39ff5a', C_NEG = '#ff7466', C_BLUE = '#4fc3f7', C_DIM = '#5d7a64', SURF = '#0d150f';
+const C_ACC = '#39ff5a', C_NEG = '#ff7466', C_BLUE = '#4fc3f7', C_DIM = '#5d7a64', SURF = '#0a140d';
 const chartBox = (kind, a) => `<div class="chart" data-c="${CH.push({kind, a}) - 1}"></div>`;
 function lineChart(series, xs, o = {}) {   // series: [{label, short, color, pts: [[xIndex, value]]}]
   series = series.map(s => ({...s, pts: s.pts.filter(p => p[1] != null)})).filter(s => s.pts.length);
