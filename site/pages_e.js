@@ -25,9 +25,14 @@ const fact = (k, v) => v == null || v === '' ? '' : `<div class="li"><span class
 const CLINCH = {TOP_SEED_BYE: 'Clinched top seed and a bye', PLAYOFFS_BYE: 'Clinched a bye', TOP_SEED: 'Clinched top seed', PLAYOFFS: 'Clinched a playoff spot', ELIMINATED: 'Eliminated'};
 
 const clinchPill = t => { const c = t.x && t.x.clinch; const short = {TOP_SEED_BYE: 'Bye · top seed', PLAYOFFS_BYE: 'Bye', TOP_SEED: 'Top seed', PLAYOFFS: 'In', ELIMINATED: 'Out'}[c]; return short ? pill(short, c === 'ELIMINATED' ? 'bad' : 'good') : '–'; };
+// note under a trade block: what it is, and whether trading is still open
+function blockNote(s) {
+  const dl = s.info.trade.deadline, past = dl && dl < Date.now();
+  return `Players marked as available on ESPN who are still on the team.${past ? ` The trade deadline passed on ${fmtDay(dl)}, so they can no longer be traded this season.` : dl ? ` Trade deadline: ${fmtDay(dl)}.` : ''}`;
+}
 function tradeBlock(s) {
   const block = s.teams.filter(t => t.x && t.x.block.length);
-  return block.length ? sec('On the trade block', `<div class="list">${block.map(t => `<div class="li blk">${tchip(s, t.id)}<span class="fv">${t.x.block.map(pi => plink(pi)).join(', ')}</span></div>`).join('')}</div>`, `Players their managers have marked as available on ESPN (${s.year}).`) : '';
+  return block.length ? sec('On the trade block', `<div class="list">${block.map(t => `<div class="li blk">${tchip(s, t.id)}<span class="fv">${t.x.block.map(pi => plink(pi)).join(', ')}</span></div>`).join('')}</div>`, blockNote(s)) : '';
 }
 function leagueTimeline() {
   const ev = [];

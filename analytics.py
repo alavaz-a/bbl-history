@@ -600,6 +600,18 @@ def compute(D, starter_stats):
                               drafted=v["drafted"], keepers=v["keepers"], added=v["added"],
                               dropped=v["dropped"], rings=v["rings"], seasons=v["seasons"])
                 for pi, v in pa.items()}
+    # how far real team scores land from ESPN's projection of the starting lineup (one week,
+    # one team): the spread behind the win odds shown for upcoming games
+    resid = []
+    for s in S:
+        for by in s["lineups"].values():
+            for rows in by.values():
+                st = [r for r in rows if r[1] not in BENCH]
+                if st and all(r[3] is not None for r in st) and sum(r[3] for r in st) > 40:
+                    resid.append(sum(r[2] or 0 for r in st) - sum(r[3] for r in st))
+    if len(resid) > 30:
+        mean = sum(resid) / len(resid)
+        out["projSpread"] = dict(sd=r2((sum((x - mean) ** 2 for x in resid) / len(resid)) ** 0.5), n=len(resid))
     out["playersAll"] = players_agg({s["year"] for s in S})
     out["playersBy"] = {str(s["year"]): players_agg({s["year"]}) for s in S}
 

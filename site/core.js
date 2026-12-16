@@ -69,7 +69,7 @@ const medal = place => `<span class="md md${place}" title="${['Champion', 'Runne
 const medals = (t, s, b) => medal(1).repeat(t || 0) + medal(2).repeat(s || 0) + medal(3).repeat(b || 0);
 // every section of the site: [link, icon, name] (menu sheet and the home page tiles)
 const SECTIONS = [['#/history', 'clock', 'History'], ['#/season', 'calendar', 'Seasons'], ['#/games', 'football', 'Gamecenter'], ['#/recap', 'news', 'Weekly recap'], ['#/playoffs', 'trophy', 'Playoffs'], ['#/draft', 'list', 'Draft'],
-  ['#/moves', 'swap', 'Transactions'], ['#/players', 'user', 'Players'], ['#/versus', 'versus', 'Versus'], ['#/records', 'chart', 'Record book'], ['#/badges', 'award', 'Achievements'], ['#/managers', 'users', 'Managers'], ['#/league', 'shield', 'League info'], ['#/about', 'info', 'How stats work']];
+  ['#/moves', 'swap', 'Transactions'], ['#/players', 'user', 'Players'], ['#/versus', 'versus', 'Versus'], ['#/records', 'chart', 'Record book'], ['#/badges', 'award', 'Achievements'], ['#/managers', 'users', 'Managers'], ['#/power', 'flame', 'Power rankings'], ['#/activity', 'star', 'League activity'], ['#/league', 'shield', 'League info'], ['#/about', 'info', 'How stats work']];
 const hotcold = tag => pill(ic(tag === 'hot' ? 'flame' : 'snow') + ' ' + tag, tag);
 const bicon = kind => ic(kind === 'good' ? 'award' : 'alert', kind === 'good' ? 'good' : 'bad');
 

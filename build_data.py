@@ -123,8 +123,10 @@ def load_season(folder):
         if not h or not a:
             continue
         if m.get("winner") in (None, "UNDECIDED"):
+            # ESPN's projected score for each side's current lineup (present for the week in play)
+            proj = lambda x: round(x["totalProjectedPointsLive"], 1) if x.get("totalProjectedPointsLive") else None
             upcoming.append(dict(p=m["matchupPeriodId"], tier=m.get("playoffTierType", "NONE"),
-                                 h=h["teamId"], a=a["teamId"]))
+                                 h=h["teamId"], a=a["teamId"], hp=proj(h), ap=proj(a)))
             continue
         games.append(dict(p=m["matchupPeriodId"], tier=m.get("playoffTierType", "NONE"),
             h=h["teamId"], a=a["teamId"], hs=round(h.get("totalPoints", 0), 2),
@@ -219,8 +221,10 @@ def load_season(folder):
             streak=[ov.get("streakType"), ov.get("streakLength", 0)],
             waiver=t.get("waiverRank"), proj0=t.get("draftDayProjectedRank") or None,
             proj=t.get("currentProjectedRank") or None, clinch=t.get("playoffClinchType"),
+            # trade block: only players still on this team's roster
             block=[P(int(pid)) for pid, v in ((t.get("tradeBlock") or {}).get("players") or {}).items()
-                   if v == "ON_THE_BLOCK"],
+                   if v == "ON_THE_BLOCK" and int(pid) in
+                   {e["playerId"] for e in t.get("roster", {}).get("entries", [])}],
             stats={k: round(v, 1) for k, v in (t.get("valuesByStat") or {}).items() if v})
 
     # adds, drops and trades, worked out from week-to-week roster changes

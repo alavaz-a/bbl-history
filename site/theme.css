@@ -20,6 +20,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .champ.live::after{background:linear-gradient(90deg,var(--acc),transparent)}
 :is(.pod.p1,.bigrec,.mvp,.medal:has(.md1)){border-color:rgba(230,255,87,.55)}.mh.w{border-color:rgba(57,255,90,.6)}
 .stat{padding:14px 16px}
+/* upcoming game: projected points and win chance */
+.pv .pvn{flex:1;min-width:0}.pv .pvn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj{flex:none;text-align:right}.pj b{display:block;font:700 20px/1 var(--disp);color:var(--mut)}.pj span{font-size:11.5px;color:var(--mut)}
+.pj.fav b{color:var(--ink)}.pj.fav span{color:var(--acc);font-weight:600}
+.wp{height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;margin:0 0 8px}.wp i{display:block;height:100%;border-radius:3px;background:var(--acc);box-shadow:0 0 8px rgba(57,255,90,.6)}
 /* playoff brackets */
 .bkw{padding:10px 8px}
 .bkg{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(150px,1fr));min-width:calc(var(--n)*150px + (var(--n) - 1)*16px);column-gap:16px;row-gap:8px;align-items:center}

@@ -173,6 +173,7 @@ PAGES.moves = (m = 'all', y = 'all') => {
   const addCnt = {}; mine.forEach(z => z.t.add.forEach(pi => addCnt[pi] = (addCnt[pi] || 0) + 1));
   const addVal = {}; mine.forEach(z => z.t.add.forEach(pi => addVal[pi] = (addVal[pi] || 0) + (z.v.gain || 0) / z.t.add.length));
   const posCnt = {}; mine.forEach(z => z.t.add.forEach(pi => posCnt[ppos(pi)] = (posCnt[ppos(pi)] || 0) + 1));
+  const nflAdd = {}; mine.forEach(z => z.t.add.forEach(pi => { const k = pnfl(pi); if (k && k !== 'FA') { const q = nflAdd[k] = nflAdd[k] || {n: 0, v: 0}; q.n++; q.v += (z.v.gain || 0) / z.t.add.length; } }));
   const seasonsT = SS.flatMap(s => s.teams.filter(t => m === 'all' || t.owner === m).map(t => ({s, t, T: XS(s.year).team[t.id]}))).filter(z => z.T);
   const byM = {}; all.forEach(z => { byM[z.m] = (byM[z.m] || 0) + 1; });
   const busiest = Object.entries(byM).sort((a, b) => b[1] - a[1])[0];
@@ -186,7 +187,7 @@ PAGES.moves = (m = 'all', y = 'all') => {
   ${sec('Trades', trades.length ? trades.sort((a, b) => b.s.year - a.s.year || b.t.wk - a.t.wk).map(z => tradeCard(z.s, z.t, z.v)).join('') : empty('No trades.'))}
   ${mine.length ? `<div class="two">${sec('Most added players', table([{t: 'Player', l: 1}, {t: 'Times'}, {t: 'Pts gained'}], Object.entries(addCnt).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([pi, n]) => [pchip(+pi), n, f1(addVal[pi])])))}
   ${sec('Most valuable pickups', table([{t: 'Player', l: 1}, {t: 'Pts gained'}], Object.entries(addVal).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([pi, v]) => [pchip(+pi), f1(v)])))}</div>
-  ${movesByPos(mine)}
+  <div class="two">${movesByPos(mine)}${sec('NFL teams added', table([{t: 'NFL team', l: 1}, {t: 'Adds'}, {t: 'Pts gained'}], Object.entries(nflAdd).sort((a, b) => b[1].n - a[1].n).slice(0, 8).map(([k, v]) => [k, v.n, f1(v.v)])), 'Which NFL teams the pickups came from.')}</div>
   ${sec('Adds by position', barChart(['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'].filter(p => posCnt[p]), [{label: 'Adds', color: C_BLUE, vals: ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'].filter(p => posCnt[p]).map(p => posCnt[p])}]))}` : ''}
   ${sec('Transaction log', SS.slice().reverse().map(s => `<a class="btn" href="#/season/${s.year}/moves/log">${s.year} log →</a>`).join(' '))}`;
 };
@@ -194,13 +195,14 @@ PAGES.moves = (m = 'all', y = 'all') => {
 // ================================================================ PLAYERS
 TITLES.players = 'Players';
 const PLISTS = [['total', 'Most points', 'Pts', r => r.total, f1], ['avg', 'Best average (started)', 'Avg', r => r.avgQ, f1], ['best', 'Best single week', 'Best wk', r => r.best ? r.best[0] : null, f1], ['st', 'Most starts', 'Starts', r => r.st],
-  ['bench', 'Most bench points', 'Bench pts', r => r.bench, f1], ['drafted', 'Most drafted', 'Drafted', r => r.drafted], ['added', 'Most added', 'Added', r => r.added], ['dropped', 'Most dropped', 'Dropped', r => r.dropped], ['keepers', 'Most kept', 'Kept', r => r.keepers], ['rings', 'Championship rings', 'Rings', r => r.rings]];
+  ['bench', 'Most bench points', 'Bench pts', r => r.bench, f1], ['drafted', 'Most drafted', 'Drafted', r => r.drafted], ['added', 'Most added', 'Added', r => r.added], ['dropped', 'Most dropped', 'Dropped', r => r.dropped], ['keepers', 'Most kept', 'Kept', r => r.keepers], ['rings', 'Championship rings', 'Rings', r => r.rings], ['allpro', 'Most All-Pro picks', 'All-Pro', r => r.allpro]];
 PAGES.players = (list = 'total', pos = 'ALL', y = 'all') => {
   y = yearOf(y); pos = posOf(pos);
   const link = (l, p, yy) => `#/players/${l}/${p}/${yy}`;
   const A = y === 'all' ? X.playersAll : X.playersBy[y] || {};
   const minSt = y === 'all' ? 6 : 4;   // starts needed to qualify for the average list
-  const rows = Object.entries(A).map(([pi, v]) => ({pi: +pi, ...v, avgQ: v.st >= minSt ? v.avg : null}));
+  const apCount = {}; S.filter(z => inYear(y, z.year)).forEach(z => ['first', 'second'].forEach(k => XS(z.year).allPro[k].forEach(r => { apCount[r[1]] = (apCount[r[1]] || 0) + 1; })));
+  const rows = Object.entries(A).map(([pi, v]) => ({pi: +pi, ...v, avgQ: v.st >= minSt ? v.avg : null, allpro: apCount[pi] || 0}));
   const L = PLISTS.find(l => l[0] === list) || PLISTS[0];
   const s = y === 'all' ? null : SY(y);
   const owners = pi => s ? Object.keys(XS(y).players[pi] || {}).map(t => esc(team(s, +t).name)).join(', ') : '';

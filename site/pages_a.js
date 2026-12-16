@@ -12,22 +12,24 @@ PAGES.home = view => {
   const regWeeks = Object.keys(cx.power).map(Number).sort((a, b) => a - b);
   const pw = regWeeks.length ? cx.power[regWeeks[regWeeks.length - 1]] : [];
   const standings = cur.teams.slice().sort((a, b) => (a.seed || 99) - (b.seed || 99));
+  const nextP = Math.min(...(cur.upcoming || []).map(u => u.p)), ups = (cur.upcoming || []).filter(u => u.p === nextP);
+  const act = X.feed.filter(f => f.y === X.feed[0].y && f.wk === X.feed[0].wk);   // newest week only
   return `
   <div class="champs">${champs}</div>
   ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v)) : ''}
-  ${sec(`${periodLabel(cur, lastP, wk[0] && wk[0].tier)} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
-    `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier) : '')).join('')}</div>`)}
-  ${(cur.upcoming || []).length ? sec(`Up next: ${periodLabel(cur, Math.min(...cur.upcoming.map(u => u.p)), cur.upcoming.find(u => u.p === Math.min(...cur.upcoming.map(x => x.p))).tier)}`, `<div class="games">${cur.upcoming.filter(u => u.p === Math.min(...cur.upcoming.map(x => x.p))).map(u => matchupPreview(cur, u)).join('')}</div>`) : ''}
+  ${ups.length ? sec(`Up next: ${periodLabel(cur, nextP, ups[0].tier)}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? oddsNote() : '') : ''}
+  ${wk.length ? sec(`${periodLabel(cur, lastP, wk[0].tier)} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
+    `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier) : '')).join('')}</div>`) : ''}
   <div class="two">
   ${sec(`${cur.year} standings <a class="more" href="#/season/${cur.year}">Season →</a>`, table(
     [{t: '#'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}],
     standings.map(t => [t.seed || '–', tchip(cur, t.id), rec(t.w, t.l, t.t), f1(t.pf)]), {sort: false}))}
-  ${sec(`Power rankings${regWeeks.length ? ' · week ' + regWeeks[regWeeks.length - 1] : ''}`, table(
+  ${sec(`Power rankings${regWeeks.length ? ' · week ' + regWeeks[regWeeks.length - 1] : ''} <a class="more" href="#/power/${cur.year}">All weeks →</a>`, table(
     [{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}],
     pw.map(([tid, sc, tag], i) => [i + 1, tchip(cur, tid, tag ? ' · ' + hotcold(tag) : ''), f1(sc)]), {sort: false}),
     'Our formula: all-play record, win %, and the last three weeks of scoring.')}
   </div>
-  ${sec('League activity', feedList(X.feed.slice(0, 40)))}
+  ${X.feed.length ? sec(`League activity <a class="more" href="#/activity/${X.feed[0].y}">All weeks →</a>`, feedList(act)) : ''}
   ${sec('Milestone watch', `<div class="list">${X.milestones.watch.slice(0, 8).map(w => `<div class="li">${mchip(w.m)}<span>${f0(w.left)} ${X.milestones.labels[w.kind]} away from ${f0(w.next)}</span></div>`).join('')}</div>`)}
   ${sec('Explore', `<div class="tiles">${SECTIONS.map(([h, i, t]) => `<a class="tile" href="${h}">${ic(i)}${t}</a>`).join('')}</div>`)}
   `;
@@ -142,7 +144,7 @@ function seasonOverview(s, mockTid) {
   ${sec('All-play standings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Record'}, {t: '%'}], ap.map((t, i) => [i + 1, tchip(s, t), rec(T(t).apW, T(t).apL, T(t).apT), p3(T(t).apPct)])), 'Your record if you played every team every week.')}
   ${sec('Strength of schedule', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Opp PPG'}, {t: 'Luck'}], sos.map(t => [T(t).sosRank, tchip(s, t), f1(T(t).sos), sgn(T(t).luck)])), '1 = faced the highest-scoring opponents.')}
   </div>
-  ${sec('Power rankings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, sc, tag], i) => [i + 1, tchip(s, t, tag ? ' · ' + hotcold(tag) : ''), f1(sc)]), {sort: false}),
+  ${sec(`Power rankings <a class="more" href="#/power/${y}">Other weeks →</a>`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, sc, tag], i) => [i + 1, tchip(s, t, tag ? ' · ' + hotcold(tag) : ''), f1(sc)]), {sort: false}),
     pwWeeks.length ? `After week ${pwWeeks[pwWeeks.length - 1]}.` : '')}
   ${pwWeeks.length > 1 ? sec('Power rank by week', pwHist) : ''}
   ${!s.champ ? tradeBlock(s) : ''}
@@ -232,7 +234,7 @@ PAGES.team = (y, tid) => {
   ${sec('Position rooms', table([{t: 'Pos', l: 1}, {t: 'Starter pts'}], Object.entries(pos).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, f1(v)])), 'Regular-season points from started players at each position.')}
   ${Object.keys(ES).length ? sec('Team stat totals', table([{t: 'Stat', l: 1}, {t: 'Total'}], totals.map(([k, v]) => [k, f0(v)]), {sort: false}), "ESPN's season totals for this team's starting lineups, playoffs included.") : ''}
   ${sec('More from ESPN', espn)}
-  ${E.block && E.block.length && !s.champ ? sec('On the trade block', `<div class="list">${E.block.map(pi => `<div class="li">${pchip(pi)}</div>`).join('')}</div>`, 'Players this manager has marked as available on ESPN.') : ''}
+  ${E.block && E.block.length && !s.champ ? sec('On the trade block', `<div class="list">${E.block.map(pi => `<div class="li">${pchip(pi)}</div>`).join('')}</div>`, blockNote(s)) : ''}
   ${sec(s.champ ? 'Final roster' : 'Current roster', lineupTable(s, roster, 'Season pts', false))}
   ${sec('Everyone who played for this team', table([{t: 'Player', l: 1}, {t: 'How', l: 1}, {t: 'Weeks'}, {t: 'Starts'}, {t: 'Pts started'}, {t: 'Bench pts'}, {t: 'Best'}],
     played.map(([pi, v]) => [pchip(pi), how(pi), v.wk, v.st, f1(v.pts), f1(v.bench), v.best ? f1(v.best[0]) : '–'])))}

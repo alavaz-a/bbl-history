@@ -51,6 +51,11 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    Wayback Machine; a team whose logo is gone for good shows its manager's nearest-season logo.
    Tables on phones: `table()` turns a table with several team columns into one card per row
    (`stack`), and `markScroll()` pins the name column of any table wider than the screen.
+   Upcoming games show ESPN's projected points (`totalProjectedPointsLive`) and our win chance:
+   a normal spread from `stats.projSpread` (how far real scores landed from projections), in
+   `winChance()` in site/pages_f.js, which also holds the Power rankings (`#/power/year/week`) and
+   League activity (`#/activity/year/week/type`) pages. The trade block lists only players still
+   on the roster.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each
    season's Playoffs tab) plus the consolation ladder; `drawBrackets()` adds the connector lines.
    Design: `site/theme.css` is the look the owner picked on 2026-12-16 ("option B": neon green
