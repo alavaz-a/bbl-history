@@ -17,7 +17,7 @@ PAGES.home = view => {
   return `
   <div class="champs">${champs}</div>
   ${myWeek(cur)}
-  ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v)) : ''}
+  ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v, false)) : ''}
   ${oddsSection(cur)}
   ${ups.length ? sec(`Up next: ${periodLabel(cur, nextP, ups[0].tier)}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? oddsNote() : '') : ''}
   ${wk.length ? sec(`${periodLabel(cur, lastP, wk[0].tier)} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
