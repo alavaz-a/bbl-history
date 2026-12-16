@@ -22,7 +22,7 @@ PAGES.home = view => {
   ${oddsSection(cur)}
   ${ups.length ? sec(`Up next: ${periodLabel(cur, nextP, ups[0].tier)}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? oddsNote() : '') : ''}
   ${wk.length ? sec(`${periodLabel(cur, lastP, wk[0].tier)} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
-    `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier) : '')).join('')}</div>`) : ''}
+    `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier, g) : '')).join('')}</div>`) : ''}
   <div class="two">
   ${sec(`${cur.year} standings <a class="more" href="#/season/${cur.year}">Season →</a>`, table(
     [{t: '#'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}],
@@ -57,7 +57,7 @@ function badgeCount(m, kind) { return X.badges.filter(b => !kind || b.kind === k
 PAGES.history = (tab = 'alltime', metric = 'rating', y = 'all') => {
   y = yearOf(y);
   const link = (t, k, yy) => `#/history/${t}/${k}/${yy}`;
-  const HS = S.slice().reverse().filter(s => inYear(y, s.year));
+  const HS = S.slice().reverse().filter(s => inYear(y, s.year) && hasGames(s));   // no honours before a season's first game
   const C = X.managers;
   const ms = mids.slice().sort((a, b) => (C[b].rating || 0) - (C[a].rating || 0));
   const trophies = m => medals(C[m].titles, C[m].second, C[m].third, C[m].lastPlace) || '–';
@@ -80,6 +80,8 @@ PAGES.history = (tab = 'alltime', metric = 'rating', y = 'all') => {
     if (key === 'finish') return s.champ ? t.rank : t.seed;
     return XS(s.year).team[t.id][key];
   };
+  if (!METRICS.some(k => k[0] === metric)) metric = 'rating';
+  if (!['alltime', 'playoff', 'advanced'].includes(tab)) tab = 'alltime';
   const inv = ['finish', 'draftRank', 'mgrRank', 'coachRank'].includes(metric);
   const series = mids.map(m => ({label: mname(m), color: mcolor(m), pts: S.map((s, i) => [i, val(s, m, metric)])})).filter(x => x.pts.some(p => p[1] != null));
   return `
@@ -181,7 +183,7 @@ function seasonGames(s) {
   return `<div class="stats">${c('Highest shootout', hi, f2(hi.comb))}${c('Lowest combined', lo, f2(lo.comb))}${c('Closest game', cl, f2(cl.margin))}${c('Biggest blowout', bl, f2(bl.margin))}</div>
   ${ps.map(p => { const wg = G.filter(g => g.s === s && g.p === p); const avg = wg.reduce((a, g) => a + g.hs + g.as, 0) / (2 * wg.length);
     return sec(`${periodLabel(s, p, wg[0].tier === 'NONE' ? 'NONE' : 'WINNERS_BRACKET')}${wg[0].tier === 'NONE' ? '' : ' · ' + weeksOf(s, p).map(w => 'wk ' + w).join(' + ')} <span class="sub">avg ${f1(avg)}</span> <a class="more" href="#/recap/${s.year}/${p}">Recap →</a>`,
-      `<div class="games">${wg.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(s, g.p, g.tier) : '')).join('')}</div>`); }).join('')}`;
+      `<div class="games">${wg.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(s, g.p, g.tier, g) : '')).join('')}</div>`); }).join('')}`;
 }
 function seasonPlayoffs(s, view) {
   const po = G.filter(g => g.s === s && !g.reg);
@@ -194,7 +196,7 @@ function seasonPlayoffs(s, view) {
   const fin = wb.find(g => g.p === s.finalPeriod);
   const rounds = [...new Set(po.map(g => g.p))].sort((a, b) => a - b);
   return `${brackets}<div class="stats">${card('Top score', f2(Math.max(top.hs, top.as)), esc(team(s, top.hs > top.as ? top.h : top.a).name))}${cl ? card('Closest playoff game', f2(cl.margin), esc(team(s, cl.h).name) + ' vs ' + esc(team(s, cl.a).name)) : ''}${bl ? card('Biggest playoff win', f2(bl.margin), esc(team(s, bl.hs > bl.as ? bl.h : bl.a).name)) : ''}${fin ? card('Title margin', f2(fin.margin), esc(team(s, fin.win === 'HOME' ? fin.h : fin.a).name)) : ''}</div>
-  ${rounds.map(p => sec(`${periodLabel(s, p, 'WINNERS_BRACKET')} <span class="sub">${weeksOf(s, p).map(w => 'wk ' + w).join(' + ')}</span>`, `<div class="games">${po.filter(g => g.p === p).sort((a, b) => (a.tier === 'WINNERS_BRACKET' ? 0 : 1) - (b.tier === 'WINNERS_BRACKET' ? 0 : 1)).map(g => gameCard(g, periodLabel(s, g.p, g.tier))).join('')}</div>`)).join('')}
+  ${rounds.map(p => sec(`${periodLabel(s, p, 'WINNERS_BRACKET')} <span class="sub">${weeksOf(s, p).map(w => 'wk ' + w).join(' + ')}</span>`, `<div class="games">${po.filter(g => g.p === p).sort((a, b) => (a.tier === 'WINNERS_BRACKET' ? 0 : 1) - (b.tier === 'WINNERS_BRACKET' ? 0 : 1)).map(g => gameCard(g, periodLabel(s, g.p, g.tier, g))).join('')}</div>`)).join('')}
   <p class="note">${s.playoffTeams} teams make the playoffs.${s.year <= 2025 ? ' Rounds were two weeks long, so scores are two-week totals.' : ''}</p>`;
 }
 function seasonBadges(s) {
@@ -222,7 +224,7 @@ PAGES.team = (y, tid) => {
   const gr = x.grades[tid] || {};
   const allGames = G.filter(g => g.s === s && (g.h === tid || g.a === tid)).sort((a, b) => a.p - b.p);
   const list = allGames.map(g => { const me = g.h === tid, ms = me ? g.hs : g.as, os = me ? g.as : g.hs, opp = me ? g.a : g.h; const r = g.win === 'TIE' ? 'T' : (g.win === 'HOME') === me ? 'W' : 'L';
-    return [`<a href="${gameLink(g)}">${g.reg ? 'Wk ' + g.p : periodLabel(s, g.p, g.tier)}</a>`, tchip(s, opp), `<span class="${r === 'W' ? 'pos' : 'negc'}">${r}</span> ${f2(ms)}–${f2(os)}`, sgn(ms - os, 2)]; });
+    return [`<a href="${gameLink(g)}">${g.reg ? 'Wk ' + g.p : periodLabel(s, g.p, g.tier, g)}</a>`, tchip(s, opp), `<span class="${r === 'W' ? 'pos' : 'negc'}">${r}</span> ${f2(ms)}–${f2(os)}`, sgn(ms - os, 2)]; });
   const roster = (s.rosters[tid] || []);
   const badges = X.badges.flatMap(b => b.earned.filter(e => e.y === s.year && e.tid === tid).map(e => `<span class="pill ${b.kind}">${bicon(b.kind)} ${esc(b.name)}${e.wk ? ' · wk ' + e.wk : ''}</span>`)).join(' ');
   const played = Object.entries(x.players).map(([pi, d]) => [+pi, d[tid]]).filter(([, v]) => v).sort((a, b) => b[1].pts - a[1].pts);

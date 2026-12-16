@@ -18,7 +18,9 @@ const vv = v => ({h: `<span class="${vcls(v)}">${sgn(v)}</span>`, v: v});
 function seasonDraft(s, sub = 'stats', pos = 'ALL') {
   const y = s.year, x = XS(y), n = s.teams.length; pos = posOf(pos);
   if (!s.picks.length) return empty('No draft saved for this season.');
-  const head = tabs([['stats', 'Stats', `#/season/${y}/draft/stats`], ['board', 'Draft board', `#/season/${y}/draft/board`], ['grades', 'Grades', `#/season/${y}/draft/grades`]], sub);
+  if (!hasGames(s) && sub !== 'board') sub = 'board';   // nothing to grade until games are played
+  const head = hasGames(s) ? tabs([['stats', 'Stats', `#/season/${y}/draft/stats`], ['board', 'Draft board', `#/season/${y}/draft/board`], ['grades', 'Grades', `#/season/${y}/draft/grades`]], sub)
+    : '<p class="lede">The draft is in. Pick values and grades appear once games have been played.</p>';
   const P_ = s.picks.map((p, i) => ({p, v: x.picks[i]}));
   if (sub === 'board') {
     const order = s.picks.filter(p => p.r === 1).sort((a, b) => a.n - b.n).map(p => p.team);

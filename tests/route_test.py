@@ -26,7 +26,8 @@ setTimeout(() => {
   S.forEach(s => routes.push('#/league/' + s.year));
   routes.push('#/home/playoffs', '#/home/toiletbowl', '#/home/consolation');
   PLISTS.forEach(l => routes.push(`#/players/${l[0]}/ALL/all/all`, `#/players/${l[0]}/RB/${S[0].year}/all`));
-  S.forEach(s => (s.upcoming || []).forEach((u, k) => routes.push(`#/preview/${s.year}/${k}`))); routes.push('#/preview/2026/999', '#/preview/1999/0');
+  S.forEach(s => (s.upcoming || []).forEach(u => routes.push(`#/preview/${s.year}/${u.p}/${u.h}`))); routes.push('#/preview/2026/999/1', '#/preview/1999/1/1', `#/preview/${S[0].year}/1/${S[0].games[0].h}`);
+  routes.push('#/history/alltime/%22%3E%3Cimg%20src%3Dx%20onerror%3Dwindow.__xss%3D1%3E', '#/player/100%', '#/versus/%3Cb%3E/all/all');
   routes.push('#/compare', '#/compare/zz/yy', '#/records/reigns/alltime', '#/records/reigns/season', '#/records/reigns/game');
   mids.forEach(a => mids.forEach(b => { if (a !== b) { routes.push(`#/compare/${a}/${b}`); S.forEach(s => routes.push(`#/compare/${a}/${b}/${s.year}`)); } }));
   routes.push('#/power', '#/activity', '#/activity/all/all/record', '#/activity/1999/3/zz');
@@ -78,7 +79,7 @@ setTimeout(() => {
     const lim = document.getElementById('main').getBoundingClientRect().right + 1;
     const walk = el => { for (const c of el.children) { const cs = getComputedStyle(c); if (cs.display === 'none') continue;
         if (c.getBoundingClientRect().right > lim) return c;
-        if (/(auto|scroll)/.test(cs.overflowX)) continue;
+        if (/(auto|scroll|hidden|clip)/.test(cs.overflowX)) continue;   // scrolls sideways, or is cut off inside its own box
         const f = walk(c); if (f) return f; } return null; };
     const wide = walk(document.getElementById('main'));
     if (wide) issues.push('wider than a phone: <' + wide.tagName.toLowerCase() + ' class="' + (wide.getAttribute('class') || '') + '"> ' + (wide.textContent || '').trim().slice(0, 40));
@@ -97,6 +98,7 @@ setTimeout(() => {
     if (window.__err.length) bad.push(r + ' :: linked page throws: ' + window.__err[0].split('\n')[0]);
     else if (/not found\.|Something went wrong|\bNaN\b|\bundefined\b/.test(txt)) bad.push(r + ' :: linked page is broken: ' + (txt.match(/.{0,30}(not found\.|Something went wrong|NaN|undefined).{0,10}/) || [''])[0].replace(/\s+/g, ' '));
   }
+  if (window.__xss || document.querySelector('#main img[src=x]')) bad.push('markup from the address bar reached the page');
   if (issues0.length) bad.push('TEST BROKEN: ' + issues0.length + ' routes were not actually drawn, e.g. ' + issues0[0]);
   const out = {routes: routes.length + followed, bad, jsErr: __jsErr, totalMs: Math.round(performance.now() - t0),
     biggest: Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 5)};

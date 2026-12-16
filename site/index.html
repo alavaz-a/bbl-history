@@ -309,7 +309,7 @@ __VAULT__
   // a device that has entered the password before goes straight in
   const saved = store.get();
   if (saved) el('splash').hidden = false;
-  if (saved) open(bytes(saved)).then(p => { if (p) enter(p); else { store.del(); show(); } }).catch(() => { store.del(); show(); });
+  if (saved) { try { open(bytes(saved)).then(p => { if (p) enter(p); else { store.del(); show(); } }).catch(() => { store.del(); show(); }); } catch (e) { store.del(); show(); } }   // a damaged saved key: forget it and ask again
   else show();
 })();
 </script>

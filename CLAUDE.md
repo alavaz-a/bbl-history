@@ -25,7 +25,8 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    lineups with projections and NFL stat lines, picks, ESPN transaction log, trades from roster diffs)
    and calls `analytics.py`, which computes every derived stat (all-play, luck, SOS, lineup efficiency,
    Elo, season score, power rankings, mock schedules, draft/transaction value, records, streaks,
-   milestones, badges, feed). Managers get short ids (m1, m2...); only first names are published.
+   milestones, badges, feed). Managers get short ids hashed from their ESPN account id (stable when people join or
+   leave); only first names are published.
 3. `build_site.py` assembles `_site/` (published) and `_test/` (same site, nothing encrypted, used
    by the tests and screenshot helpers; never published).
    Password page: the owner wants the whole site behind one shared password (set 2026-12-16). The
@@ -65,7 +66,7 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    week-by-week reigns (`lead` records; Reigns tab in the record book, `reignsPage()`).
    site/pages_g.js: odds tables and chart, weekly awards on the recap, the Compare page
    (`#/compare/a/b/year`), share cards (canvas images: `shareGame`, `shareRecord`,
-   `shareManager` for all time or one season) and the matchup preview page (`#/preview/year/i`,
+   `shareManager` for all time or one season) and the matchup preview page (`#/preview/year/period/homeTeamId`,
    an upcoming game player by player, from `season.preview` = lineups set for the week in play). The Toilet Bowl bracket marks its winner and the Fantasy Loser (last place;
    each season's punishment is in `PUNISHMENTS`, bracket.js, given by the owner: add a line
    for each new season).

@@ -65,7 +65,7 @@ PAGES.compare = (a, b, y = 'all') => {
   const A = X.managers[a], B = X.managers[b], link = (p, q, yy = y) => `#/compare/${p}/${q}/${yy}`;
   const picks = `<div class="row">${select('Manager', mids.filter(m => m !== b).map(m => [link(m, b), mname(m)]), link(a, b))}${select('Against', mids.filter(m => m !== a).map(m => [link(a, m), mname(m)]), link(a, b))}${select('Season', [[link(a, b, 'all'), 'All time']].concat(yrs.map(z => [link(a, b, z), String(z)])), link(a, b))}</div>`;
   const h = h2hFor(a, b, y), span = y === 'all' ? '' : ` in ${y}`;
-  const h2h = sec('Head to head' + span, h ? `${stats([card(`${esc(mname(a))} vs ${esc(mname(b))}`, rec(h.w, h.l, h.t), plural(h.w + h.l + h.t, 'game') + ', playoffs included'), card('Points', f1(h.pf) + '–' + f1(h.pa)), card('Streak', h.streak || '–', esc(mname(a)) + "'s view")])}<a class="btn" href="#/versus/${a}/${b}/${y}">Full rivalry →</a>` : empty(y === 'all' ? 'They have never played each other.' : `They did not play each other in ${y}.`));
+  const h2h = sec('Head to head' + span, h ? `${stats([card(`${esc(mname(a))} vs ${esc(mname(b))}`, rec(h.w, h.l, h.t), plural(h.w + h.l + h.t, 'game') + ', playoffs included'), card('Points', f1(h.pf) + '–' + f1(h.pa)), card('Streak', h.streak || '–', esc(mname(a)) + "'s view")])}<a class="btn" href="#/versus/${a}/${b}/${y}" data-to="rivalry">Full rivalry →</a>` : empty(y === 'all' ? 'They have never played each other.' : `They did not play each other in ${y}.`));
   // rating over time on one shared week axis
   const hist = m => (X.elo.history[m] || []).filter(q => inYear(y, q[0]));
   const keys = [...new Set([a, b].flatMap(m => hist(m).map(q => q[0] * 100 + q[1])))].sort((p, q) => p - q);
@@ -148,7 +148,7 @@ function showShare(blob, name, title) {
 function closeShare() { document.body.classList.remove('sharing'); }
 async function shareGame(y, i) {
   const s = SY(y), g = G.find(z => z.s === s && z.i === +i); if (!g) return;
-  const label = `${y} · ${g.reg ? 'Week ' + g.p : periodLabel(s, g.p, g.tier)}`;
+  const label = `${y} · ${g.reg ? 'Week ' + g.p : periodLabel(s, g.p, g.tier, g)}`;
   const blob = await drawCard(async (c, W, useImgs) => {
     c.fillStyle = '#e6f6e8'; c.textAlign = 'center'; fitText(c, label.toUpperCase(), W / 2, 272, 900, 64);
     const sides = [[g.h, g.hs, g.win === 'HOME'], [g.a, g.as, g.win === 'AWAY']];
@@ -185,8 +185,10 @@ async function shareRecord(id) {
 // ================================================================ MATCHUP PREVIEW (an upcoming game, player by player)
 TITLES.preview = 'Matchup preview';
 const shortName = n => { const p = String(n).split(' '); return p.length > 1 && !/D\/ST$/.test(n) ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
-PAGES.preview = (y, i) => {
-  const s = SY(y), u = s && (s.upcoming || [])[+i];
+PAGES.preview = (y, p, h) => {
+  const s = SY(y), u = s && (s.upcoming || []).find(z => z.p === +p && z.h === +h), i = u ? s.upcoming.indexOf(u) : -1;
+  const played = s && !u ? G.find(z => z.s === s && z.p === +p && z.h === +h) : null;
+  if (played) return `<div class="ph"><h1>Matchup preview</h1></div><p class="lede">This game has been played. Here is how it ended:</p><div class="games">${gameCard(played, `${played.y} · ${gameWhen(s, played.p, played.tier, played)}`)}</div><div class="row"><a class="btn" href="${gameLink(played)}">Full box score →</a></div>`;
   if (!u) return `<div class="ph"><h1>Matchup preview</h1></div><p class="lede">That game is not on the upcoming schedule any more. It has probably been played: look for it in Gamecenter.</p><div class="row"><a class="btn" href="#/games${s ? '/' + s.year : ''}">Gamecenter →</a><a class="btn" href="#/">Home →</a></div><p class="note">Previews only exist for games that have not finished.</p>`;
   const wks = weeksOf(s, u.p), wk = wks.find(w => s.preview && s.preview[w]), L = wk != null ? s.preview[wk] : null;
   const rowsOf = tid => L && L[tid] ? L[tid] : (s.rosters[tid] || []).map(r => [r[0], r[1], null, null, '']);   // no projections yet: current roster
@@ -209,7 +211,7 @@ PAGES.preview = (y, i) => {
   const sum = rows => rows.some(r => r[3] != null) ? rows.reduce((q, r) => q + (r[3] || 0), 0) : null;
   const benchList = (tid, rows) => `<div><h3>${esc(team(s, tid).name)} bench</h3><div class="list">${bn(rows).map(r => `<a class="li bnp" href="#/player/${r[0]}">${headshot(r[0], 26)}<span class="bnn">${esc(pn(r[0]))}${injTag(r[0])} <span class="sub">${esc(ppos(r[0]))}${r[1] === 21 ? ' · IR' : ''}</span></span><span class="sub">${r[3] != null ? f1(r[3]) : '–'}</span></a>`).join('') || '<div class="li"><span class="sub">Empty</span></div>'}</div></div>`;
   const others = (s.upcoming || []).map((o, k) => [o, k]).filter(([o, k]) => o.p === u.p && k !== +i);
-  return `<div class="tagline">${s.year} · ${periodLabel(s, u.p, u.tier)} · ${wkSpan(s, u.p)}${live ? ' · <span class="lv">live</span>' : ' · preview'}</div>
+  return `<div class="tagline">${s.year} · ${periodLabel(s, u.p, u.tier, u)} · ${wkSpan(s, u.p)}${live ? ' · <span class="lv">live</span>' : ' · preview'}</div>
   <div class="mhead">${head(u.h, u.hp, live ? u.hl || 0 : null, hPct)}<span class="vs">vs</span>${head(u.a, u.ap, live ? u.al || 0 : null, hPct == null ? null : 100 - hPct)}</div>
   ${hPct != null ? `<div class="wp big" role="img" aria-label="Win chance ${hPct}% to ${100 - hPct}%"><i style="width:${hPct}%"></i></div>` : ''}
   <div class="cmp">${cmp}</div>
@@ -217,7 +219,7 @@ PAGES.preview = (y, i) => {
     L ? `The lineups as set right now for week ${wk}, with ESPN's projection for each player${live ? ' (points so far once a player\'s game starts)' : ''}. The higher number in each slot is in green.` : 'Projections appear once ESPN opens the week. These are the current rosters.')}
   <div class="two">${benchList(u.h, H)}${benchList(u.a, A)}</div>
   ${sec('Rivalry', hh ? `${stats([card(`${esc(mname(hm))} vs ${esc(mname(am))}`, rec(hh.w, hh.l, hh.t), 'all-time'), card('Points', f1(hh.pf) + '–' + f1(hh.pa)), card('Streak', hh.streak || '–', esc(mname(hm)) + "'s view")])}` : empty('First meeting.'))}
-  <div class="row"><a class="btn" href="#/versus/${hm}/${am}">Full rivalry →</a><a class="btn" href="#/compare/${hm}/${am}/${s.year}">Compare the managers →</a></div>
+  <div class="row"><a class="btn" href="#/versus/${hm}/${am}" data-to="rivalry">Full rivalry →</a><a class="btn" href="#/compare/${hm}/${am}/${s.year}">Compare the managers →</a></div>
   ${others.length ? sec('Other games this round', `<div class="games">${others.map(([o]) => matchupPreview(s, o)).join('')}</div>`) : ''}
   ${u.hp != null ? `<p class="note">${oddsNote()}</p>` : ''}`;
 };

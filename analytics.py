@@ -236,7 +236,7 @@ def compute(D, starter_stats):
         # draft value and grades (an unfinished season compares against the share of the
         # season played so far)
         final_wk = (s.get("status") or {}).get("final") or 17
-        frac = 1.0 if s["champ"] else min(1.0, max(L or [final_wk]) / final_wk)
+        frac = 1.0 if s["champ"] else min(1.0, (max(L) if L else 0) / final_wk)   # no weeks played: nothing expected yet
         picks_v = []
         pos_value = defaultdict(lambda: defaultdict(float))
         team_dv = defaultdict(float)
@@ -436,7 +436,7 @@ def compute(D, starter_stats):
         if finished:
             by_rank = {tm[t]["rank"]: t for t in tids if tm[t]["rank"]}
             A.update(champ=by_rank.get(1), second=by_rank.get(2), third=by_rank.get(3), last=by_rank.get(n))
-        if ST:
+        if ST and any(v["games"] for v in ST.values()):   # no honours for a season with no games
             seeds = {t: tm[t]["seed"] or 99 for t in tids}
             A["regChamp"] = min(tids, key=lambda t: seeds[t])
             A["regLast"] = max(tids, key=lambda t: seeds[t])
@@ -517,6 +517,7 @@ def compute(D, starter_stats):
             c["oppShareSum"] += (ST["oppShare"] or 0) * ST["games"]
             c["coachSum"] += (ST["coach"] or 0) * ST["games"]
             c["scoreSum"] += ST["score"] or 0
+            c["scored"] += ST["score"] is not None
             fin = t["rank"] if s["champ"] else None
             c["titles"] += A.get("champ") == t["id"]
             c["second"] += A.get("second") == t["id"]
@@ -545,7 +546,7 @@ def compute(D, starter_stats):
             winPct=r2(pct(c["w"], c["l"], c["t"])), pf=r2(c["pf"]), pa=r2(c["pa"]), ppg=r2(c["pf"] / g_),
             apW=int(c["apW"]), apL=int(c["apL"]), apT=int(c["apT"]), apPct=r2(pct(c["apW"], c["apL"], c["apT"])),
             luck=r2(c["luck"]), sos=r2(c["sosSum"] / g_), share=r2(c["shareSum"] / g_), oppShare=r2(c["oppShareSum"] / g_),
-            coach=r2(c["coachSum"] / g_), avgScore=r2(c["scoreSum"] / c["seasons"]),
+            coach=r2(c["coachSum"] / g_), avgScore=r2(c["scoreSum"] / c["scored"]) if c["scored"] else None,
             highs=int(c["highs"]), lows=int(c["lows"]), top3=int(c["top3"]), topHalf=int(c["topHalf"]),
             highPct=r2(100 * c["highs"] / g_), top3Pct=r2(100 * c["top3"] / g_), topHalfPct=r2(100 * c["topHalf"] / g_),
             blowW=int(c["blowW"]), blowL=int(c["blowL"]), narW=int(c["narW"]), narL=int(c["narL"]),

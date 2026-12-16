@@ -6,7 +6,7 @@ optionally <season>/players.json (ESPN's public player list, for names).
 
 Only first names of managers are published, and ESPN account IDs are replaced
 by short ids (m1, m2...)."""
-import datetime, json, math, os, sys
+import datetime, hashlib, json, math, os, sys
 from pathlib import Path
 from collections import defaultdict
 
@@ -188,15 +188,21 @@ def load_season(folder):
     # week file holds the end-of-season roster. Detect that by comparing weeks.
     sigs = {frozenset((tid, pid, sl) for tid, es in roster_at(wk).items() for pid, sl, _, _ in es)
             for wk in done_weeks if wk in weeks}
-    real = len(sigs) > 1
+    real = len(sigs) > 1 or len([wk for wk in done_weeks if wk in weeks]) <= 1   # 0 or 1 finished week: nothing to compare yet
 
     P = lambda pid: pidx(pid, names.get(pid, ("Unknown player", "", "")))
     lineups, perfs = {}, []
     if real:
+        wk_period = {wk: p for p, wks in period_weeks.items() for wk in wks}
+        playing = defaultdict(set)
+        for g in games:
+            playing[g["p"]].update((g["h"], g["a"]))
         for wk in done_weeks:
             if wk not in weeks: continue
             lineups[wk] = {}
             for tid, es in roster_at(wk).items():
+                if tid not in playing[wk_period.get(wk, wk)]:
+                    continue   # playoff bye: the team had no game, so nobody "started"
                 rows = []
                 for pid, sl, pts, e in es:
                     pl = e.get("playerPoolEntry", {}).get("player", {})
@@ -368,10 +374,9 @@ def load_season(folder):
         sum(1 for g in games if g["tier"] == "NONE" and g["p"] == reg_periods) >= len(teams) // 2
     ranked1 = [t["id"] for t in teams.values() if t["rank"] == 1]
     title_played = any(g["tier"] == "WINNERS_BRACKET" and g["p"] == final_period for g in games)
-    champ = ranked1[0] if ranked1 and title_played else None
-    if not champ and title_played:
-        g = [g for g in games if g["tier"] == "WINNERS_BRACKET" and g["p"] == final_period][0]
-        champ = g["h"] if g["win"] == "HOME" else g["a"]
+    # A season counts as finished only once ESPN has filled in the final ranks: every page that
+    # shows places (2nd, 3rd, last) needs them. Until then the bracket still shows the final's result.
+    champ = ranked1[0] if ranked1 and title_played and all(t["rank"] for t in teams.values()) else None
     slots = {SLOT[int(k)]: v for k, v in d["settings"]["rosterSettings"]["lineupSlotCounts"].items()
              if v and int(k) in SLOT}
     st_ = d["settings"]; sc_ = st_["scoringSettings"]; aq = st_["acquisitionSettings"]
@@ -424,8 +429,11 @@ def main():
     seasons.sort(key=lambda s: s["year"])
     used = {t["owner"] for s in seasons for t in s["teams"]}
     managers = {g: n for g, n in managers.items() if g in used}
-    # short stable ids so account GUIDs are not published
-    ids = {g: f"m{i+1}" for i, g in enumerate(sorted(managers, key=lambda g: managers[g].lower()))}
+    # Short ids so account GUIDs are not published. Each id comes from a hash of the manager's own
+    # GUID, so it never changes when someone joins, leaves or renames (saved links and the
+    # "my team" choice on a phone keep pointing at the same person).
+    ids = {g: "m" + hashlib.sha256(g.encode()).hexdigest()[:6] for g in managers}
+    assert len(set(ids.values())) == len(ids), "two managers got the same short id"
     for s in seasons:
         for t in s["teams"]:
             t["owner"] = ids.get(t["owner"], "m0")

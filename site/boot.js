@@ -8,4 +8,7 @@ $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const a = do
 // pinned tab rows sit just under the top bar, whatever its height on this phone
 const setTop = () => document.documentElement.style.setProperty('--top', document.querySelector('.top').offsetHeight + 'px');
 setTop(); addEventListener('resize', setTop);
+// the visible height shrinks when the iPhone keyboard is up: keep search results inside it
+const setVvh = () => document.documentElement.style.setProperty('--vvh', (window.visualViewport ? visualViewport.height : innerHeight) + 'px');
+setVvh(); if (window.visualViewport) visualViewport.addEventListener('resize', setVvh);
 render();

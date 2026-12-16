@@ -59,10 +59,11 @@ function myWeek(s) {
   const x = XS(s.year), wks = Object.keys(x.power).map(Number).sort((a, b) => a - b), pw = wks.length ? x.power[wks[wks.length - 1]].findIndex(r => r[0] === t.id) + 1 : 0;
   const last = G.filter(g => g.s === s && (g.h === t.id || g.a === t.id)).sort((a, b) => b.p - a.p)[0];
   const next = (s.upcoming || []).filter(u => u.h === t.id || u.a === t.id).sort((a, b) => a.p - b.p)[0];
-  const inPlayoffs = s.regDone && t.seed <= s.playoffTeams, alive = !(t.x && t.x.clinch === 'ELIMINATED');
+  const lostPO = G.some(g => g.s === s && g.tier === 'WINNERS_BRACKET' && (g.h === t.id || g.a === t.id) && g.win !== 'TIE' && (g.win === 'HOME') !== (g.h === t.id));
+  const inPlayoffs = s.regDone && t.seed <= s.playoffTeams, alive = !lostPO && !(t.x && t.x.clinch === 'ELIMINATED');
   const status = s.champ ? `Finished ${ord(t.rank)}` : !next && inPlayoffs && alive && s.upcoming.length ? 'Bye this week' : '';
   const head = `<a class="award mine" href="#/team/${s.year}/${t.id}">${tlogo(s, t.id, 44)}<div><div class="k">${esc(mname(m))} · ${s.year}</div><b>${esc(t.name)}</b><div class="sub">${rec(t.w, t.l, t.t)} · ${s.regDone ? 'seed' : 'currently'} ${t.seed || '–'}${pw ? ' · power rank ' + pw : ''}${status ? ' · ' + status : ''}</div></div></a>`;
-  return sec('Your week', `${head}<div class="games">${next ? matchupPreview(s, next) : ''}${last ? gameCard(last, `Your last game · ${last.reg ? 'week ' + last.p : periodLabel(s, last.p, last.tier)}`) : ''}</div>${links}${change}`);
+  return sec('Your week', `${head}<div class="games">${next ? matchupPreview(s, next) : ''}${last ? gameCard(last, `Your last game · ${last.reg ? 'week ' + last.p : periodLabel(s, last.p, last.tier, last)}`) : ''}</div>${links}${change}`);
 }
 
 // ================================================================ "ADD TO HOME SCREEN" TIP

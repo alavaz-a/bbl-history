@@ -75,6 +75,15 @@ HARNESS = r"""
   check('your-week card appears', [...document.querySelectorAll('#main h2')].some(h => h.textContent.trim() === 'Your week'), '');
   check('back button hidden on home', getComputedStyle(document.getElementById('backbtn')).display === 'none', '');
   setMe('');
+  // 12. a menu link to the page you are already on still closes the menu
+  await nav('#/records'); document.body.classList.add('menu'); await wait(30);
+  document.querySelector('#sheetgrid a[href="#/records"]').click(); await wait(120);
+  check('menu closes on a link to the current page', !document.body.classList.contains('menu'), '');
+  // 13. picking an opponent on Versus lands on the rivalry box, not the top of the page
+  const vm = G[0].hm; await nav('#/versus/' + vm); await wait(50);
+  document.querySelectorAll('#main td a[data-to="rivalry"]')[1].click(); await wait(200);
+  const rb = document.getElementById('rivalry').getBoundingClientRect();
+  check('opponent link lands on the rivalry', rb.top >= 0 && rb.top < innerHeight * 0.6, Math.round(rb.top));
   // 11. share card: an image is made and the share sheet opens
   // (a game whose logos are saved copies, so the test needs no network)
   const anyGame = G.slice().reverse().find(g => [g.h, g.a].every(t => /^logos\//.test(logoOf(g.s, team(g.s, t))))) || G[G.length - 1];

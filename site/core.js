@@ -28,12 +28,23 @@ const go = h => { render.nav = render.keep = true; location.hash = h; };
 const mids = Object.keys(X.managers).sort((a, b) => mname(a).localeCompare(mname(b)));
 const COLORS = ['#39ff5a', '#4fc3f7', '#ff8a65', '#ffd54f', '#ba68c8', '#4db6ac', '#f06292', '#e8efe9', '#90a4ae', '#c9a27e', '#7986cb', '#e57373'];
 const mcolor = m => COLORS[mids.indexOf(m) % COLORS.length];
-const periodLabel = (s, p, tier) => {
+// g (optional): the game itself {h, a}, needed to tell the third-place game from other placement games
+const periodLabel = (s, p, tier, g) => {
   if (!tier || tier === 'NONE') return 'Week ' + p;
   if (tier === 'WINNERS_BRACKET') { const back = s.finalPeriod - p; return ['Championship', 'Semifinal', 'Quarterfinal'][back] || 'Playoffs'; }
-  if (tier === 'WINNERS_CONSOLATION_LADDER') return p === s.finalPeriod ? 'Third-place game' : 'Placement game';
+  if (tier === 'WINNERS_CONSOLATION_LADDER') {
+    if (p !== s.finalPeriod) return 'Placement game';
+    if (!g) return 'Third-place game';
+    // third place is played by the two semifinal losers; any other game that week is for a lower place
+    const semi = s.games.filter(z => z.tier === 'WINNERS_BRACKET' && z.p === s.finalPeriod - 1).flatMap(z => [z.h, z.a]);
+    if (!semi.length || (semi.includes(g.h) && semi.includes(g.a))) return 'Third-place game';
+    const rk = Math.min(team(s, g.h).rank || 99, team(s, g.a).rank || 99);
+    return s.champ && rk < 99 ? `${ord(rk)}-place game` : 'Placement game';
+  }
   return 'Toilet Bowl';
 };
+// when a game was played, in words: a regular-season week number, or the playoff round (rounds can span two weeks)
+const gameWhen = (s, p, tier, g) => !tier || tier === 'NONE' ? 'wk ' + p : periodLabel(s, p, tier, g);
 const weeksOf = (s, p) => s.periodWeeks[p] || [p];
 
 // ---------------------------------------------------------------- icons (one line-drawn set)
@@ -151,7 +162,7 @@ function table(cols, rows, opts = {}) {
   }).join('')}</tr>`).join('');
   return `<div class="tw"><table class="${opts.sort === false ? '' : 'sortable'}${stack ? ' stack' : ''}"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>`;
 }
-const tabs = (items, cur, cls = '') => `<nav class="tabs ${cls}">${items.map(([id, label, href]) => `<a href="${href}" class="${id === cur ? 'on' : ''}">${label}</a>`).join('')}</nav>`;
+const tabs = (items, cur, cls = '') => `<nav class="tabs ${cls}">${items.map(([id, label, href]) => `<a href="${esc(href)}" class="${id === cur ? 'on' : ''}">${label}</a>`).join('')}</nav>`;
 const select = (label, opts, cur) => `<label class="sel"><span>${label}</span><select onchange="go(this.value)">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 // position filter: 'DST' in links because 'D/ST' would split the route
 const POSF = ['ALL', 'QB', 'RB', 'WR', 'TE', 'K', 'DST'];
@@ -397,7 +408,9 @@ function entryWho(e) {
 function entryWhen(e) {
   const parts = [];
   if (e.y) parts.push(e.y);
-  if (e.wk) parts.push('wk ' + e.wk);
+  // matchup records store the matchup period; in the playoffs that is a round, not a week number
+  const es = e.y ? SY(e.y) : null;
+  if (e.wk) parts.push(e.score && es && e.wk > es.regPeriods ? periodLabel(es, e.wk, 'WINNERS_BRACKET') : 'wk ' + e.wk);
   let t = parts.join(' · ');
   if (e.opp) t += ` vs ${esc(mname(e.opp))}`;
   if (e.score) t += ` (${f2(e.score[0])}–${f2(e.score[1])})`;
@@ -422,11 +435,19 @@ const SCROLL = {};
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  const same = a.getAttribute('href') === (location.hash || '#/') || (a.getAttribute('href') === '#/' && location.hash === '#');
+  if (same) {   // already on that page: no navigation will happen, so tidy up here
+    closeMenu(); closeSearch(); scrollToPart(a.dataset.to); return;
+  }
+  render.to = a.dataset.to || null;   // data-to="id": land on that part of the new page
   render.nav = true; if (a.closest('.tabs') && !a.closest('.tabs.pin')) render.keep = true;   // pinned page tabs open the new tab from its top
 });
 function render() {
   const h = (render.route || location.hash).replace(/^#\/?/, '');   // render.route: set by the tests to draw a page without navigating
-  const parts = h.split('/').filter(Boolean).map(decodeURIComponent);
+  // Route parts are only ever ids, years and short keys. Anything else (a mistyped or hostile
+  // address) is dropped, so nothing from the address bar can reach the page as markup.
+  let parts = [];
+  try { parts = h.split('/').filter(Boolean).map(decodeURIComponent).map(p => /^[\w.-]+$/.test(p) ? p : ''); } catch (e) {}
   const key = parts[0] || 'home';
   const fn = PAGES[key] || PAGES.home;
   const y = render.keep && key === render.key ? scrollY : !render.nav && SCROLL[location.hash] != null ? SCROLL[location.hash] : 0;
@@ -447,10 +468,11 @@ function render() {
   document.querySelectorAll('.tabs').forEach(n => { const on = n.querySelector('.on'); if (on) n.scrollLeft = on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2; });
   $('#ptitle').textContent = TITLES[key] || '';
   document.title = (TITLES[key] ? TITLES[key] + ' · ' : '') + (D.siteName || 'League history');
-  closeMenu();
+  closeMenu(); if (typeof closeShare === 'function') closeShare();
   window.scrollTo(0, y);
-  SCROLL[location.hash] = y;
-  render.nav = render.keep = false; render.key = key;
+  if (render.to) scrollToPart(render.to, true);
+  SCROLL[location.hash] = scrollY;
+  render.nav = render.keep = false; render.to = null; render.key = key;
 }
 // tables wider than the screen fade out on the side that has more to scroll to
 function markScroll() {
@@ -471,6 +493,11 @@ function closeMenu() { document.body.classList.remove('menu'); }
 // remember where the page being left was scrolled to, then draw the new one
 addEventListener('hashchange', e => { if (e.oldURL) SCROLL[new URL(e.oldURL).hash] = scrollY; render.depth = Math.max(0, (render.depth || 0) + (render.nav ? 1 : -1)); render(); });
 // header back button: back through this visit's pages, or home when there is nowhere to go back to
+// scroll to a named part of the page (below the sticky header), or to the top
+function scrollToPart(id, instant) {
+  const el = id && document.getElementById(id), top = el ? Math.max(0, el.getBoundingClientRect().top + scrollY - ($('.top').offsetHeight + 10)) : 0;
+  window.scrollTo({top, behavior: instant ? 'auto' : 'smooth'});
+}
 function goBack() { if (render.depth > 0) history.back(); else go('#/'); }
 
 // ---------------------------------------------------------------- "my team" (remembered on this device only)
