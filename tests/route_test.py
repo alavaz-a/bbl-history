@@ -75,6 +75,8 @@ setTimeout(() => {
     if (document.querySelector('#main .chart[data-c]:empty')) issues.push('chart not drawn');
     if (document.querySelector('#main .bkg:not(.cons) [data-from]') && !document.querySelector('#main .bkg svg.bkl path')) issues.push('bracket lines not drawn');
     if (html.length < 200) issues.push('tiny page (' + html.length + ')');
+    const tall = [...document.querySelectorAll('#main td .pill')].find(p => p.getBoundingClientRect().height > 30);
+    if (tall) issues.push('pill in a table wraps onto several lines: ' + tall.textContent.trim().slice(0, 30));
     // phone width: nothing may stick out past the right edge unless it sits in a sideways scroller
     const lim = document.getElementById('main').getBoundingClientRect().right + 1;
     const walk = el => { for (const c of el.children) { const cs = getComputedStyle(c); if (cs.display === 'none') continue;
