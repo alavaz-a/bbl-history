@@ -27,7 +27,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .wp{height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden;margin:0 0 8px}.wp i{display:block;height:100%;border-radius:3px;background:var(--acc);box-shadow:0 0 8px rgba(57,255,90,.6)}
 .prk{font-weight:600;color:var(--acc)}.road .rx{padding-top:8px;margin-top:2px;border-top:1px solid var(--line);line-height:1.5}
 /* header buttons, search, pinned tabs, "your week" */
-.top button+button{margin-left:-2px}#backbtn[hidden]{display:none}#backbtn:not([hidden])+a.home{display:none}.top .tt{cursor:pointer}
+.top button+button{margin-left:-2px}#backbtn[hidden]{display:none}.top .tt{cursor:pointer}
 #qres .list{max-height:60vh;overflow:auto}#search .pn{top:calc(env(safe-area-inset-top) + 8px);bottom:auto;max-height:76vh;padding:12px}
 .sbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}.sbar input{flex:1;min-width:0;font-size:16px}.sbar button{background:none;border:0;color:var(--acc);font:600 15px var(--body);padding:8px 4px}
 a.li.sr{justify-content:flex-start;color:var(--ink)}a.li.sr .ct{display:flex;flex-direction:column;min-width:0}

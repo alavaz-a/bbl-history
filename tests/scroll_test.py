@@ -63,6 +63,12 @@ HARNESS = r"""
   check('back button shown off the home page', getComputedStyle(document.getElementById('backbtn')).display !== 'none', '');
   document.getElementById('backbtn').click(); await wait(200);
   check('back button returns', location.hash === from, location.hash);
+  // the logo is on every page and goes home
+  await nav('#/players'); const lg = document.querySelector('.top a.home');
+  check('logo shown off the home page', getComputedStyle(lg).display !== 'none', '');
+  lg.click(); await wait(80);
+  check('logo goes home', location.hash === '#/' && scrollY === 0, location.hash);
+  await nav(from);
   // 10. picking "my team" shows the Your week card; home hides the back button
   await nav('#/'); setMe(mids.find(m => latest.teams.some(t => t.owner === m))); await wait(30);
   check('your-week card appears', [...document.querySelectorAll('#main h2')].some(h => h.textContent.trim() === 'Your week'), '');
