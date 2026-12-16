@@ -136,7 +136,7 @@ def load_season(folder):
             continue
         if m.get("winner") in (None, "UNDECIDED"):
             # ESPN's projected score for each side's current lineup (present for the week in play)
-            proj = lambda x: round(x["totalProjectedPointsLive"], 1) if x.get("totalProjectedPointsLive") else None
+            proj = lambda x: round(x["totalProjectedPointsLive"], 2) if x.get("totalProjectedPointsLive") else None
             # points so far while the games are being played (0 before kickoff)
             live = lambda x: round(x["totalPointsLive"], 2) if x.get("totalPointsLive") else None
             upcoming.append(dict(p=m["matchupPeriodId"], tier=m.get("playoffTierType", "NONE"),

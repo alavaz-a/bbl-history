@@ -37,19 +37,22 @@ PAGES.versus = (m = 'all', o = 'all', y = 'all') => {
   const r = mine[o];
   const gs = r.g.slice().reverse();
   const ws = r.g.filter(x => x[4] === 'W'), ls = r.g.filter(x => x[4] === 'L');
-  const note = (label, x) => x ? `<div class="li"><span class="k">${label}</span><span>${x[0]} ${gameWhen(SY(x[0]), x[1], x[5])}: <b>${f2(x[2])}–${f2(x[3])}</b></span></div>` : '';
+  const gm = x => G.find(z => z.y === x[0] && z.p === x[1] && ((z.hm === m && z.am === o) || (z.hm === o && z.am === m)));
+  const note = (label, x) => { if (!x) return ''; const g = gm(x), tag = g ? 'a' : 'div';
+    return `<${tag} class="li${g ? ' gl' : ''}"${g ? ` href="${gameLink(g)}"` : ''}><span class="k">${label}</span><span>${x[0]} ${gameWhen(SY(x[0]), x[1], x[5])}: <b>${f2(x[2])}–${f2(x[3])}</b></span></${tag}>`; };
   const CO = X.managers[o];
   const detail = `<div class="box" id="rivalry"><h3>${esc(mname(m))} vs ${esc(mname(o))}${y === 'all' ? '' : ' · ' + y}</h3>
-    ${stats([card('Record', rec(r.w, r.l, r.t), pc(100 * (r.w + r.t / 2) / (r.w + r.l + r.t))), card('Avg margin', sgn((r.pf - r.pa) / (r.w + r.l + r.t), 2)), card('Points', f1(r.pf) + '–' + f1(r.pa)), card('Streak', r.streak || '–')])}
+    ${stats([card('Record', rec(r.w, r.l, r.t), pc(100 * (r.w + r.t / 2) / (r.w + r.l + r.t))), card('Avg margin', sgn((r.pf - r.pa) / (r.w + r.l + r.t), 2)), card('Points', f2(r.pf) + '–' + f2(r.pa)), card('Streak', r.streak || '–')])}
     ${table([{t: 'All-time', l: 1}, {t: esc(mname(m))}, {t: esc(mname(o))}], [['Titles', C.titles, CO.titles], ['Medals', C.medals, CO.medals], ['Career record', rec(C.w, C.l, C.t), rec(CO.w, CO.l, CO.t)], ['All-play %', p3(C.apPct), p3(CO.apPct)], ['Rating', C.rating, CO.rating]], {sort: false})}
     <div class="list">${note('Biggest win', ws.slice().sort((a, b) => (b[2] - b[3]) - (a[2] - a[3]))[0])}${note('Closest win', ws.slice().sort((a, b) => (a[2] - a[3]) - (b[2] - b[3]))[0])}${note('Biggest loss', ls.slice().sort((a, b) => (a[2] - a[3]) - (b[2] - b[3]))[0])}${note('Closest loss', ls.slice().sort((a, b) => (b[2] - b[3]) - (a[2] - a[3]))[0])}${note('Highest scoring', r.g.slice().sort((a, b) => (b[2] + b[3]) - (a[2] + a[3]))[0])}</div>
-    ${table([{t: 'Result'}, {t: 'When', l: 1}, {t: 'Score'}, {t: 'Margin'}], gs.map(x => { const g = G.find(z => z.y === x[0] && z.p === x[1] && ((z.hm === m && z.am === o) || (z.hm === o && z.am === m)));
-      return [`<span class="${x[4] === 'W' ? 'pos' : x[4] === 'L' ? 'negc' : ''}">${x[4]}</span>`, g ? `<a href="${gameLink(g)}">${x[0]} · ${g.reg ? 'wk ' + x[1] : periodLabel(g.s, g.p, g.tier, g)}</a>` : `${x[0]} wk ${x[1]}`, f2(x[2]) + '–' + f2(x[3]), sgn(x[2] - x[3], 2)]; }), {sort: false})}</div>`;
+    <p class="note">Tap any game for the box score: every player's points, bench included.</p>
+    ${table([{t: 'Result'}, {t: 'When', l: 1}, {t: 'Score'}, {t: 'Margin'}], gs.map(x => { const g = gm(x);
+      return [`<span class="${x[4] === 'W' ? 'pos' : x[4] === 'L' ? 'negc' : ''}">${x[4]}</span>`, g ? `<a href="${gameLink(g)}">${x[0]} · ${g.reg ? 'wk ' + x[1] : periodLabel(g.s, g.p, g.tier, g)}</a>` : `${x[0]} wk ${x[1]}`, g ? `<a href="${gameLink(g)}">${f2(x[2])}–${f2(x[3])}</a>` : f2(x[2]) + '–' + f2(x[3]), sgn(x[2] - x[3], 2)]; }), {sort: false})}</div>`;
   const rc = (label, k, icn) => rv[k] && mine[rv[k]] ? `<a class="award" href="${link(m, rv[k], y)}">${ic(icn)}<div><div class="k">${label}</div><b>${esc(mname(rv[k]))}</b><div class="sub">${rec(mine[rv[k]].w, mine[rv[k]].l, mine[rv[k]].t)}</div></div></a>` : '';
   return head + `<p class="lede">${mlink(m)} ${y === 'all' ? 'all-time' : 'in ' + y}: <b>${rec(...tot)}</b> in ${plural(tot[0] + tot[1] + tot[2], 'game')}, playoffs included.</p>
   ${y === 'all' ? `<div class="awards">${rc('Arch rival', 'arch', 'versus')}${rc('Nemesis', 'nemesis', 'alert')}${rc('Prey', 'prey', 'target')}</div>` : ''}
   ${sec('Opponents', table([{t: 'Opponent', l: 1}, {t: 'Record'}, {t: 'Win %'}, {t: 'PF'}, {t: 'PA'}, {t: 'Streak'}],
-    list.map(([k, q]) => [`<a href="${link(m, k, y)}" data-to="rivalry"${k === o ? ' class="cur"' : ''}>${esc(mname(k))}</a>`, rec(q.w, q.l, q.t), p3((q.w + q.t / 2) / (q.w + q.l + q.t)), f1(q.pf), f1(q.pa), q.streak])), 'Tap an opponent for the rivalry below.')}
+    list.map(([k, q]) => [`<a href="${link(m, k, y)}" data-to="rivalry"${k === o ? ' class="cur"' : ''}>${esc(mname(k))}</a>`, rec(q.w, q.l, q.t), p3((q.w + q.t / 2) / (q.w + q.l + q.t)), f2(q.pf), f2(q.pa), q.streak])), 'Tap an opponent for the rivalry below.')}
   ${detail}`;
 };
 
@@ -62,7 +65,7 @@ PAGES.records = (cat = 'overview', scope = 'alltime') => {
   if (cat === 'milestones') {
     const ms = X.milestones;
     return head + sec('Milestone watch', table([{t: 'Manager', l: 1}, {t: 'Milestone', l: 1}, {t: 'Has'}, {t: 'To go'}], ms.watch.map(w => [mchip(w.m), `${f0(w.next)} ${ms.labels[w.kind]}`, f0(w.have), f0(w.left)])))
-      + sec('Milestones reached', table([{t: 'When'}, {t: 'Manager', l: 1}, {t: 'Milestone', l: 1}], ms.hit.slice().reverse().map(h => [`${h.y} wk ${h.wk}`, mchip(h.m), `${f0(h.n)} ${ms.labels[h.kind]}`]), {sort: false}));
+      + sec('Milestones reached', table([{t: 'When'}, {t: 'Manager', l: 1}, {t: 'Milestone', l: 1}], ms.hit.slice().reverse().map(h => [gameA(earnedGame(h), `${h.y} wk ${h.wk}`), mchip(h.m), `${f0(h.n)} ${ms.labels[h.kind]}`]), {sort: false}));
   }
   if (cat === 'overview') {
     const holders = {};
@@ -123,12 +126,12 @@ PAGES.record = (id, which = 'top', y = 'all') => {
   <div class="ph"><h1>${esc(which === 'bottom' ? r.lowName : r.name)}</h1></div>
   <p class="lede">${esc(r.desc)}</p>
   ${r.bottom ? tabs([['top', r.name, `#/record/${id}/top/${y}`], ['bottom', r.lowName, `#/record/${id}/bottom/${y}`]], which) : ''}
-  ${e ? `<div class="bigrec"><div class="v">${fmtRec(r, e.v)} <span class="sub">${esc(unitOf(r, e.v))}</span></div>${entryWho(e)}<div class="sub">${entryWhen(e)}</div></div>` : ''}
-  ${e && which === 'top' ? `<div class="row"><button type="button" class="btn" onclick="shareRecord('${id}')">Share this record</button></div>` : ''}
+  ${e ? `<div class="bigrec"><div class="v">${fmtRec(r, e.v)} <span class="sub">${esc(unitOf(r, e.v))}</span></div>${entryWho(e)}<div class="sub">${gameA(entryGame(e), entryWhen(e))}</div></div>` : ''}
+  ${e && (which === 'top' || entryGame(e)) ? `<div class="row">${which === 'top' ? `<button type="button" class="btn" onclick="shareRecord('${id}')">Share this record</button>` : ''}${entryGame(e) ? `<a class="btn" href="${gameLink(entryGame(e))}">Box score →</a>` : ''}</div>` : ''}
   ${which === 'top' && reign.length ? stats([card(r.lead ? 'Current leader for' : 'Current reign', unit(spans[spans.length - 1]), `${esc(mname(cur.m))} · since ${cur.y}${cur.wk ? ' wk ' + cur.wk : ''}`), card('Changed hands', reign.length > 1 ? plural(reign.length - 1, 'time') : 'Never', `${plural(holders.length, 'holder')} · ${Math.round(100 * holders.length / mids.length)}% of managers`), card('Longest reign', unit(spans[longest]), esc(mname(reign[longest].m))), topM ? card('Most time on top', unit(topM[1]), esc(mname(topM[0]))) : '']) : ''}
-  ${sec(`${y === 'all' ? 'Top ' + Math.max(list.length, 1) : 'Best of ' + y}${yrs.length > 1 ? ' ' + select('Season', [[`#/record/${id}/${which}/all`, 'All time']].concat(yrs.map(z => [`#/record/${id}/${which}/${z}`, String(z)])), `#/record/${id}/${which}/${y}`) : ''}`, table([{t: '#'}, {t: 'Who', l: 1}, {t: 'Value'}, {t: 'When', l: 1}], list.map((x, i) => [i + 1, entryWho(x), {h: `<b>${fmtRec(r, x.v)}</b>`, v: x.v}, entryWhen(x)]), {sort: false}))}
-  ${sec('Best by manager', table([{t: 'Manager', l: 1}, {t: 'Best'}, {t: 'When', l: 1}], Object.values(byM).map(x => [mchip(x.m), fmtRec(r, x.v), entryWhen(x)]), {sort: false}))}
-  ${which === 'top' && reign.length > 1 ? sec('Record history', `<div class="timeline">${reign.map((x, i) => `<div class="tl"><b>${fmtRec(r, x.v)}</b> ${entryWho(x)}<span class="sub">${x.y}${x.wk ? ' wk ' + x.wk : ''} · held ${unit(spans[i])}${i === reign.length - 1 ? ' so far' : ''}</span></div>`).reverse().join('')}</div>`, r.lead ? 'Every time the all-time lead changed hands, newest first. The number is where each leader stood when they were passed (or stands now).' : 'Every time this record was set or broken, newest first.') : ''}`;
+  ${sec(`${y === 'all' ? 'Top ' + Math.max(list.length, 1) : 'Best of ' + y}${yrs.length > 1 ? ' ' + select('Season', [[`#/record/${id}/${which}/all`, 'All time']].concat(yrs.map(z => [`#/record/${id}/${which}/${z}`, String(z)])), `#/record/${id}/${which}/${y}`) : ''}`, table([{t: '#'}, {t: 'Who', l: 1}, {t: 'Value'}, {t: 'When', l: 1}], list.map((x, i) => [i + 1, entryWho(x), {h: `<b>${fmtRec(r, x.v)}</b>`, v: x.v}, gameA(entryGame(x), entryWhen(x))]), {sort: false}), list.some(entryGame) ? 'Tap a date for that game\'s box score.' : '')}
+  ${sec('Best by manager', table([{t: 'Manager', l: 1}, {t: 'Best'}, {t: 'When', l: 1}], Object.values(byM).map(x => [mchip(x.m), fmtRec(r, x.v), gameA(entryGame(x), entryWhen(x))]), {sort: false}))}
+  ${which === 'top' && reign.length > 1 ? sec('Record history', `<div class="timeline">${reign.map((x, i) => `<div class="tl"><b>${fmtRec(r, x.v)}</b> ${entryWho(x)}<span class="sub">${gameA(entryGame(x), x.y + (x.wk ? ' wk ' + x.wk : ''))} · held ${unit(spans[i])}${i === reign.length - 1 ? ' so far' : ''}</span></div>`).reverse().join('')}</div>`, r.lead ? 'Every time the all-time lead changed hands, newest first. The number is where each leader stood when they were passed (or stands now).' : 'Every time this record was set or broken, newest first.') : ''}`;
 };
 
 // ================================================================ ACHIEVEMENTS
@@ -150,7 +153,7 @@ PAGES.badges = (m = 'all', kind = 'good', y = 'all') => {
       + sec('Recent badges', recent.length ? feedList(recent) : empty('None yet.'))
       + (y === 'all' ? sec('Achievements by season', bySeason) : '')
       + sec(`All badges${span}`, tabs([['good', 'Achievements', link('all', 'good', y)], ['bad', 'Blunders', link('all', 'bad', y)]], kind) + cats.map(c => { const bs = B.filter(b => b.cat === c && b.kind === kind && (y === 'all' || b.earned.length)); if (!bs.length) return '';
-        return `<h3>${esc(c)}</h3><div class="badges">${bs.map(b => `<div class="badge ${b.kind}"><div class="bn">${bicon(b.kind)} ${esc(b.name)} ${b.earned.length ? pill('×' + b.earned.length) : ''}</div><div class="sub">${esc(b.desc)}</div><div class="be">${b.earned.slice(-6).reverse().map(e => `${esc(mname(e.m))} <span class="sub">${e.y}${e.wk ? ' wk ' + e.wk : ''}</span>`).join(', ') || '<span class="sub">Not earned yet</span>'}</div></div>`).join('')}</div>`; }).join('') || empty('None' + span + '.'));
+        return `<h3>${esc(c)}</h3><div class="badges">${bs.map(b => `<div class="badge ${b.kind}"><div class="bn">${bicon(b.kind)} ${esc(b.name)} ${b.earned.length ? pill('×' + b.earned.length) : ''}</div><div class="sub">${esc(b.desc)}</div><div class="be">${b.earned.slice(-6).reverse().map(e => `${esc(mname(e.m))} <span class="sub">${gameA(earnedGame(e), e.y + (e.wk ? ' wk ' + e.wk : ''))}</span>`).join(', ') || '<span class="sub">Not earned yet</span>'}</div></div>`).join('')}</div>`; }).join('') || empty('None' + span + '.'));
   }
   const C = X.managers[m];
   const mine = B.map(b => [b, b.earned.filter(e => e.m === m)]).filter(([, e]) => e.length);
@@ -158,8 +161,8 @@ PAGES.badges = (m = 'all', kind = 'good', y = 'all') => {
   const timeline = mine.flatMap(([b, es]) => es.map(e => ({b, e}))).sort((a, b) => b.e.y - a.e.y || (b.e.wk || 99) - (a.e.wk || 99));
   return head + `<div class="ph">${mlogo(m, 56)}<div><h1>${esc(mname(m))}'s trophy case</h1><div class="sub">${plural(C.medals, 'medal')} · ${plural(C.titles, 'title')} · medal score ${C.medalScore} (all-time)</div></div></div>
   ${medals ? `<div class="medals">${medals}</div>` : ''}
-  ${['good', 'bad'].map(k => sec((k === 'good' ? 'Achievements' : 'Blunders') + span, `<div class="badges">${mine.filter(([b]) => b.kind === k).map(([b, e]) => `<div class="badge ${k}"><div class="bn">${bicon(k)} ${esc(b.name)} ${e.length > 1 ? pill('×' + e.length) : ''}</div><div class="sub">${esc(b.desc)}</div><div class="be">${e.map(x => x.y + (x.wk ? ' wk ' + x.wk : '')).join(', ')}</div></div>`).join('') || empty('None.')}</div>`)).join('')}
-  ${timeline.length ? sec('Timeline', `<div class="timeline">${timeline.map(({b, e}) => `<div class="tl"><span>${bicon(b.kind)} <b>${esc(b.name)}</b></span><span class="sub">${e.y}${e.wk ? ' wk ' + e.wk : ''}</span></div>`).join('')}</div>`) : ''}`;
+  ${['good', 'bad'].map(k => sec((k === 'good' ? 'Achievements' : 'Blunders') + span, `<div class="badges">${mine.filter(([b]) => b.kind === k).map(([b, e]) => `<div class="badge ${k}"><div class="bn">${bicon(k)} ${esc(b.name)} ${e.length > 1 ? pill('×' + e.length) : ''}</div><div class="sub">${esc(b.desc)}</div><div class="be">${e.map(x => gameA(earnedGame(x), x.y + (x.wk ? ' wk ' + x.wk : ''))).join(', ')}</div></div>`).join('') || empty('None.')}</div>`)).join('')}
+  ${timeline.length ? sec('Timeline', `<div class="timeline">${timeline.map(({b, e}) => `<div class="tl"><span>${bicon(b.kind)} <b>${esc(b.name)}</b></span><span class="sub">${gameA(earnedGame(e), e.y + (e.wk ? ' wk ' + e.wk : ''))}</span></div>`).join('')}</div>`) : ''}`;
 };
 
 // ================================================================ MANAGERS
@@ -170,7 +173,7 @@ PAGES.managers = () => `<div class="ph"><h1>Managers</h1></div><div class="cards
 PAGES.manager = m => {
   const C = X.managers[m]; if (!C) return notFound('Manager');
   const teams = S.map(s => [s, s.teams.find(t => t.owner === m)]).filter(([, t]) => t);
-  const rows = teams.map(([s, t]) => { const T = XS(s.year).team[t.id]; return [s.year, tchip(s, t.id), rec(t.w, t.l, t.t), f1(t.pf), rec(T.apW, T.apL, T.apT), T.score, sgn(T.luck), pc(T.coach), (XS(s.year).grades[t.id] || {}).grade || '–', s.champ ? ord(t.rank) : 'seed ' + (t.seed || '–')]; });
+  const rows = teams.map(([s, t]) => { const T = XS(s.year).team[t.id]; return [s.year, tchip(s, t.id), rec(t.w, t.l, t.t), f2(t.pf), rec(T.apW, T.apL, T.apT), T.score, sgn(T.luck), pc(T.coach), (XS(s.year).grades[t.id] || {}).grade || '–', s.champ ? ord(t.rank) : 'seed ' + (t.seed || '–')]; });
   const hist = X.elo.history[m] || [];
   const held = X.records.filter(r => r.top[0] && r.top[0].m === m);
   const fav = Object.entries(X.playersAll).map(([pi]) => { const W = (playerWeeks()[pi] || []).filter(w => mgrOf(w.s, w.tid) === m && !isBench(w.slot)); return [+pi, W.reduce((a, w) => a + (w.pts || 0), 0), W.length]; }).filter(x => x[2]).sort((a, b) => b[1] - a[1]).slice(0, 10);
@@ -178,14 +181,14 @@ PAGES.manager = m => {
   const st = C.streaks;
   return `<div class="ph">${mlogo(m, 64)}<div><h1>${esc(mname(m))}</h1><div class="sub">${plural(C.seasons, 'season')} (${C.years.join(', ')}) · league rating ${C.rating}</div></div></div>
   <div class="row"><span class="sub">Share a picture:</span><button type="button" class="btn" onclick="shareManager('${m}')">All time</button>${teams.slice().reverse().map(([s]) => `<button type="button" class="btn" onclick="shareManager('${m}', ${s.year})">${s.year}</button>`).join('')}</div>
-  ${stats([card('Record', rec(C.w, C.l, C.t), p3(C.winPct)), card('All-play', rec(C.apW, C.apL, C.apT), p3(C.apPct)), card('Points', f0(C.pf), f1(C.ppg) + ' per game'), card('Titles', C.titles, medals(C.titles, C.second, C.third, C.lastPlace) || 'no medals yet'), card('Playoffs', C.playoffApps, rec(C.poW, C.poL) + ' in playoff games'), card('Luck', sgn(C.luck), 'wins vs expected'), card('Lineup efficiency', pc(C.coach), plural(C.perfect, 'perfect week')), card('Draft value', sgn(C.draftValue)), card('Move value', sgn(C.txValue), plural(C.txCount, 'move') + ' · ' + plural(C.trades, 'trade')), card('Weekly high scores', C.highs, plural(C.topHalf, 'top-half week'))])}
+  ${stats([card('Record', rec(C.w, C.l, C.t), p3(C.winPct)), card('All-play', rec(C.apW, C.apL, C.apT), p3(C.apPct)), card('Points', f2(C.pf), f2(C.ppg) + ' per game'), card('Titles', C.titles, medals(C.titles, C.second, C.third, C.lastPlace) || 'no medals yet'), card('Playoffs', C.playoffApps, rec(C.poW, C.poL) + ' in playoff games'), card('Luck', sgn(C.luck), 'wins vs expected'), card('Lineup efficiency', pc(C.coach), plural(C.perfect, 'perfect week')), card('Draft value', sgn(C.draftValue)), card('Move value', sgn(C.txValue), plural(C.txCount, 'move') + ' · ' + plural(C.trades, 'trade')), card('Weekly high scores', C.highs, plural(C.topHalf, 'top-half week'))])}
   ${sec('Seasons', table([{t: 'Year'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}, {t: 'All-play'}, {t: 'Score'}, {t: 'Luck'}, {t: 'Lineups'}, {t: 'Draft'}, {t: 'Finish'}], rows))}
   ${hist.length ? sec('League rating', lineChart([{label: 'Rating', color: C_ACC, pts: hist.map((h, i) => [i, h[2]])}], hist.map(h => 'W' + h[1]), {ref: 1500, xgroup: hist.map(h => String(h[0])), xtitle: i => `${hist[i][0]} · week ${hist[i][1]}`}), 'Elo rating after every game. The dashed line is the 1500 everyone starts at.') : ''}
   <div class="two">
   ${sec('Streaks', table([{t: '', l: 1}, {t: 'Longest'}, {t: 'Current'}], [['Wins', st.best.win || 0, st.current.win], ['Losses', st.best.loss || 0, st.current.loss], ['Weekly high scores', st.best.high || 0, st.current.high], ['Top-half weeks', st.best.topHalf || 0, st.current.topHalf], ['Playoff seasons', st.best.playoffs || 0, '–']], {sort: false}) + `<p class="note">Droughts: ${C.titles ? plural(st.drought.title, 'completed season') + ' since a title' : 'no title yet in ' + plural(st.drought.title, 'completed season')}, ${st.drought.playoffs} since a playoff trip, ${plural(st.drought.high, 'week')} since a weekly high score.</p>`)}
   ${sec('Rivals', `<div class="awards">${[['Arch rival', 'arch', 'versus'], ['Nemesis', 'nemesis', 'alert'], ['Prey', 'prey', 'target']].map(([l, k, icn]) => rv[k] ? `<a class="award" href="#/versus/${m}/${rv[k]}">${ic(icn)}<div><div class="k">${l}</div><b>${esc(mname(rv[k]))}</b><div class="sub">${(r => rec(r.w, r.l, r.t))(X.h2h[m][rv[k]])}</div></div></a>` : '').join('')}</div><a class="btn" href="#/versus/${m}">All opponents →</a>`)}
   </div>
-  ${sec('Favorite players', table([{t: 'Player', l: 1}, {t: 'Starts'}, {t: 'Pts started'}], fav.map(([pi, pts, n]) => [pchip(pi), n, f1(pts)])), 'Most points scored in this manager\'s starting lineups.')}
+  ${sec('Favorite players', table([{t: 'Player', l: 1}, {t: 'Starts'}, {t: 'Pts started'}], fav.map(([pi, pts, n]) => [pchip(pi), n, f2(pts)])), 'Most points scored in this manager\'s starting lineups.')}
   ${[['Records held', held.filter(r => !dubious(r))], ['Unwanted records', held.filter(dubious)]].map(([title, held]) => title === 'Unwanted records' && !held.length ? '' : sec(title, held.length ? `<div class="recs">${held.map(r => `<a class="recc" href="#/record/${r.id}"><div class="k">${esc(r.name)}</div><div class="v">${fmtRec(r, r.top[0].v)} <span class="sub">${esc(unitOf(r, r.top[0].v))}</span></div><div class="d">${entryWhen(r.top[0])}</div></a>`).join('')}</div>` : empty('None yet.'))).join('')}
   <div class="row"><a class="btn" href="#/badges/${m}">Trophy case →</a><a class="btn" href="#/compare/${m}">Compare →</a><a class="btn" href="#/draft/${m}">Drafts →</a><a class="btn" href="#/moves/${m}">Transactions →</a></div>`;
 };

@@ -29,17 +29,17 @@ function weeklyAwards(s, p, L, wg) {
     const withProj = all.filter(z => z.r[3] != null);
     const boom = withProj.slice().sort((a, b) => (b.r[2] - b.r[3]) - (a.r[2] - a.r[3]))[0];
     const bust = withProj.filter(z => z.r[3] >= 8).sort((a, b) => (a.r[2] - a.r[3]) - (b.r[2] - b.r[3]))[0];
-    if (boom && boom.r[2] - boom.r[3] > 0) aw('flame', '', 'Boom of the week', P(boom.r[0]), `${f1(boom.r[2])} points, ${f1(boom.r[2] - boom.r[3])} over projection · ${esc(team(s, boom.t).name)}`, `#/player/${boom.r[0]}`);
-    if (bust && bust.r[2] - bust.r[3] < 0) aw('snow', 'lose', 'Bust of the week', P(bust.r[0]), `${f1(bust.r[2])} points, ${f1(bust.r[3] - bust.r[2])} under projection · ${esc(team(s, bust.t).name)}`, `#/player/${bust.r[0]}`);
+    if (boom && boom.r[2] - boom.r[3] > 0) aw('flame', '', 'Boom of the week', P(boom.r[0]), `${f2(boom.r[2])} points, ${f2(boom.r[2] - boom.r[3])} over projection · ${esc(team(s, boom.t).name)}`, `#/player/${boom.r[0]}`);
+    if (bust && bust.r[2] - bust.r[3] < 0) aw('snow', 'lose', 'Bust of the week', P(bust.r[0]), `${f2(bust.r[2])} points, ${f2(bust.r[3] - bust.r[2])} under projection · ${esc(team(s, bust.t).name)}`, `#/player/${bust.r[0]}`);
     // best pickup: added this week and started right away
     const adds = s.tx.filter(z => wks.includes(z.wk)).flatMap(z => z.add.map(pi => ({pi, t: z.team})));
     const pick = adds.map(a => ({...a, r: starters(a.t).find(r => r[0] === a.pi)})).filter(a => a.r).sort((a, b) => b.r[2] - a.r[2])[0];
-    if (pick && pick.r[2] > 0) aw('swap', '', 'Pickup of the week', P(pick.pi), `${f1(pick.r[2])} points in the lineup the week ${esc(team(s, pick.t).name)} added him`.replace(' him', pick.pi != null && ppos(pick.pi) === 'D/ST' ? ' it' : ' him'), `#/player/${pick.pi}`);
+    if (pick && pick.r[2] > 0) aw('swap', '', 'Pickup of the week', P(pick.pi), `${f2(pick.r[2])} points in the lineup the week ${esc(team(s, pick.t).name)} added him`.replace(' him', pick.pi != null && ppos(pick.pi) === 'D/ST' ? ' it' : ' him'), `#/player/${pick.pi}`);
   }
   // worst benching: biggest gap between a bench player and the starter he could have replaced
   let miss = null;
   wg.flatMap(g => [g.h, g.a]).forEach(t => { const rows = L[t] || []; rows.filter(r => r[1] === 20 && r[2] != null).forEach(b => rows.filter(r => !isBench(r[1]) && ppos(r[0]) === ppos(b[0]) && r[2] != null).forEach(o => { const d = b[2] - o[2]; if (d > 0 && (!miss || d > miss.d)) miss = {t, b, o, d}; })); });
-  if (miss) aw('alert', 'lose', 'Benching of the week', P(miss.b[0]), `${f1(miss.b[2])} on ${esc(team(s, miss.t).name)}'s bench while ${esc(pn(miss.o[0]))} started for ${f1(miss.o[2])}`, `#/team/${s.year}/${miss.t}`);
+  if (miss) aw('alert', 'lose', 'Benching of the week', P(miss.b[0]), `${f2(miss.b[2])} on ${esc(team(s, miss.t).name)}'s bench while ${esc(pn(miss.o[0]))} started for ${f2(miss.o[2])}`, `#/team/${s.year}/${miss.t}`);
   if (wg[0] && wg[0].reg) {
     const row = tid => (x.tw[tid] || []).find(z => z.wk === p), res = wg.filter(g => g.win !== 'TIE').map(g => ({w: g.win === 'HOME' ? g.h : g.a, l: g.win === 'HOME' ? g.a : g.h, g}));
     const lucky = res.map(z => ({...z, r: row(z.w)})).filter(z => z.r).sort((a, b) => a.r.apW - b.r.apW)[0];
@@ -65,7 +65,7 @@ PAGES.compare = (a, b, y = 'all') => {
   const A = X.managers[a], B = X.managers[b], link = (p, q, yy = y) => `#/compare/${p}/${q}/${yy}`;
   const picks = `<div class="row">${select('Manager', mids.filter(m => m !== b).map(m => [link(m, b), mname(m)]), link(a, b))}${select('Against', mids.filter(m => m !== a).map(m => [link(a, m), mname(m)]), link(a, b))}${select('Season', [[link(a, b, 'all'), 'All time']].concat(yrs.map(z => [link(a, b, z), String(z)])), link(a, b))}</div>`;
   const h = h2hFor(a, b, y), span = y === 'all' ? '' : ` in ${y}`;
-  const h2h = sec('Head to head' + span, h ? `${stats([card(`${esc(mname(a))} vs ${esc(mname(b))}`, rec(h.w, h.l, h.t), plural(h.w + h.l + h.t, 'game') + ', playoffs included'), card('Points', f1(h.pf) + '–' + f1(h.pa)), card('Streak', h.streak || '–', esc(mname(a)) + "'s view")])}<a class="btn" href="#/versus/${a}/${b}/${y}" data-to="rivalry">Full rivalry →</a>` : empty(y === 'all' ? 'They have never played each other.' : `They did not play each other in ${y}.`));
+  const h2h = sec('Head to head' + span, h ? `${stats([card(`${esc(mname(a))} vs ${esc(mname(b))}`, rec(h.w, h.l, h.t), plural(h.w + h.l + h.t, 'game') + ', playoffs included'), card('Points', f2(h.pf) + '–' + f2(h.pa)), card('Streak', h.streak || '–', esc(mname(a)) + "'s view")])}<a class="btn" href="#/versus/${a}/${b}/${y}" data-to="rivalry">Full rivalry →</a>` : empty(y === 'all' ? 'They have never played each other.' : `They did not play each other in ${y}.`));
   // rating over time on one shared week axis
   const hist = m => (X.elo.history[m] || []).filter(q => inYear(y, q[0]));
   const keys = [...new Set([a, b].flatMap(m => hist(m).map(q => q[0] * 100 + q[1])))].sort((p, q) => p - q);
@@ -83,9 +83,9 @@ PAGES.compare = (a, b, y = 'all') => {
     const gr = t => (x.grades[t.id] || {});
     const rows = [
       row('Record', t => rec(t.w, t.l, t.t), 'hi', t => (t.w + t.t / 2) / ((t.w + t.l + t.t) || 1)), row(s.champ ? 'Final place' : 'Seed', t => (s.champ ? t.rank : t.seed) ? ord(s.champ ? t.rank : t.seed) : '–', 'lo', t => (s.champ ? t.rank : t.seed) || null),
-      row('All-play record', (t, q) => rec(q.apW, q.apL, q.apT), 'hi', (t, q) => q.apPct), row('Points for', t => f1(t.pf), 'hi', t => t.pf), row('Points against', t => f1(t.pa), null, t => t.pa),
+      row('All-play record', (t, q) => rec(q.apW, q.apL, q.apT), 'hi', (t, q) => q.apPct), row('Points for', t => f2(t.pf), 'hi', t => t.pf), row('Points against', t => f2(t.pa), null, t => t.pa),
       row('Season score', (t, q) => q.score == null ? '–' : q.score, 'hi', (t, q) => q.score), row('Weekly high scores', (t, q) => q.highs, 'hi'), row('Luck', (t, q) => sgn(q.luck), 'hi', (t, q) => q.luck),
-      row('Schedule (opp. per game)', (t, q) => f1(q.sos), null, (t, q) => q.sos), row('Lineup efficiency', (t, q) => pc(q.coach), 'hi', (t, q) => q.coach),
+      row('Schedule (opp. per game)', (t, q) => f2(q.sos), null, (t, q) => q.sos), row('Lineup efficiency', (t, q) => pc(q.coach), 'hi', (t, q) => q.coach),
       row('Draft', t => s.picks.length && gr(t).grade ? `${gr(t).grade} (${sgn(gr(t).value)})` : '–', 'hi', t => s.picks.length ? gr(t).value : null), row('Move value', (t, q) => sgn(q.txValue), 'hi', (t, q) => q.txValue),
       cmpRow('Achievements', ta ? bd(a, 'good') : no, tb ? bd(b, 'good') : no, ta && tb ? 'hi' : null), cmpRow('Blunders', ta ? bd(a, 'bad') : no, tb ? bd(b, 'bad') : no, ta && tb ? 'lo' : null)].join('');
     return `${title}<div class="mhead">${head(a, ta)}<span class="vs">vs</span>${head(b, tb)}</div>
@@ -97,7 +97,7 @@ PAGES.compare = (a, b, y = 'all') => {
   const head = m => { const C = X.managers[m]; return `<a class="mh" href="#/manager/${m}">${mlogo(m, 54)}<b>${esc(mname(m))}</b><span class="sub">${C.years[0]}–${C.years[C.years.length - 1]} · ${plural(C.seasons, 'season')}</span><span class="big">${C.rating}</span><span class="sub">league rating</span></a>`; };
   const rows = [
     cmpRow('Record', rec(A.w, A.l, A.t), rec(B.w, B.l, B.t), 'hi', A.winPct, B.winPct), cmpRow('Win %', p3(A.winPct), p3(B.winPct), 'hi', A.winPct, B.winPct),
-    cmpRow('All-play %', p3(A.apPct), p3(B.apPct), 'hi', A.apPct, B.apPct), cmpRow('Points per game', f1(A.ppg), f1(B.ppg), 'hi'),
+    cmpRow('All-play %', p3(A.apPct), p3(B.apPct), 'hi', A.apPct, B.apPct), cmpRow('Points per game', f2(A.ppg), f2(B.ppg), 'hi'),
     cmpRow('Titles', A.titles, B.titles, 'hi'), cmpRow('Medals', A.medals, B.medals, 'hi'), cmpRow('Playoff trips', A.playoffApps, B.playoffApps, 'hi'),
     cmpRow('Playoff record', rec(A.poW, A.poL), rec(B.poW, B.poL), 'hi', A.poW - A.poL, B.poW - B.poL),
     cmpRow('Weekly high scores', A.highs, B.highs, 'hi'), cmpRow('Luck', sgn(A.luck), sgn(B.luck), 'hi', A.luck, B.luck),
@@ -196,29 +196,29 @@ PAGES.preview = (y, p, h) => {
   const live = u.hl != null || u.al != null, wc = winChance(u.hp, u.ap), hPct = wc == null ? null : Math.round(wc * 100);
   const x = XS(s.year), pwW = Object.keys(x.power).map(Number).sort((a, b) => a - b), pw = tid => pwW.length ? x.power[pwW[pwW.length - 1]].findIndex(r => r[0] === tid) + 1 : null;
   const ppg = tid => { const r = x.tw[tid] || []; return r.length ? r.reduce((q, z) => q + z.pts, 0) / r.length : null; };
-  const head = (tid, proj, lv, pct) => { const t = team(s, tid); return `<a class="mh${pct != null && pct >= 50 ? ' w' : ''}" href="#/team/${s.year}/${tid}">${tlogo(s, tid, 54)}<b>${esc(t.name)}</b><span class="sub">${esc(mname(t.owner))} · ${rec(t.w, t.l, t.t)}</span><span class="big">${lv != null ? f1(lv) : proj != null ? f1(proj) : '–'}</span><span class="sub">${lv != null ? `live · projected ${f1(proj)}` : proj != null ? 'projected' : 'no projection yet'}${pct != null ? ` · ${pct}% to win` : ''}</span></a>`; };
+  const head = (tid, proj, lv, pct) => { const t = team(s, tid); return `<a class="mh${pct != null && pct >= 50 ? ' w' : ''}" href="#/team/${s.year}/${tid}">${tlogo(s, tid, 54)}<b>${esc(t.name)}</b><span class="sub">${esc(mname(t.owner))} · ${rec(t.w, t.l, t.t)}</span><span class="big">${lv != null ? f2(lv) : proj != null ? f2(proj) : '–'}</span><span class="sub">${lv != null ? `live · projected ${f2(proj)}` : proj != null ? 'projected' : 'no projection yet'}${pct != null ? ` · ${pct}% to win` : ''}</span></a>`; };
   const O = x.odds || {}, hh = h2hFor(mgrOf(s, u.h), mgrOf(s, u.a)), hm = mgrOf(s, u.h), am = mgrOf(s, u.a);
   const cmp = [
-    u.hp != null ? cmpRow('Projected points', f1(u.hp), f1(u.ap), 'hi') : '', hPct != null ? cmpRow('Win chance', hPct + '%', (100 - hPct) + '%', 'hi', hPct, 100 - hPct) : '',
+    u.hp != null ? cmpRow('Projected points', f2(u.hp), f2(u.ap), 'hi') : '', hPct != null ? cmpRow('Win chance', hPct + '%', (100 - hPct) + '%', 'hi', hPct, 100 - hPct) : '',
     team(s, u.h).seed && team(s, u.a).seed ? cmpRow('Seed', team(s, u.h).seed, team(s, u.a).seed, 'lo') : '', cmpRow('Streak', teamStreak(s, u.h, u.p), teamStreak(s, u.a, u.p)),
-    ppg(u.h) != null && ppg(u.a) != null ? cmpRow('Points per game', f1(ppg(u.h)), f1(ppg(u.a)), 'hi') : '', pw(u.h) ? cmpRow('Power rank', pw(u.h), pw(u.a), 'lo') : '',
+    ppg(u.h) != null && ppg(u.a) != null ? cmpRow('Points per game', f2(ppg(u.h)), f2(ppg(u.a)), 'hi') : '', pw(u.h) ? cmpRow('Power rank', pw(u.h), pw(u.a), 'lo') : '',
     O[u.h] && O[u.a] && (O[u.h].title || O[u.a].title) ? cmpRow('Title odds', pct0(O[u.h].title), pct0(O[u.a].title), 'hi', O[u.h].title, O[u.a].title) : ''].join('');
   // starters side by side, slot by slot
   const cell = (r, other, side) => { if (!r) return `<div class="pc ${side}"></div>`; const [pi, , pts, proj] = r, val = pts != null ? pts : proj, ov = other ? (other[2] != null ? other[2] : other[3]) : null;
-    return `<a class="pc ${side}${val != null && ov != null && val > ov ? ' up' : ''}" href="#/player/${pi}">${headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(pn(pi)))}${injTag(pi)}</b><span class="sub">${esc([ppos(pi), pnfl(pi)].filter(Boolean).join(' · '))}</span></span><span class="pcv">${val != null ? f1(val) : '–'}${pts != null && proj != null ? `<small>proj ${f1(proj)}</small>` : ''}</span></a>`; };
+    return `<a class="pc ${side}${val != null && ov != null && val > ov ? ' up' : ''}" href="#/player/${pi}">${headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(pn(pi)))}${injTag(pi)}</b><span class="sub">${esc([ppos(pi), pnfl(pi)].filter(Boolean).join(' · '))}</span></span><span class="pcv">${val != null ? f2(val) : '–'}${pts != null && proj != null ? `<small>proj ${f2(proj)}</small>` : ''}</span></a>`; };
   const sh = st(H), sa = st(A), n = Math.max(sh.length, sa.length);
   const duel = Array.from({length: n}, (_, k) => `<div class="pr">${cell(sh[k], sa[k], 'l')}<span class="slot">${SLOTN[(sh[k] || sa[k])[1]] || '?'}</span>${cell(sa[k], sh[k], 'r')}</div>`).join('');
   const sum = rows => rows.some(r => r[3] != null) ? rows.reduce((q, r) => q + (r[3] || 0), 0) : null;
-  const benchList = (tid, rows) => `<div><h3>${esc(team(s, tid).name)} bench</h3><div class="list">${bn(rows).map(r => `<a class="li bnp" href="#/player/${r[0]}">${headshot(r[0], 26)}<span class="bnn">${esc(pn(r[0]))}${injTag(r[0])} <span class="sub">${esc(ppos(r[0]))}${r[1] === 21 ? ' · IR' : ''}</span></span><span class="sub">${r[3] != null ? f1(r[3]) : '–'}</span></a>`).join('') || '<div class="li"><span class="sub">Empty</span></div>'}</div></div>`;
+  const benchList = (tid, rows) => `<div><h3>${esc(team(s, tid).name)} bench</h3><div class="list">${bn(rows).map(r => `<a class="li bnp" href="#/player/${r[0]}">${headshot(r[0], 26)}<span class="bnn">${esc(pn(r[0]))}${injTag(r[0])} <span class="sub">${esc(ppos(r[0]))}${r[1] === 21 ? ' · IR' : ''}</span></span><span class="sub">${r[3] != null ? f2(r[3]) : '–'}</span></a>`).join('') || '<div class="li"><span class="sub">Empty</span></div>'}</div></div>`;
   const others = (s.upcoming || []).map((o, k) => [o, k]).filter(([o, k]) => o.p === u.p && k !== +i);
   return `<div class="tagline">${s.year} · ${periodLabel(s, u.p, u.tier, u)} · ${wkSpan(s, u.p)}${live ? ' · <span class="lv">live</span>' : ' · preview'}</div>
   <div class="mhead">${head(u.h, u.hp, live ? u.hl || 0 : null, hPct)}<span class="vs">vs</span>${head(u.a, u.ap, live ? u.al || 0 : null, hPct == null ? null : 100 - hPct)}</div>
   ${hPct != null ? `<div class="wp big" role="img" aria-label="Win chance ${hPct}% to ${100 - hPct}%"><i style="width:${hPct}%"></i></div>` : ''}
   <div class="cmp">${cmp}</div>
-  ${sec('Player by player', `<div class="duel">${duel}</div>${sum(sh) != null ? `<div class="tot">Starters' projections: <b>${f1(sum(sh))}</b> vs <b>${f1(sum(sa))}</b></div>` : ''}`,
+  ${sec('Player by player', `<div class="duel">${duel}</div>${sum(sh) != null ? `<div class="tot">Starters' projections: <b>${f2(sum(sh))}</b> vs <b>${f2(sum(sa))}</b></div>` : ''}`,
     L ? `The lineups as set right now for week ${wk}, with ESPN's projection for each player${live ? ' (points so far once a player\'s game starts)' : ''}. The higher number in each slot is in green.` : 'Projections appear once ESPN opens the week. These are the current rosters.')}
   <div class="two">${benchList(u.h, H)}${benchList(u.a, A)}</div>
-  ${sec('Rivalry', hh ? `${stats([card(`${esc(mname(hm))} vs ${esc(mname(am))}`, rec(hh.w, hh.l, hh.t), 'all-time'), card('Points', f1(hh.pf) + '–' + f1(hh.pa)), card('Streak', hh.streak || '–', esc(mname(hm)) + "'s view")])}` : empty('First meeting.'))}
+  ${sec('Rivalry', hh ? `${stats([card(`${esc(mname(hm))} vs ${esc(mname(am))}`, rec(hh.w, hh.l, hh.t), 'all-time'), card('Points', f2(hh.pf) + '–' + f2(hh.pa)), card('Streak', hh.streak || '–', esc(mname(hm)) + "'s view")])}` : empty('First meeting.'))}
   <div class="row"><a class="btn" href="#/versus/${hm}/${am}" data-to="rivalry">Full rivalry →</a><a class="btn" href="#/compare/${hm}/${am}/${s.year}">Compare the managers →</a></div>
   ${others.length ? sec('Other games this round', `<div class="games">${others.map(([o]) => matchupPreview(s, o)).join('')}</div>`) : ''}
   ${u.hp != null ? `<p class="note">${oddsNote()}</p>` : ''}`;
@@ -229,9 +229,9 @@ async function shareManager(m, y = 'all') {
   const C = X.managers[m]; if (!C) return;
   const s = y === 'all' ? null : SY(y), t = s ? s.teams.find(q => q.owner === m) : null; if (s && !t) return;
   const [ls, ltid] = mteam(m), T = t ? XS(s.year).team[t.id] || {} : null, gr = t ? XS(s.year).grades[t.id] || {} : null;
-  const tiles = t ? [['Record', rec(t.w, t.l, t.t)], [s.champ ? 'Finish' : 'Seed', ord(s.champ ? t.rank : t.seed)], ['Points for', f0(t.pf)], ['All-play', rec(T.apW, T.apL, T.apT)],
+  const tiles = t ? [['Record', rec(t.w, t.l, t.t)], [s.champ ? 'Finish' : 'Seed', ord(s.champ ? t.rank : t.seed)], ['Points for', f2(t.pf)], ['All-play', rec(T.apW, T.apL, T.apT)],
       ['Season score', T.score], ['Weekly highs', T.highs], ['Draft grade', gr.grade || '–'], ['Luck', sgn(T.luck)]]
-    : [['Record', rec(C.w, C.l, C.t)], ['Win %', p3(C.winPct)], ['Titles', C.titles], ['Medals', C.medals], ['Playoff trips', C.playoffApps], ['Points per game', f1(C.ppg)], ['Weekly highs', C.highs], ['League rating', C.rating]];
+    : [['Record', rec(C.w, C.l, C.t)], ['Win %', p3(C.winPct)], ['Titles', C.titles], ['Medals', C.medals], ['Playoff trips', C.playoffApps], ['Points per game', f2(C.ppg)], ['Weekly highs', C.highs], ['League rating', C.rating]];
   const title = t ? t.name : mname(m), sub = t ? `${mname(m)} · ${s.year} season` : `${plural(C.seasons, 'season')} · ${C.years[0]}–${C.years[C.years.length - 1]} · all time`;
   const medalLine = t ? (XS(s.year).awards.champ === t.id ? 'LEAGUE CHAMPION' : XS(s.year).awards.second === t.id ? 'RUNNER-UP' : XS(s.year).awards.third === t.id ? 'THIRD PLACE' : '') : C.titles ? plural(C.titles, 'championship').toUpperCase() : '';
   const blob = await drawCard(async (c, W, useImgs) => {

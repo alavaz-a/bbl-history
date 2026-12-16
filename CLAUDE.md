@@ -70,6 +70,12 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    an upcoming game player by player, from `season.preview` = lineups set for the week in play). The Toilet Bowl bracket marks its winner and the Fantasy Loser (last place;
    each season's punishment is in `PUNISHMENTS`, bracket.js, given by the owner: add a line
    for each new season).
+   Numbers: fantasy points (scores, PF/PA, per-game averages, player points, projections) always
+   show two decimals (`f2`), as in the ESPN app (owner's request, 2026-12-16). One decimal (`f1`)
+   is only for things that are not points: power score, expected wins, value metrics, average rank.
+   Tap-through: anything that names one game links to its box score (`gameAt(year, week, team or
+   manager)` in core.js finds it; `entryGame` for record entries, `earnedGame` for badges and
+   milestones). Bracket games not yet played link to the matchup preview.
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
    LOSERS_CONSOLATION_LADDER); never "consolation" in anything shown on the site.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each

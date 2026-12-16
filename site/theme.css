@@ -120,3 +120,6 @@ body::before{background:radial-gradient(80% 42% at 50% -6%,rgba(57,255,90,.30),t
 .bnav::before{border-color:rgba(57,255,90,.35);box-shadow:inset 0 1px 0 rgba(160,255,180,.25),0 0 26px rgba(57,255,90,.18),0 14px 40px rgba(0,0,0,.6)}
 .bnav .on{background:rgba(57,255,90,.2);text-shadow:0 0 12px rgba(57,255,90,.7)}
 th{background:#0d1a11}th:first-child,.tw.stick th.st{background:#0d1a11}
+/* a list row that opens a game: reads as text, with a chevron to show it can be tapped */
+a.li.gl{color:var(--ink)}a.li.gl>span:last-child::after{content:'›';margin-left:8px;color:var(--acc);font-weight:700}a.li.gl:active,a.bm:active{background:rgba(57,255,90,.1)}
+a.pill{text-decoration:none}

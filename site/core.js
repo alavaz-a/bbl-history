@@ -393,6 +393,18 @@ const G = [];
 S.forEach(s => s.games.forEach((g, i) => G.push({s, y: s.year, i, p: g.p, tier: g.tier, reg: g.tier === 'NONE', h: g.h, a: g.a, hs: g.hs, as: g.as_, win: g.win,
   hm: mgrOf(s, g.h), am: mgrOf(s, g.a), comb: g.hs + g.as_, margin: Math.abs(g.hs - g.as_)})));
 const gameLink = g => `#/game/${g.y}/${g.i}`;
+// The game a team (number) or manager (id) played in a given week of a season, for "tap for the box score" links.
+// wk is an NFL week unless `period` is set (matchup records store the matchup period: a two-week playoff round is one period).
+function gameAt(y, wk, who, period) {
+  const s = SY(y); if (!s || !wk || who == null) return null;
+  const tm = typeof who === 'number';
+  return G.find(g => g.s === s && (period ? g.p === +wk : weeksOf(s, g.p).includes(+wk)) && (tm ? g.h === who || g.a === who : g.hm === who || g.am === who)) || null;
+}
+const gameA = (g, html) => g ? `<a href="${gameLink(g)}">${html}</a>` : html;
+// the game behind a record entry (single games and player weeks; not streaks, totals or roster moves)
+const entryGame = e => e && e.tid != null && !e.add && !e.gave ? gameAt(e.y, e.wk, e.tid, !!e.score) : null;
+// the game a badge or milestone was earned in
+const earnedGame = e => e && e.wk ? gameAt(e.y, e.wk, e.tid != null ? e.tid : e.m) : null;
 function gameCard(g, tag) {
   const s = g.s, hw = g.win === 'HOME', aw = g.win === 'AWAY';
   const side = (tid, sc, w) => `<div class="gs ${w ? 'w' : ''}">${tlogo(s, tid, 26)}<span class="gn"><span>${esc(team(s, tid).name)}</span><span class="sub">${esc(mname(mgrOf(s, tid)))}</span></span><b>${f2(sc)}</b></div>`;
@@ -417,7 +429,7 @@ function entryWhen(e) {
   if (e.pick) t += ` · pick ${e.pick[0]}.${e.pick[1]}`;
   return t;
 }
-const fmtRec = (r, v) => r.fmt === 'pct' ? p3(v) : r.fmt === 'neg' ? f2(-v) : (Math.abs(v) >= 100 && Number.isInteger(v) ? f0(v) : (Number.isInteger(v) ? v : f2(v)));
+const fmtRec = (r, v) => r.fmt === 'pct' ? p3(v) : r.fmt === 'neg' ? f2(-v) : /^pts/.test(r.unit || '') ? f2(v) : (Math.abs(v) >= 100 && Number.isInteger(v) ? f0(v) : (Number.isInteger(v) ? v : f2(v)));
 // unit with the right number (1 win, 2 wins); records nobody wants to hold
 const unitOf = (r, v) => Math.abs(v) === 1 ? ({losses: 'loss'}[r.unit] || r.unit.replace(/s$/, '')) : r.unit;
 const DUBIOUS = /loss|losing|low scores|left on bench|bench points|bench week|interceptions|fumbles|drought|bottom-half|opponent|last-place/i;

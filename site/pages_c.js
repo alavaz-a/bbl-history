@@ -9,6 +9,8 @@ function playerWeeks() {   // pi -> [{s, wk, tid, slot, pts, proj, line}]
   Object.values(_pw).forEach(v => v.sort((a, b) => a.s.year - b.s.year || a.wk - b.wk));
   return _pw;
 }
+// the game a player's fantasy team played in a given week (null on a bye or before the game is final)
+function playerGame(pi, y, wk) { const w = (playerWeeks()[pi] || []).find(z => z.s.year === y && z.wk === wk); return w ? gameAt(y, wk, w.tid) : null; }
 const pickLabel = (s, p) => p.r + '.' + String(p.n - (p.r - 1) * s.teams.length).padStart(2, '0');
 function allPicks() { return S.flatMap(s => s.picks.map((p, i) => ({s, p, v: XS(s.year).picks[i], m: mgrOf(s, p.team)}))); }
 const vcls = v => num(v) == null ? '' : v >= 0 ? 'pos' : 'negc';
@@ -41,7 +43,7 @@ function seasonDraft(s, sub = 'stats', pos = 'ALL') {
   const vals = P_.map(q => q.v.v || 0);
   const rounds = [...new Set(s.picks.map(p => p.r))].sort((a, b) => a - b);
   const byRound = rounds.map(r => { const q = P_.filter(z => z.p.r === r); return q.reduce((a, z) => a + (z.v.v || 0), 0) / q.length; });
-  const pickRow = q => [pchip(q.p.pi), pickLabel(s, q.p), tchip(s, q.p.team), f1(s.seasonPts[q.p.pi]), vv(q.v.v)];
+  const pickRow = q => [pchip(q.p.pi), pickLabel(s, q.p), tchip(s, q.p.team), f2(s.seasonPts[q.p.pi]), vv(q.v.v)];
   const pcols = [{t: 'Player', l: 1}, {t: 'Pick'}, {t: 'Team', l: 1}, {t: 'Season pts'}, {t: 'Value'}];
   const sorted = P_.slice().sort((a, b) => (b.v.v || 0) - (a.v.v || 0)), shown = sorted.filter(q => isPos(q.p.pi, pos));
   const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'];
@@ -97,14 +99,14 @@ function seasonPlayers(s, pos = 'ALL') {
   if (!rows.length) return empty('No weekly lineups saved for this season.');
   const top = (k, f = r => r[k]) => rows.slice().sort((a, b) => f(b) - f(a))[0];
   const ts = top('total'), avg = rows.filter(r => r.st >= 4).sort((a, b) => b.pts / b.st - a.pts / a.st)[0], bw = top('best'), bb = top('bench');
-  const ap = w => table([{t: 'Slot', l: 1}, {t: 'Player', l: 1}, {t: 'Owner', l: 1}, {t: 'Pts'}], x.allPro[w].map(([sl, pi, pts, tid]) => [sl, pchip(pi), tid != null ? tchip(s, tid) : '–', f1(pts)]), {sort: false});
+  const ap = w => table([{t: 'Slot', l: 1}, {t: 'Player', l: 1}, {t: 'Owner', l: 1}, {t: 'Pts'}], x.allPro[w].map(([sl, pi, pts, tid]) => [sl, pchip(pi), tid != null ? tchip(s, tid) : '–', f2(pts)]), {sort: false});
   const list = rows.filter(r => isPos(r.pi, pos)).sort((a, b) => b.total - a.total).slice(0, 150);
-  return `${stats([card('Top scorer', f1(ts.total), plink(ts.pi)), avg ? card('Best average (started)', f1(avg.pts / avg.st), plink(avg.pi)) : '', card('Best single week', f1(bw.best), plink(bw.pi)), card('Most bench points', f1(bb.bench), plink(bb.pi))])}
+  return `${stats([card('Top scorer', f2(ts.total), plink(ts.pi)), avg ? card('Best average (started)', f2(avg.pts / avg.st), plink(avg.pi)) : '', card('Best single week', f2(bw.best), plink(bw.pi)), card('Most bench points', f2(bb.bench), plink(bb.pi))])}
   <div class="two">${sec('First-team All-Pro', ap('first'))}${sec('Second-team All-Pro', ap('second'))}</div>
   <p class="note">All-Pro = best full-season totals (league scoring) at each lineup slot among rostered players.</p>
   ${sec('Player rankings', posTabs(pp => `#/season/${y}/players/${pp}`, pos) +
     table([{t: 'Rank'}, {t: 'Player', l: 1}, {t: 'Owner', l: 1}, {t: 'Pts'}, {t: 'Avg (started)'}, {t: 'Best wk'}, {t: 'Starts'}, {t: 'Bench pts'}],
-      list.map((r, i) => [i + 1, pchip(r.pi), r.owners.map(t => esc(team(s, t).name)).join(', '), f1(r.total), r.st ? f1(r.pts / r.st) : '–', f1(r.best), r.st, f1(r.bench)])),
+      list.map((r, i) => [i + 1, pchip(r.pi), r.owners.map(t => esc(team(s, t).name)).join(', '), f2(r.total), r.st ? f2(r.pts / r.st) : '–', f2(r.best), r.st, f2(r.bench)])),
     'Points scored while on a league roster (starters and bench).')}`;
 }
 
@@ -113,7 +115,7 @@ function movesByPos(list) {
   const P = {};
   list.forEach(z => { z.t.add.forEach(pi => { const k = ppos(pi) || '?', g = (z.v.gain || 0) / z.t.add.length; const q = P[k] = P[k] || {add: 0, drop: 0, best: null}; q.add++; if (!q.best || g > q.best[1]) q.best = [pi, g]; });
     z.t.drop.forEach(pi => { const k = ppos(pi) || '?', rg = (z.v.regret || 0) / z.t.drop.length; const q = P[k] = P[k] || {add: 0, drop: 0, best: null}; q.drop++; if (!q.worst || rg > q.worst[1]) q.worst = [pi, rg]; }); });
-  const rows = ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'].filter(k => P[k]).map(k => [k, P[k].add, P[k].drop, P[k].best && P[k].best[1] > 0 ? pchip(P[k].best[0], ' · ' + sgn(P[k].best[1]) + ' pts') : '–', P[k].worst && P[k].worst[1] > 0 ? pchip(P[k].worst[0], ' · ' + f1(P[k].worst[1]) + ' pts') : '–']);
+  const rows = ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'].filter(k => P[k]).map(k => [k, P[k].add, P[k].drop, P[k].best && P[k].best[1] > 0 ? pchip(P[k].best[0], ' · ' + sgn(P[k].best[1]) + ' pts') : '–', P[k].worst && P[k].worst[1] > 0 ? pchip(P[k].worst[0], ' · ' + f2(P[k].worst[1]) + ' pts') : '–']);
   return rows.length ? sec('Moves by position', table([{t: 'Pos', l: 1}, {t: 'Added'}, {t: 'Dropped'}, {t: 'Best pickup', l: 1}, {t: 'Costliest drop', l: 1}], rows, {sort: false, stack: false}), 'Best pickup = most points in the new team\'s starting lineup after the move. Costliest drop = most points the dropped player went on to score in other lineups.') : '';
 }
 
@@ -129,7 +131,7 @@ PAGES.draft = (m = 'all', y = 'all', pos = 'ALL') => {
   const vals = mine.map(q => q.v.v || 0);
   const sorted = mine.slice().sort((a, b) => (b.v.v || 0) - (a.v.v || 0));
   const shown = sorted.filter(q => isPos(q.p.pi, pos));
-  const row = q => [pchip(q.p.pi), q.s.year, pickLabel(q.s, q.p), tchip(q.s, q.p.team), f1(q.s.seasonPts[q.p.pi]), vv(q.v.v)];
+  const row = q => [pchip(q.p.pi), q.s.year, pickLabel(q.s, q.p), tchip(q.s, q.p.team), f2(q.s.seasonPts[q.p.pi]), vv(q.v.v)];
   const cols = [{t: 'Player', l: 1}, {t: 'Season'}, {t: 'Pick'}, {t: 'Team', l: 1}, {t: 'Season pts'}, {t: 'Value'}];
   const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'];
   const ts = S.filter(s => inYear(y, s.year)).flatMap(s => s.teams.map(t => ({s, t, g: XS(s.year).grades[t.id]}))).filter(z => z.g && (m === 'all' || z.t.owner === m));
@@ -222,12 +224,12 @@ PAGES.players = (list = 'total', pos = 'ALL', y = 'all', show = 'top') => {
   <div class="search"><input id="psearch" list="plist" placeholder="Find a player…" autocomplete="off" onchange="const i=[...document.querySelectorAll('#plist option')].find(o=>o.value===this.value); if(i) go('#/player/'+i.dataset.pi)"><datalist id="plist">${names.map(pi => `<option data-pi="${pi}" value="${esc(pn(pi))}">`).join('')}</datalist></div>`;
   if (!rows.length) return head + empty(`No lineups saved for ${y}.`);
   const apYears = S.slice().reverse().filter(z => inYear(y, z.year) && XS(z.year).allPro.first.length);
-  return head + `${stats([card('Top scorer', f1(ts.total), plink(ts.pi)), av ? card('Best average (started)', f1(av.avg), plink(av.pi)) : '', bw ? card('Best single week', f1(bw.best[0]), plink(bw.pi) + ` · ${when(bw.best)}`) : '', card('Most bench points', f1(bb.bench), plink(bb.pi)), md && md.drafted > 1 ? card('Most drafted', md.drafted + '×', plink(md.pi)) : '', ma && ma.added ? card('Most added', ma.added + '×', plink(ma.pi)) : ''])}
+  return head + `${stats([card('Top scorer', f2(ts.total), plink(ts.pi)), av ? card('Best average (started)', f2(av.avg), plink(av.pi)) : '', bw ? card('Best single week', f2(bw.best[0]), plink(bw.pi) + ` · ${gameA(playerGame(bw.pi, bw.best[1], bw.best[2]), when(bw.best))}`) : '', card('Most bench points', f2(bb.bench), plink(bb.pi)), md && md.drafted > 1 ? card('Most drafted', md.drafted + '×', plink(md.pi)) : '', ma && ma.added ? card('Most added', ma.added + '×', plink(ma.pi)) : ''])}
   ${sec(`Leaders · ${y === 'all' ? 'all time' : y}`, select('List', PLISTS.map(l => [link(l[0], pos, y), l[1]]), link(L[0], pos, y)) + posTabs(pp => link(L[0], pp, y), pos) +
     table([{t: '#'}, {t: 'Player', l: 1}, {t: L[2]}].concat(others.map(l => ({t: l[2]}))).concat(s ? [{t: 'Team', l: 1}] : []),
       filt.map((r, i) => [i + 1, pchip(r.pi, pos === 'ALL' ? ` · <b class="prk">${esc(posRank[r.pi])}</b>` : ''), fmt(L, r)].concat(others.map(l => fmt(l, r))).concat(s ? [owners(r.pi)] : [])), {empty: 'No players for this list.'}),
     (all.length > filt.length ? `<a class="btn" href="${link(L[0], pos, y, 'all')}">Show all ${all.length} players</a> ` : show === 'all' && all.length > 50 ? `<a class="btn" href="${link(L[0], pos, y)}">Show the top 50</a> ` : '') + `Points while on a league roster${y === 'all' ? '' : ' in ' + y}. Average and best week count started weeks (the average list needs ${minSt} starts). Rings = started for the champion in the title game.`)}
-  ${apYears.length ? sec('All-Pro teams', apYears.map(z => { const ap = XS(z.year).allPro; return `<h3>${z.year}</h3><div class="two">${['first', 'second'].map(w => `<div>${table([{t: w === 'first' ? '1st team' : '2nd team', l: 1}, {t: 'Player', l: 1}, {t: 'Pts'}], ap[w].map(([sl, pi, pts, tid]) => [sl, pchip(pi, tid != null ? ' · ' + esc(team(z, tid).name) : ''), f1(pts)]), {sort: false})}</div>`).join('')}</div>`; }).join(''), 'Best full-season totals at each lineup slot among rostered players.') : ''}`;
+  ${apYears.length ? sec('All-Pro teams', apYears.map(z => { const ap = XS(z.year).allPro; return `<h3>${z.year}</h3><div class="two">${['first', 'second'].map(w => `<div>${table([{t: w === 'first' ? '1st team' : '2nd team', l: 1}, {t: 'Player', l: 1}, {t: 'Pts'}], ap[w].map(([sl, pi, pts, tid]) => [sl, pchip(pi, tid != null ? ' · ' + esc(team(z, tid).name) : ''), f2(pts)]), {sort: false})}</div>`).join('')}</div>`; }).join(''), 'Best full-season totals at each lineup slot among rostered players.') : ''}`;
 };
 
 TITLES.player = 'Player';
@@ -243,20 +245,20 @@ PAGES.player = (pi, y = 'all') => {
   const trades = SS.flatMap(s => s.trades.map((t, i) => ({s, t, v: XS(s.year).trades[i]})).filter(z => Object.values(z.t.sides).some(g => g.includes(pi))));
   const seasons = S.filter(s => XS(s.year).players[pi]).map(s => { const d = XS(s.year).players[pi]; const v = Object.values(d);
     const ap = ['first', 'second'].find(w => XS(s.year).allPro[w].some(r => r[1] === pi));
-    return [`<a href="#/player/${pi}/${s.year}">${s.year}</a>`, Object.keys(d).map(t => tchip(s, +t)).join(''), f1(v.reduce((a, b) => a + b.total, 0)), (() => { const st = v.reduce((a, b) => a + b.st, 0); return st ? f1(v.reduce((a, b) => a + b.pts, 0) / st) : '–'; })(), f1(Math.max(...v.map(b => b.best ? b.best[0] : 0))), v.reduce((a, b) => a + b.st, 0), f1(v.reduce((a, b) => a + b.bench, 0)), f1(s.seasonPts[pi]), (XS(s.year).playerRank[pi] || []).map((r, i) => i ? ppos(pi) + r : '#' + r).join(' · '), ap ? (ap === 'first' ? '1st team' : '2nd team') : '–']; });
+    return [`<a href="#/player/${pi}/${s.year}">${s.year}</a>`, Object.keys(d).map(t => tchip(s, +t)).join(''), f2(v.reduce((a, b) => a + b.total, 0)), (() => { const st = v.reduce((a, b) => a + b.st, 0); return st ? f2(v.reduce((a, b) => a + b.pts, 0) / st) : '–'; })(), f2(Math.max(...v.map(b => b.best ? b.best[0] : 0))), v.reduce((a, b) => a + b.st, 0), f2(v.reduce((a, b) => a + b.bench, 0)), f2(s.seasonPts[pi]), (XS(s.year).playerRank[pi] || []).map((r, i) => i ? ppos(pi) + r : '#' + r).join(' · '), ap ? (ap === 'first' ? '1st team' : '2nd team') : '–']; });
   const fr = {}; W.forEach(w => { const m = mgrOf(w.s, w.tid); fr[m] = fr[m] || {st: 0, pts: 0, wk: 0, best: 0}; fr[m].wk++; if (!isBench(w.slot)) { fr[m].st++; fr[m].pts += w.pts || 0; fr[m].best = Math.max(fr[m].best, w.pts || 0); } });
   const sr = y === 'all' ? null : XS(y).playerRank[pi];
   const espnNow = y === 'all' || +y === latest.year ? (latest.espn || {})[pi] : null;
   return `<div class="ph player">${headshot(pi, 84)}<div><h1>${esc(pn(pi))}</h1><div class="sub">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}${y === 'all' ? (rk ? ` · #${rk} all-time in league points` : '') : sr ? ` · #${sr[0]} in ${y}${sr[1] ? ` (${esc(ppos(pi))}${sr[1]})` : ''}` : ''}</div></div></div>
   ${yrs.length > 1 ? `<div class="row">${select('Season', [[`#/player/${pi}/all`, 'All time']].concat(yrs.map(z => [`#/player/${pi}/${z}`, String(z)])), `#/player/${pi}/${y}`)}</div>` : ''}
-  ${stats([card('Points on rosters', f1(A.total)), card('Avg started', f1(A.avg)), card('Best week', A.best ? f1(A.best[0]) : '–', A.best ? `${A.best[1]} wk ${A.best[2]}` : ''), card('Starts', A.st || 0), card('Bench points', f1(A.bench)), y === 'all' ? card('Seasons', (A.seasons || []).length) : card('Full-season points', f1(SY(y).seasonPts[pi]), 'on and off rosters'), card('Times drafted', A.drafted || 0), card('Rings', A.rings || 0, 'title-game starts')])}
+  ${stats([card('Points on rosters', f2(A.total)), card('Avg started', f2(A.avg)), card('Best week', A.best ? f2(A.best[0]) : '–', A.best ? gameA(playerGame(pi, A.best[1], A.best[2]), `${A.best[1]} wk ${A.best[2]}`) : ''), card('Starts', A.st || 0), card('Bench points', f2(A.bench)), y === 'all' ? card('Seasons', (A.seasons || []).length) : card('Full-season points', f2(SY(y).seasonPts[pi]), 'on and off rosters'), card('Times drafted', A.drafted || 0), card('Rings', A.rings || 0, 'title-game starts')])}
   ${espnNow ? sec('On ESPN right now', `<div class="list">${fact('Status', espnNow[0] ? (INJ[espnNow[0]] || [0, espnNow[0][0] + espnNow[0].slice(1).toLowerCase()])[1] : '')}${fact('Rostered in ESPN leagues', espnNow[1] != null ? espnNow[1] + '%' : '')}${fact('Started in ESPN leagues', espnNow[2] != null ? espnNow[2] + '%' : '')}${fact("ESPN's season rank", espnNow[4] ? `${esc(ppos(pi))}${espnNow[4]}${espnNow[5] ? ' · #' + espnNow[5] + ' overall' : ''}` : '')}</div>`, `From ESPN when the site last updated. Only for players on a ${latest.year} roster.`) : ''}
   ${W.length ? sec('Fantasy points timeline', barChart(W.map(w => 'W' + w.wk), [{label: 'Points', color: (v, i) => isBench(W[i].slot) ? C_DIM : C_ACC, vals: W.map(w => w.pts)}], {legend: [[C_ACC, 'Started'], [C_DIM, 'On the bench']], xgroup: W.map(w => String(w.s.year)), xtitle: i => `${W[i].s.year} · week ${W[i].wk}`, rowLabel: (s_, i) => team(W[i].s, W[i].tid).name}), 'Every week this player was on a league roster.') : ''}
   ${seasons.length ? sec('Season by season', table([{t: 'Season'}, {t: 'Team(s)', l: 1}, {t: 'Pts'}, {t: 'Avg started'}, {t: 'Best'}, {t: 'Starts'}, {t: 'Bench'}, {t: 'Full season'}, {t: 'Rank'}, {t: 'All-Pro'}], seasons, {stack: false})) : ''}
   ${W.length ? sec('Week by week', table([{t: 'Week'}, {t: 'Pts'}, {t: 'Slot'}, {t: 'Proj'}, {t: 'Team'}, {t: 'Stats'}],
-    W.slice().reverse().map(w => [{h: `${w.s.year} · ${w.wk}`, v: w.s.year * 100 + w.wk}, {h: `<b class="${w.proj != null && w.pts != null ? (w.pts >= w.proj ? 'up' : 'down') : ''}">${f2(w.pts)}</b>`, v: w.pts}, {h: `<span class="slot">${SLOTN[w.slot] || '?'}</span>`}, `<span class="sub">${f1(w.proj)}</span>`, `<a href="#/team/${w.s.year}/${w.tid}">${esc(team(w.s, w.tid).name)}</a>`, `<span class="line">${esc(w.line || '')}</span>`])), 'Green beat ESPN\'s projection, red fell short. BN = bench.') : ''}
+    W.slice().reverse().map(w => [{h: gameA(gameAt(w.s.year, w.wk, w.tid), `${w.s.year} · ${w.wk}`), v: w.s.year * 100 + w.wk}, {h: `<b class="${w.proj != null && w.pts != null ? (w.pts >= w.proj ? 'up' : 'down') : ''}">${f2(w.pts)}</b>`, v: w.pts}, {h: `<span class="slot">${SLOTN[w.slot] || '?'}</span>`}, `<span class="sub">${f2(w.proj)}</span>`, `<a href="#/team/${w.s.year}/${w.tid}">${esc(team(w.s, w.tid).name)}</a>`, `<span class="line">${esc(w.line || '')}</span>`])), 'Green beat ESPN\'s projection, red fell short. BN = bench. Tap a week for that game\'s box score.') : ''}
   ${picks.length ? sec('Draft history', table([{t: 'Season'}, {t: 'Team', l: 1}, {t: 'Pick'}, {t: 'Preseason rank'}, {t: 'Value'}], picks.map(q => [q.s.year, tchip(q.s, q.p.team), pickLabel(q.s, q.p) + (q.p.keeper ? ' (keeper)' : '') + (q.p.auto ? ' (auto)' : ''), q.v.rk || '–', vv(q.v.v)]))) : ''}
-  ${Object.keys(fr).length ? sec('By manager', table([{t: 'Manager', l: 1}, {t: 'Weeks'}, {t: 'Starts'}, {t: 'Pts started'}, {t: 'Best'}], Object.entries(fr).map(([m, v]) => [mchip(m), v.wk, v.st, f1(v.pts), f1(v.best)]).sort((a, b) => parseFloat(b[3]) - parseFloat(a[3])))) : ''}
+  ${Object.keys(fr).length ? sec('By manager', table([{t: 'Manager', l: 1}, {t: 'Weeks'}, {t: 'Starts'}, {t: 'Pts started'}, {t: 'Best'}], Object.entries(fr).map(([m, v]) => [mchip(m), v.wk, v.st, f2(v.pts), f2(v.best)]).sort((a, b) => parseFloat(b[3]) - parseFloat(a[3])))) : ''}
   ${txs.length ? sec('Transactions', table([{t: 'When'}, {t: 'Team', l: 1}, {t: 'Move', l: 1}], txs.map(z => [`${z.s.year} wk ${z.t.wk}`, tchip(z.s, z.t.team), z.t.add.includes(pi) ? `<span class="pos">Added (${z.t.k === 'W' ? 'waivers' : 'free agent'})</span>` : '<span class="negc">Dropped</span>']), {sort: false})) : ''}
   ${trades.length ? sec('Trades', trades.map(z => tradeCard(z.s, z.t, z.v)).join('')) : ''}`;
 };

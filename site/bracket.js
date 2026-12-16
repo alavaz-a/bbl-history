@@ -5,7 +5,7 @@ const seedOrder = B => { let o = [1]; while (o.length < B) { const n = o.length 
 // finished and scheduled playoff games of a season, in one shape
 function poEntries(s) {
   const fin = G.filter(g => g.s === s && !g.reg).map(g => ({p: g.p, tier: g.tier, h: g.h, a: g.a, hs: g.hs, as: g.as, win: g.win === 'HOME' ? g.h : g.win === 'AWAY' ? g.a : null, done: true, link: gameLink(g)}));
-  return fin.concat((s.upcoming || []).filter(u => u.tier && u.tier !== 'NONE').map(u => ({p: u.p, tier: u.tier, h: u.h, a: u.a, done: false, live: u.hl != null || u.al != null, hs: u.hl, as: u.al})));
+  return fin.concat((s.upcoming || []).filter(u => u.tier && u.tier !== 'NONE').map(u => ({p: u.p, tier: u.tier, h: u.h, a: u.a, done: false, live: u.hl != null || u.al != null, hs: u.hl, as: u.al, link: `#/preview/${s.year}/${u.p}/${u.h}`})));
 }
 // The championship bracket as rounds of nodes. Seeds fix the layout (no reseeding); results come from the games.
 function winnersBracket(s) {
@@ -57,7 +57,7 @@ function bracketHTML(s, cards = true) {   // cards: the champion / runner-up / t
   const hint = from => { if (!from) return ''; const k = from.sides.map(x => x.tid).filter(t => t != null).map(t => team(s, t).seed); return k.length === 2 ? `Winner of ${k[0]} vs ${k[1]}` : 'To be decided'; };
   const boxes = W.rounds.map((round, r) => round.map(nd => {
     const span = 2 ** r, pos = `style="grid-column:${r + 1};grid-row:${nd.i * span + 2} / span ${span}" data-id="${r}-${nd.i}"${r ? ` data-from="${r - 1}-${nd.i * 2},${r - 1}-${nd.i * 2 + 1}"` : ''}`;
-    if (nd.bye) return `<div class="bm bye" ${pos}>${bSide(s, nd.sides[0].tid, null, '', '<span class="bt">Bye</span>')}</div>`;
+    if (nd.bye) return `<a class="bm bye" href="#/team/${s.year}/${nd.sides[0].tid}" ${pos}>${bSide(s, nd.sides[0].tid, null, '', '<span class="bt">Bye</span>')}</a>`;
     const e = nd.e, done = e && e.done, live = e && e.live;
     const body = (live ? '<div class="bl"><span class="lv">Live</span></div>' : '') + nd.sides.map(x => bSide(s, x.tid, done || live ? (x.tid === e.h ? e.hs : e.as) : null, done ? (nd.win === x.tid ? 'w' : 'l') : '', x.tid == null ? hint(x.from) : '', done && nd === fin && nd.win === x.tid ? medal(1) : '')).join('');
     return e && e.link ? `<a class="bm" href="${e.link}" ${pos}>${body}</a>` : `<div class="bm" ${pos}>${body}</div>`;
@@ -67,7 +67,7 @@ function bracketHTML(s, cards = true) {   // cards: the champion / runner-up / t
   const podium = `<div class="awards">${bAward(s, `${s.year} champion`, tm(A.champ), finE ? `won the final ${f2(Math.max(finE.hs, finE.as))}–${f2(Math.min(finE.hs, finE.as))}` : '', 'win')}${bAward(s, 'Runner-up', tm(A.second), '', '')}${bAward(s, 'Third place', tm(A.third), '', '')}</div>`;
   return `${cards ? podium : ''}<div class="tw bkw"><div class="bkg" style="--n:${W.R}">${head}${boxes}</div>
     ${place.length ? `<div class="bpl">${place.map(e => bGame(s, e, placeLabel(s, e) || periodLabel(s, e.p, e.tier, e))).join('')}</div>` : ''}</div>
-    <p class="note">${champ != null ? `${esc(team(s, champ).name)} won the ${s.year} title.` : 'Updates as each round finishes.'} Numbers are playoff seeds. Tap a finished game for the box score.</p>`;
+    <p class="note">${champ != null ? `${esc(team(s, champ).name)} won the ${s.year} title.` : 'Updates as each round finishes.'} Numbers are playoff seeds. Tap a game: a finished one opens its box score (every player, bench included), one still to be played opens its matchup preview.</p>`;
 }
 // The Toilet Bowl (ESPN's losers' consolation ladder) drawn as a bracket. Teams that missed the
 // playoffs keep playing: winners move up (solid lines), losers move down (dashed lines). Whoever
@@ -99,7 +99,7 @@ function toiletBowlHTML(s, cards = true) {
   const aw = (label, t, sub, cls) => bAward(s, label, t, sub, cls);
   return `${cards ? `<div class="awards">${aw('Toilet Bowl winner', winner, winner ? `finished ${ord(winner.rank)}` : 'best finish outside the playoffs', 'win')}${aw('Fantasy loser', loser, punishment(s.year) || 'finishes last', 'lose')}</div>` : ''}
     <div class="tw bkw"><div class="bkg cons" style="--n:${ps.length}">${cols}</div></div>
-    <p class="note">The Toilet Bowl is for the teams that missed the playoffs (seeds ${s.playoffTeams + 1}–${n}). Solid lines follow the winners up, dashed lines follow the losers down${ps.length < last - s.regPeriods ? '; later rounds are set as results come in' : ''}.${punishment(s.year) ? ` Last place earns the ${s.year} punishment: ${punishment(s.year)}.` : ''}</p>`;
+    <p class="note">The Toilet Bowl is for the teams that missed the playoffs (seeds ${s.playoffTeams + 1}–${n}). Tap a game for its box score, or its matchup preview if it has not been played. Solid lines follow the winners up, dashed lines follow the losers down${ps.length < last - s.regPeriods ? '; later rounds are set as results come in' : ''}.${punishment(s.year) ? ` Last place earns the ${s.year} punishment: ${punishment(s.year)}.` : ''}</p>`;
 }
 // both brackets behind two tabs (hrefOf turns 'playoffs' / 'toiletbowl' into a link)
 function bracketTabs(s, view, hrefOf, cards = true) {
