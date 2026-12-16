@@ -63,21 +63,21 @@ function bracketHTML(s) {
     ${place.length ? `<div class="bpl">${place.map(e => bGame(s, e, placeLabel(s, e) || periodLabel(s, e.p, e.tier))).join('')}</div>` : ''}</div>
     <p class="note">${champ != null ? `${esc(team(s, champ).name)} won the ${s.year} title.` : 'Updates as each round finishes.'} Numbers are playoff seeds. Tap a finished game for the box score.</p>`;
 }
-// the consolation ladder: teams that missed the playoffs keep playing; winners move up each round
-function consolationHTML(s) {
+// the Toilet Bowl (ESPN's losers' consolation ladder): teams that missed the playoffs keep playing; winners move up each round
+function toiletBowlHTML(s) {
   const E = poEntries(s).filter(e => e.tier === 'LOSERS_CONSOLATION_LADDER');
-  if (!E.length) return empty(s.regDone ? 'No consolation games.' : 'Set when the regular season ends.');
+  if (!E.length) return empty(s.regDone ? 'No Toilet Bowl games.' : 'Set when the regular season ends.');
   const ps = [...new Set(E.map(e => e.p))].sort((a, b) => a - b), last = s.finalPeriod;
   const seedOf = e => Math.min(team(s, e.h).seed || 99, team(s, e.a).seed || 99), rankOf = e => Math.min(team(s, e.h).rank || 99, team(s, e.a).rank || 99);
   const cols = ps.map((p, c) => `<div class="bh" style="grid-column:${c + 1}">Round ${c + 1}<span>${wkSpan(s, p)}</span></div>` +
     E.filter(e => e.p === p).sort((a, b) => p === last && s.champ ? rankOf(a) - rankOf(b) : seedOf(a) - seedOf(b)).map((e, i) => bGame(s, e, p === last ? placeLabel(s, e) : '', ` style="grid-column:${c + 1};grid-row:${i + 2}"`)).join('')).join('');
   return `<div class="tw bkw"><div class="bkg cons" style="--n:${ps.length}">${cols}</div></div>
-    <p class="note">For the teams that missed the playoffs (seeds ${s.playoffTeams + 1}–${s.teams.length}). Winners move up the ladder each round${ps.length < last - s.regPeriods ? '; later rounds are set as results come in' : ''}.</p>`;
+    <p class="note">The Toilet Bowl is for the teams that missed the playoffs (seeds ${s.playoffTeams + 1}–${s.teams.length}). Winners move up the ladder each round${ps.length < last - s.regPeriods ? '; later rounds are set as results come in' : ''}.</p>`;
 }
-// both brackets behind two tabs (hrefOf turns 'playoffs' / 'consolation' into a link)
+// both brackets behind two tabs (hrefOf turns 'playoffs' / 'toiletbowl' into a link)
 function bracketTabs(s, view, hrefOf) {
-  const v = view === 'consolation' ? 'consolation' : 'playoffs';
-  return tabs([['playoffs', 'Playoff bracket', hrefOf('playoffs')], ['consolation', 'Consolation', hrefOf('consolation')]], v) + (v === 'consolation' ? consolationHTML(s) : bracketHTML(s));
+  const v = view === 'toiletbowl' || view === 'consolation' ? 'toiletbowl' : 'playoffs';
+  return tabs([['playoffs', 'Playoff bracket', hrefOf('playoffs')], ['toiletbowl', 'Toilet Bowl', hrefOf('toiletbowl')]], v) + (v === 'toiletbowl' ? toiletBowlHTML(s) : bracketHTML(s));
 }
 // connector lines, drawn after the page is laid out (and again when the window changes size)
 function drawBrackets() {

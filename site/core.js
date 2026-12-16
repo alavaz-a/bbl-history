@@ -32,7 +32,7 @@ const periodLabel = (s, p, tier) => {
   if (!tier || tier === 'NONE') return 'Week ' + p;
   if (tier === 'WINNERS_BRACKET') { const back = s.finalPeriod - p; return ['Championship', 'Semifinal', 'Quarterfinal'][back] || 'Playoffs'; }
   if (tier === 'WINNERS_CONSOLATION_LADDER') return p === s.finalPeriod ? 'Third-place game' : 'Placement game';
-  return 'Consolation';
+  return 'Toilet Bowl';
 };
 const weeksOf = (s, p) => s.periodWeeks[p] || [p];
 
@@ -395,7 +395,7 @@ function entryWhen(e) {
 const fmtRec = (r, v) => r.fmt === 'pct' ? p3(v) : r.fmt === 'neg' ? f2(-v) : (Math.abs(v) >= 100 && Number.isInteger(v) ? f0(v) : (Number.isInteger(v) ? v : f2(v)));
 // unit with the right number (1 win, 2 wins); records nobody wants to hold
 const unitOf = (r, v) => Math.abs(v) === 1 ? ({losses: 'loss'}[r.unit] || r.unit.replace(/s$/, '')) : r.unit;
-const DUBIOUS = /loss|losing|low scores|left on bench|bench points|bench week|interceptions|fumbles|drought|bottom-half|opponent points/i;
+const DUBIOUS = /loss|losing|low scores|left on bench|bench points|bench week|interceptions|fumbles|drought|bottom-half|opponent|last-place/i;
 const dubious = r => DUBIOUS.test(r.name);
 const RECS = Object.fromEntries(X.records.map(r => [r.id, r]));
 const BADGES = Object.fromEntries(X.badges.map(b => [b.id, b]));

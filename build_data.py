@@ -190,8 +190,9 @@ def load_season(folder):
                     rows.append([P(pid), sl, pts, round(proj["appliedTotal"], 2) if proj else None,
                                  line_of(act and act.get("stats"))])
                     if sl not in BENCH and act:
+                        # also kept for records: 83 = field goals made, 105 = D/ST touchdowns
                         STARTER_STATS[(year, wk, tid, P(pid))] = {k: v for k, v in act.get("stats", {}).items()
-                                                                  if k in dict(LINE)}
+                                                                  if k in dict(LINE) or k in ("83", "105")}
                 rows.sort(key=slot_key)
                 lineups[wk][tid] = rows
                 for pid, sl, pts, _ in es:

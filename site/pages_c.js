@@ -110,9 +110,9 @@ function seasonPlayers(s, pos = 'ALL') {
 function movesByPos(list) {
   const P = {};
   list.forEach(z => { z.t.add.forEach(pi => { const k = ppos(pi) || '?', g = (z.v.gain || 0) / z.t.add.length; const q = P[k] = P[k] || {add: 0, drop: 0, best: null}; q.add++; if (!q.best || g > q.best[1]) q.best = [pi, g]; });
-    z.t.drop.forEach(pi => { const k = ppos(pi) || '?'; (P[k] = P[k] || {add: 0, drop: 0, best: null}).drop++; }); });
-  const rows = ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'].filter(k => P[k]).map(k => [k, P[k].add, P[k].drop, P[k].best && P[k].best[1] > 0 ? pchip(P[k].best[0], ' · ' + sgn(P[k].best[1]) + ' pts') : '–']);
-  return rows.length ? sec('Moves by position', table([{t: 'Pos', l: 1}, {t: 'Added'}, {t: 'Dropped'}, {t: 'Best pickup', l: 1}], rows, {sort: false, stack: false}), 'Best pickup = most points in the new team\'s starting lineup after the move.') : '';
+    z.t.drop.forEach(pi => { const k = ppos(pi) || '?', rg = (z.v.regret || 0) / z.t.drop.length; const q = P[k] = P[k] || {add: 0, drop: 0, best: null}; q.drop++; if (!q.worst || rg > q.worst[1]) q.worst = [pi, rg]; }); });
+  const rows = ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'].filter(k => P[k]).map(k => [k, P[k].add, P[k].drop, P[k].best && P[k].best[1] > 0 ? pchip(P[k].best[0], ' · ' + sgn(P[k].best[1]) + ' pts') : '–', P[k].worst && P[k].worst[1] > 0 ? pchip(P[k].worst[0], ' · ' + f1(P[k].worst[1]) + ' pts') : '–']);
+  return rows.length ? sec('Moves by position', table([{t: 'Pos', l: 1}, {t: 'Added'}, {t: 'Dropped'}, {t: 'Best pickup', l: 1}, {t: 'Costliest drop', l: 1}], rows, {sort: false, stack: false}), 'Best pickup = most points in the new team\'s starting lineup after the move. Costliest drop = most points the dropped player went on to score in other lineups.') : '';
 }
 
 // ================================================================ LEAGUE DRAFT
@@ -141,7 +141,7 @@ PAGES.draft = (m = 'all', y = 'all', pos = 'ALL') => {
     mids.filter(k => all.some(z => z.m === k)).map(k => { const q = all.filter(z => z.m === k); const tv = q.reduce((a, z) => a + (z.v.v || 0), 0);
       return [mchip(k), q.length, vv(tv), sgn(tv / (q.length || 1)), pc(100 * q.filter(z => z.v.v > 0).length / (q.length || 1))].concat(POS.map(p => { const pq = q.filter(z => ppos(z.p.pi) === p); return pq.length ? vv(pq.reduce((a, z) => a + (z.v.v || 0), 0) / pq.length) : '–'; })); })
       .sort((a, b) => b[2].v - a[2].v)), 'Value = season points over what each draft slot usually produces (fit across all our drafts). Position columns are average value per pick.') : '';
-  return head + `${stats([card('Picks', mine.length), card('Avg pick value', sgn(vals.reduce((a, b) => a + b, 0) / vals.length)), card('Hit rate', pc(100 * vals.filter(v => v > 0).length / vals.length), 'picks with positive value'), card('Best pick', sgn(sorted[0].v.v, 0), plink(sorted[0].p.pi)), card('Auto-drafted', mine.filter(q => q.p.auto).length, 'picks made by ESPN autopick')])}
+  return head + `${stats([card('Picks', mine.length), card('Avg pick value', sgn(vals.reduce((a, b) => a + b, 0) / vals.length)), card('Hit rate', pc(100 * vals.filter(v => v > 0).length / vals.length), 'picks with positive value'), card('Best pick', sgn(sorted[0].v.v, 0), plink(sorted[0].p.pi)), card('Auto-drafted', mine.filter(q => q.p.auto).length, 'picks made by ESPN autopick'), pos !== 'ALL' && shown.length ? card(`${posName(pos)} picks`, shown.length, `average round ${f1(shown.reduce((a, q) => a + q.p.r, 0) / shown.length)} · value ${sgn(shown.reduce((a, q) => a + (q.v.v || 0), 0) / shown.length)} per pick`) : ''])}
   ${y !== 'all' ? `<div class="row"><a class="btn" href="#/season/${y}/draft/board">${y} draft board →</a><a class="btn" href="#/season/${y}/draft/grades">${y} grades →</a></div>` : ''}
   ${mgrTable}
   ${sec('Best and worst picks', posTabs(pp => link(m, y, pp), pos) + (shown.length ? `<div class="two"><div><h3>Best</h3>${table(cols, shown.slice(0, 10).map(row), {sort: false})}</div><div><h3>Worst</h3>${table(cols, shown.slice(-10).reverse().map(row), {sort: false})}</div></div>` : empty('No picks at this position.')))}
@@ -195,18 +195,21 @@ PAGES.moves = (m = 'all', y = 'all') => {
 // ================================================================ PLAYERS
 TITLES.players = 'Players';
 const PLISTS = [['total', 'Most points', 'Pts', r => r.total, f1], ['avg', 'Best average (started)', 'Avg', r => r.avgQ, f1], ['best', 'Best single week', 'Best wk', r => r.best ? r.best[0] : null, f1], ['st', 'Most starts', 'Starts', r => r.st],
-  ['bench', 'Most bench points', 'Bench pts', r => r.bench, f1], ['drafted', 'Most drafted', 'Drafted', r => r.drafted], ['added', 'Most added', 'Added', r => r.added], ['dropped', 'Most dropped', 'Dropped', r => r.dropped], ['keepers', 'Most kept', 'Kept', r => r.keepers], ['rings', 'Championship rings', 'Rings', r => r.rings], ['allpro', 'Most All-Pro picks', 'All-Pro', r => r.allpro]];
-PAGES.players = (list = 'total', pos = 'ALL', y = 'all') => {
+  ['bench', 'Most bench points', 'Bench pts', r => r.bench, f1], ['drafted', 'Most drafted', 'Drafted', r => r.drafted], ['added', 'Most added', 'Added', r => r.added], ['dropped', 'Most dropped', 'Dropped', r => r.dropped], ['keepers', 'Most kept', 'Kept', r => r.keepers], ['rings', 'Championship rings', 'Rings', r => r.rings], ['allpro', 'Most All-Pro picks', 'All-Pro', r => r.allpro], ['value', 'Best draft value', 'Draft value', r => r.dv, v => sgn(v)]];
+PAGES.players = (list = 'total', pos = 'ALL', y = 'all', show = 'top') => {
   y = yearOf(y); pos = posOf(pos);
-  const link = (l, p, yy) => `#/players/${l}/${p}/${yy}`;
+  const link = (l, p, yy, sh = 'top') => `#/players/${l}/${p}/${yy}/${sh}`;
   const A = y === 'all' ? X.playersAll : X.playersBy[y] || {};
   const minSt = y === 'all' ? 6 : 4;   // starts needed to qualify for the average list
   const apCount = {}; S.filter(z => inYear(y, z.year)).forEach(z => ['first', 'second'].forEach(k => XS(z.year).allPro[k].forEach(r => { apCount[r[1]] = (apCount[r[1]] || 0) + 1; })));
-  const rows = Object.entries(A).map(([pi, v]) => ({pi: +pi, ...v, avgQ: v.st >= minSt ? v.avg : null, allpro: apCount[pi] || 0}));
+  const dv = {}; allPicks().filter(q => inYear(y, q.s.year)).forEach(q => { dv[q.p.pi] = (dv[q.p.pi] || 0) + (q.v.v || 0); });
+  const rows = Object.entries(A).map(([pi, v]) => ({pi: +pi, ...v, avgQ: v.st >= minSt ? v.avg : null, allpro: apCount[pi] || 0, dv: dv[pi] != null ? Math.round(dv[pi] * 10) / 10 : null}));
   const L = PLISTS.find(l => l[0] === list) || PLISTS[0];
   const s = y === 'all' ? null : SY(y);
   const owners = pi => s ? Object.keys(XS(y).players[pi] || {}).map(t => esc(team(s, +t).name)).join(', ') : '';
-  const filt = rows.filter(r => isPos(r.pi, pos) && L[3](r) != null && L[3](r) > 0).sort((a, b) => L[3](b) - L[3](a)).slice(0, 100);
+  const ranked = rows.filter(r => L[3](r) != null && (L[0] === 'value' || L[3](r) > 0)).sort((a, b) => L[3](b) - L[3](a));
+  const posRank = {}, seen = {}; ranked.forEach(r => { const p = ppos(r.pi); seen[p] = (seen[p] || 0) + 1; posRank[r.pi] = p + seen[p]; });   // rank within the position, e.g. RB3
+  const all = ranked.filter(r => isPos(r.pi, pos)), filt = show === 'all' ? all : all.slice(0, 50);
   const top = f => rows.filter(r => f(r) != null).sort((a, b) => f(b) - f(a))[0];
   const ts = top(r => r.total), av = top(r => r.avgQ), bw = top(r => r.best && r.best[0]), md = top(r => r.drafted), ma = top(r => r.added), bb = top(r => r.bench);
   const names = Object.keys(X.playersAll).map(Number).sort((a, b) => pn(a).localeCompare(pn(b)));
@@ -220,8 +223,8 @@ PAGES.players = (list = 'total', pos = 'ALL', y = 'all') => {
   return head + `${stats([card('Top scorer', f1(ts.total), plink(ts.pi)), av ? card('Best average (started)', f1(av.avg), plink(av.pi)) : '', bw ? card('Best single week', f1(bw.best[0]), plink(bw.pi) + ` · ${when(bw.best)}`) : '', card('Most bench points', f1(bb.bench), plink(bb.pi)), md && md.drafted > 1 ? card('Most drafted', md.drafted + '×', plink(md.pi)) : '', ma && ma.added ? card('Most added', ma.added + '×', plink(ma.pi)) : ''])}
   ${sec(`Leaders · ${y === 'all' ? 'all time' : y}`, select('List', PLISTS.map(l => [link(l[0], pos, y), l[1]]), link(L[0], pos, y)) + posTabs(pp => link(L[0], pp, y), pos) +
     table([{t: '#'}, {t: 'Player', l: 1}, {t: L[2]}].concat(others.map(l => ({t: l[2]}))).concat(s ? [{t: 'Team', l: 1}] : []),
-      filt.map((r, i) => [i + 1, pchip(r.pi), fmt(L, r)].concat(others.map(l => fmt(l, r))).concat(s ? [owners(r.pi)] : [])), {empty: 'No players for this list.'}),
-    `Points while on a league roster${y === 'all' ? '' : ' in ' + y}. Average and best week count started weeks (the average list needs ${minSt} starts). Rings = started for the champion in the title game.`)}
+      filt.map((r, i) => [i + 1, pchip(r.pi, pos === 'ALL' ? ` · <b class="prk">${esc(posRank[r.pi])}</b>` : ''), fmt(L, r)].concat(others.map(l => fmt(l, r))).concat(s ? [owners(r.pi)] : [])), {empty: 'No players for this list.'}),
+    (all.length > filt.length ? `<a class="btn" href="${link(L[0], pos, y, 'all')}">Show all ${all.length} players</a> ` : show === 'all' && all.length > 50 ? `<a class="btn" href="${link(L[0], pos, y)}">Show the top 50</a> ` : '') + `Points while on a league roster${y === 'all' ? '' : ' in ' + y}. Average and best week count started weeks (the average list needs ${minSt} starts). Rings = started for the champion in the title game.`)}
   ${apYears.length ? sec('All-Pro teams', apYears.map(z => { const ap = XS(z.year).allPro; return `<h3>${z.year}</h3><div class="two">${['first', 'second'].map(w => `<div>${table([{t: w === 'first' ? '1st team' : '2nd team', l: 1}, {t: 'Player', l: 1}, {t: 'Pts'}], ap[w].map(([sl, pi, pts, tid]) => [sl, pchip(pi, tid != null ? ' · ' + esc(team(z, tid).name) : ''), f1(pts)]), {sort: false})}</div>`).join('')}</div>`; }).join(''), 'Best full-season totals at each lineup slot among rostered players.') : ''}`;
 };
 

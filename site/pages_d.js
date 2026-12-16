@@ -88,15 +88,24 @@ PAGES.record = (id, which = 'top', y = 'all') => {
   const cur = reign[reign.length - 1];
   const holders = [...new Set(reign.map(x => x.m))];
   const byM = {}; list.forEach(x => { if (!byM[x.m]) byM[x.m] = x; });
+  // how long each holder kept the record: in weeks when entries carry a week, otherwise in seasons
+  const byWeek = reign.some(x => x.wk), len = y => Math.max(1, ...Object.keys((SY(y) || {lineups: {}}).lineups).map(Number), ...G.filter(g => g.y === y).map(g => g.p));
+  const at = x => byWeek ? S.filter(z => z.year < x.y).reduce((a, z) => a + len(z.year), 0) + (x.wk || 1) : S.findIndex(z => z.year === x.y);
+  const nowAt = byWeek ? S.slice(0, -1).reduce((a, z) => a + len(z.year), 0) + Math.max(1, latest.latestWeek || len(latest.year)) : S.length - 1;
+  const spans = reign.map((x, i) => Math.max(1, (i + 1 < reign.length ? at(reign[i + 1]) : nowAt + 1) - at(x)));
+  const unit = n => plural(n, byWeek ? 'week' : 'season');
+  const longest = spans.length ? spans.indexOf(Math.max(...spans)) : -1, onTop = {};
+  reign.forEach((x, i) => { onTop[x.m] = (onTop[x.m] || 0) + spans[i]; });
+  const topM = Object.entries(onTop).sort((a, b) => b[1] - a[1])[0];
   return `<div class="tagline"><a href="#/records/${r.cat}">← ${esc((CATS.find(c => c[0] === r.cat) || [0, 'Records'])[1])}</a> · ${esc(r.group)}</div>
   <div class="ph"><h1>${esc(which === 'bottom' ? r.lowName : r.name)}</h1></div>
   <p class="lede">${esc(r.desc)}</p>
   ${r.bottom ? tabs([['top', r.name, `#/record/${id}/top/${y}`], ['bottom', r.lowName, `#/record/${id}/bottom/${y}`]], which) : ''}
   ${e ? `<div class="bigrec"><div class="v">${fmtRec(r, e.v)} <span class="sub">${esc(unitOf(r, e.v))}</span></div>${entryWho(e)}<div class="sub">${entryWhen(e)}</div></div>` : ''}
-  ${which === 'top' && reign.length ? stats([card('Held since', cur.y + (cur.wk ? ' wk ' + cur.wk : ''), esc(mname(cur.m))), card('Times broken', reign.length - 1), card('Different holders', holders.length)]) : ''}
+  ${which === 'top' && reign.length ? stats([card('Current reign', unit(spans[spans.length - 1]), `${esc(mname(cur.m))} · since ${cur.y}${cur.wk ? ' wk ' + cur.wk : ''}`), card('Changed hands', reign.length > 1 ? plural(reign.length - 1, 'time') : 'Never', `${plural(holders.length, 'holder')} · ${Math.round(100 * holders.length / mids.length)}% of managers`), card('Longest reign', unit(spans[longest]), esc(mname(reign[longest].m))), topM ? card('Most time on top', unit(topM[1]), esc(mname(topM[0]))) : '']) : ''}
   ${sec(`${y === 'all' ? 'Top ' + Math.max(list.length, 1) : 'Best of ' + y}${yrs.length > 1 ? ' ' + select('Season', [[`#/record/${id}/${which}/all`, 'All time']].concat(yrs.map(z => [`#/record/${id}/${which}/${z}`, String(z)])), `#/record/${id}/${which}/${y}`) : ''}`, table([{t: '#'}, {t: 'Who', l: 1}, {t: 'Value'}, {t: 'When', l: 1}], list.map((x, i) => [i + 1, entryWho(x), {h: `<b>${fmtRec(r, x.v)}</b>`, v: x.v}, entryWhen(x)]), {sort: false}))}
   ${sec('Best by manager', table([{t: 'Manager', l: 1}, {t: 'Best'}, {t: 'When', l: 1}], Object.values(byM).map(x => [mchip(x.m), fmtRec(r, x.v), entryWhen(x)]), {sort: false}))}
-  ${which === 'top' && reign.length > 1 ? sec('Record history', `<div class="timeline">${reign.slice().reverse().map(x => `<div class="tl"><b>${fmtRec(r, x.v)}</b> ${entryWho(x)}<span class="sub">${x.y}${x.wk ? ' wk ' + x.wk : ''}</span></div>`).join('')}</div>`, 'Every time this record was set or broken, newest first.') : ''}`;
+  ${which === 'top' && reign.length > 1 ? sec('Record history', `<div class="timeline">${reign.map((x, i) => `<div class="tl"><b>${fmtRec(r, x.v)}</b> ${entryWho(x)}<span class="sub">${x.y}${x.wk ? ' wk ' + x.wk : ''} · held ${unit(spans[i])}${i === reign.length - 1 ? ' so far' : ''}</span></div>`).reverse().join('')}</div>`, 'Every time this record was set or broken, newest first.') : ''}`;
 };
 
 // ================================================================ ACHIEVEMENTS

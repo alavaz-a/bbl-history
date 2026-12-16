@@ -56,6 +56,8 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    `winChance()` in site/pages_f.js, which also holds the Power rankings (`#/power/year/week`) and
    League activity (`#/activity/year/week/type`) pages. The trade block lists only players still
    on the roster.
+   Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
+   LOSERS_CONSOLATION_LADDER); never "consolation" in anything shown on the site.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each
    season's Playoffs tab) plus the consolation ladder; `drawBrackets()` adds the connector lines.
    Design: `site/theme.css` is the look the owner picked on 2026-12-16 ("option B": neon green

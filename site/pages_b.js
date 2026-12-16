@@ -108,6 +108,10 @@ PAGES.playoffs = () => {
   const most = mids.slice().sort((a, b) => C[b].playoffApps - C[a].playoffApps)[0];
   const finals = wb.filter(g => g.p === g.s.finalPeriod), fs = sides.filter(x => x.g.p === x.g.s.finalPeriod);
   const fHi = fs.reduce((a, b) => !a || b.v > a.v ? b : a, null), fCl = finals.reduce((a, b) => !a || b.margin < a.margin ? b : a, null);
+  const fLo = fs.reduce((a, b) => !a || b.v < a.v ? b : a, null), fBl = finals.reduce((a, b) => !a || b.margin > a.margin ? b : a, null);
+  // schedule strength in the playoffs: opponents' points per week against that season's playoff average
+  const poAvg = {}; done.forEach(s => { const x = sides.filter(z => z.g.s === s); poAvg[s.year] = x.reduce((a, z) => a + z.v / weeksOf(s, z.g.p).length, 0) / (x.length || 1); });
+  const poSos = mids.map(m => { const my = sides.filter(x => x.m === m && poAvg[x.g.y] != null); return {m, n: new Set(my.map(x => x.g.y)).size, v: my.length ? my.reduce((a, x) => a + x.o / weeksOf(x.g.s, x.g.p).length - poAvg[x.g.y], 0) / my.length : null}; }).filter(x => x.v != null).sort((a, b) => b.v - a.v);
   const fApp = {}; fs.forEach(x => { fApp[x.m] = (fApp[x.m] || 0) + 1; }); const fMost = Object.entries(fApp).sort((a, b) => b[1] - a[1])[0];
   const back = done.map(s => { const prev = S[S.indexOf(s) - 1]; if (!prev) return null; const was = prev.teams.filter(t => t.seed <= prev.playoffTeams).map(t => t.owner), now = was.filter(m => s.teams.some(t => t.owner === m && t.seed <= s.playoffTeams)); return {was: was.length, now: now.length, champ: was.includes(mgrOf(s, XS(s.year).awards.champ))}; });
   const backRow = ['Last year\'s playoff teams'].concat(back.map(b => b ? `${b.now} of ${b.was} back` : '–')).concat([back.some(Boolean) ? back.filter(Boolean).reduce((a, b) => a + b.now, 0) + '/' + back.filter(Boolean).reduce((a, b) => a + b.was, 0) : '–', back.some(Boolean) ? back.filter(b => b && b.champ).length + '/' + back.filter(Boolean).length : '–']);
@@ -119,11 +123,13 @@ PAGES.playoffs = () => {
   const exp = mids.map(m => { const my = sides.filter(x => x.m === m); return {m, w: my.filter(x => x.v > x.o).length, e: my.reduce((a, x) => a + x.v / (x.v + x.o), 0), pts: my.reduce((a, x) => a + x.v, 0), n: my.length}; }).filter(x => x.n);
   const road = done.slice().reverse().map(s => { const A = XS(s.year).awards, c = A.champ, T = XS(s.year).team[c];
     const games = G.filter(g => g.s === s && g.tier === 'WINNERS_BRACKET' && (g.h === c || g.a === c)).sort((a, b) => b.p - a.p);
+    const run = games.map(g => g.h === c ? [g.hs, g.as] : [g.as, g.hs]), wkN = games.reduce((a, g) => a + weeksOf(s, g.p).length, 0), reg = (XS(s.year).tw[c] || []);
+    const extra = `<div class="sub rx">Playoff run: ${f1(run.reduce((a, x) => a + x[0], 0))} pts · ${f1(run.reduce((a, x) => a + x[0], 0) / (wkN || 1))} per week · average margin ${sgn(run.reduce((a, x) => a + x[0] - x[1], 0) / (run.length || 1))}<br>Regular season: ${f1(reg.reduce((a, z) => a + z.pts, 0) / (reg.length || 1))} per game · draft rank ${T.draftRank || '–'} · moves rank ${T.mgrRank || '–'} · lineup rank ${T.coachRank || '–'}</div>`;
     return `<div class="box road"><div class="rh">${tlogo(s, c, 40)}<div><b>${s.year}: ${esc(team(s, c).name)}</b><div class="sub">${esc(mname(mgrOf(s, c)))} · regular season ${rec(T.w, T.l, T.t)} (seed ${team(s, c).seed}) · all-play ${rec(T.apW, T.apL, T.apT)}</div></div></div>
-    ${games.map(g => { const me = g.h === c; return `<a class="rg" href="${gameLink(g)}"><span>${periodLabel(s, g.p, g.tier)}</span><span>vs ${esc(team(s, me ? g.a : g.h).name)}</span><b>${f2(me ? g.hs : g.as)}–${f2(me ? g.as : g.hs)}</b></a>`; }).join('')}</div>`; }).join('');
+    ${games.map(g => { const me = g.h === c; return `<a class="rg" href="${gameLink(g)}"><span>${periodLabel(s, g.p, g.tier)}</span><span>vs ${esc(team(s, me ? g.a : g.h).name)}</span><b>${f2(me ? g.hs : g.as)}–${f2(me ? g.as : g.hs)}</b></a>`; }).join('')}${extra}</div>`; }).join('');
   return `<div class="ph"><h1>Playoffs</h1></div>
   <div class="row">${S.slice().reverse().filter(s => s.regDone).map(s => `<a class="btn" href="#/season/${s.year}/playoffs">${s.year} bracket →</a>`).join('')}</div>
-  ${stats([card('Most appearances', C[most].playoffApps, mlink(most)), hi ? card('Highest playoff score', f2(hi.v), `${esc(team(hi.g.s, hi.tid).name)} · ${hi.g.y}`) : '', lo ? card('Lowest playoff score', f2(lo.v), `${esc(team(lo.g.s, lo.tid).name)} · ${lo.g.y}`) : '', bl ? card('Biggest playoff win', f2(bl.margin), `${bl.y} ${periodLabel(bl.s, bl.p, bl.tier)}`) : '', cl ? card('Closest playoff game', f2(cl.margin), `${cl.y} ${periodLabel(cl.s, cl.p, cl.tier)}`) : '', fHi ? card('Highest title-game score', f2(fHi.v), `${esc(team(fHi.g.s, fHi.tid).name)} · ${fHi.g.y}`) : '', fCl ? card('Closest title game', f2(fCl.margin), String(fCl.y)) : '', fMost ? card('Most title games', fMost[1], mlink(fMost[0])) : ''])}
+  ${stats([card('Most appearances', C[most].playoffApps, mlink(most)), hi ? card('Highest playoff score', f2(hi.v), `${esc(team(hi.g.s, hi.tid).name)} · ${hi.g.y}`) : '', lo ? card('Lowest playoff score', f2(lo.v), `${esc(team(lo.g.s, lo.tid).name)} · ${lo.g.y}`) : '', bl ? card('Biggest playoff win', f2(bl.margin), `${bl.y} ${periodLabel(bl.s, bl.p, bl.tier)}`) : '', cl ? card('Closest playoff game', f2(cl.margin), `${cl.y} ${periodLabel(cl.s, cl.p, cl.tier)}`) : '', fHi ? card('Highest title-game score', f2(fHi.v), `${esc(team(fHi.g.s, fHi.tid).name)} · ${fHi.g.y}`) : '', fCl ? card('Closest title game', f2(fCl.margin), String(fCl.y)) : '', fLo ? card('Lowest title-game score', f2(fLo.v), `${esc(team(fLo.g.s, fLo.tid).name)} · ${fLo.g.y}`) : '', fBl ? card('Biggest title-game margin', f2(fBl.margin), String(fBl.y)) : '', fMost ? card('Most title games', fMost[1], mlink(fMost[0])) : ''])}
   ${sec('Playoff participation', grid, `${medal(1)} champion · ${medal(2)} runner-up · ${medal(3)} third · green = made the playoffs.`)}
   ${sec('Playoff predictors', table([{t: 'Who', l: 1}].concat(done.map(s => ({t: String(s.year)}))).concat([{t: 'Made playoffs'}, {t: 'Won title'}]),
     [['Regular-season #1', 'regChamp'], ['Points leader', 'pointsChamp'], ['All-play leader', 'apChamp'], ['Best drafter', 'bestDraft'], ['Best moves', 'bestMgr'], ['Best lineups', 'bestCoach'], ['Luckiest', 'luckiest'], ['Toughest schedule', 'hardest'], ['Defending champ', 'defending']].map(([label, key]) => {
@@ -138,6 +144,7 @@ PAGES.playoffs = () => {
   ${sec('Title games', `<div class="games">${G.filter(g => g.tier === 'WINNERS_BRACKET' && g.p === g.s.finalPeriod).sort((a, b) => b.y - a.y).map(g => gameCard(g, g.y + ' championship')).join('')}</div>`)}
   <div class="two">
   ${sec('Playoff scoring', table([{t: 'Manager', l: 1}, {t: 'Games'}, {t: 'Points'}, {t: 'Per game'}], exp.sort((a, b) => b.pts - a.pts).map(x => [mchip(x.m), x.n, f1(x.pts), f1(x.pts / x.n)])))}
+  ${sec('Toughest playoff schedules', table([{t: 'Manager', l: 1}, {t: 'Opponents vs average'}, {t: 'Playoff seasons'}], poSos.map(x => [mchip(x.m), {h: sgn(x.v), v: x.v}, x.n])), 'Points per week scored by playoff opponents, compared with the average playoff team that season. Positive = tougher draws.')}
   ${sec('Playoff expected wins', table([{t: 'Manager', l: 1}, {t: 'Wins'}, {t: 'Expected'}, {t: '+/–'}], exp.sort((a, b) => (b.w - b.e) - (a.w - a.e)).map(x => [mchip(x.m), x.w, f1(x.e), sgn(x.w - x.e)])), 'Expected = share of combined points in each playoff game.')}
   </div>
   <div class="two">
@@ -178,6 +185,8 @@ PAGES.recap = (y, p) => {
     const callouts = [];
     if (hiT && (hiT[0] === g.h || hiT[0] === g.a)) callouts.push(`${esc(team(s, hiT[0]).name)} had the week's top score`);
     if (loT && (loT[0] === g.h || loT[0] === g.a)) callouts.push(`${esc(team(s, loT[0]).name)} had the week's lowest score`);
+    [g.h, g.a].forEach(tid => { const rk = sc.findIndex(z => z[0] === tid) + 1; if (rk > 1 && rk < sc.length && sc.length > 3) callouts.push(rk <= sc.length / 2 ? `${esc(team(s, tid).name)}: ${ord(rk)}-highest score of the week` : `${esc(team(s, tid).name)}: ${ord(sc.length - rk + 1)}-lowest score of the week`);
+      const stk = teamStreak(s, tid, g.p + 1); if (+stk.slice(1) >= 3) callouts.push(`${esc(team(s, tid).name)} ${stk[0] === 'W' ? 'has won' : 'has lost'} ${stk.slice(1)} in a row`); });
     if (g === close) callouts.push('Closest game of the week'); if (g === blow) callouts.push('Biggest blowout of the week');
     return `<div class="story">${gameCard(g, g.tier !== 'NONE' ? periodLabel(s, g.p, g.tier) : '')}<p>${t}</p>${callouts.length ? `<div class="pills">${callouts.map(c => pill(c)).join('')}</div>` : ''}</div>`;
   };

@@ -20,12 +20,17 @@ TOP_N = 25
 ELO_START, ELO_K = 1500.0, 24.0
 MILESTONES = {"wins": [10, 25, 50, 75, 100, 150], "points": [1000, 2500, 5000, 7500, 10000, 15000, 20000],
               "apWins": [50, 100, 200, 300, 500, 750], "highs": [3, 5, 10, 20, 30],
-              "topHalf": [10, 25, 50, 75, 100]}
+              "topHalf": [10, 25, 50, 75, 100],
+              "losses": [10, 25, 50, 75, 100, 150], "oppPoints": [1000, 2500, 5000, 7500, 10000, 15000, 20000],
+              "apLosses": [50, 100, 200, 300, 500, 750], "lows": [3, 5, 10, 20, 30],
+              "bottomHalf": [10, 25, 50, 75, 100]}
 MILESTONE_LABEL = {"wins": "wins", "points": "points", "apWins": "all-play wins", "highs": "weekly high scores",
-                   "topHalf": "top-half weeks"}
+                   "topHalf": "top-half weeks", "losses": "losses", "oppPoints": "opponent points",
+                   "apLosses": "all-play losses", "lows": "weekly low scores", "bottomHalf": "bottom-half weeks"}
+MILESTONE_WATCH = ("wins", "points", "apWins", "highs", "topHalf")   # the ones worth counting down to
 STAT_NAMES = {"3": "passing yards", "4": "passing TDs", "20": "interceptions thrown", "24": "rushing yards",
               "25": "rushing TDs", "53": "receptions", "42": "receiving yards", "43": "receiving TDs",
-              "72": "fumbles lost"}
+              "72": "fumbles lost", "83": "field goals", "105": "D/ST touchdowns"}
 
 
 def r2(x):
@@ -553,7 +558,10 @@ def compute(D, starter_stats):
             waiverValue=r2(c["waiverValue"]), tradeValue=r2(c["tradeValue"]), txCount=int(c["txCount"]),
             trades=int(c["trades"]), offers=int(c["offers"]), declined=int(c["declined"]),
             failedClaims=int(c["failedClaims"]), rating=out["elo"]["current"].get(m),
-            streaks=streaks_for(games_by_m[m], S, m, awards))
+            streaks=streaks_for(games_by_m[m], S, m, awards, {
+                (s["year"], r["wk"]): r["coach"] is not None and r["coach"] >= 99.999
+                for s in S for t in s["teams"] if t["owner"] == m
+                for r in out["seasons"][str(s["year"])]["tw"].get(str(t["id"]), [])}))
         careers[m]["rival"] = rivals(h2h.get(m, {}))
     out["managers"] = careers
 
@@ -674,6 +682,25 @@ def compute(D, starter_stats):
     add("c-trades", "career", "Draft & moves", "Most trades", "Trades completed.", C("trades"), "trades")
     add("c-offers", "career", "Draft & moves", "Most trade offers", "Trade proposals sent.", C("offers"), "offers")
     add("c-rating", "career", "Results", "League rating", "Elo rating from every game played.", C("rating"), "", "Lowest league rating")
+    add("c-oppshare", "career", "Scoring", "Opponent points share", "Average share of the league's weekly points scored by your opponents.", C("oppShare"), "%", "Lowest opponent points share")
+    add("c-top3pct", "career", "Weekly finishes", "Top-3 rate", "Share of weeks finishing top 3 in scoring.", C("top3Pct"), "%")
+    add("c-lastplace", "career", "Hardware", "Last-place finishes", "Seasons finishing dead last.", C("lastPlace"), "seasons")
+    add("c-popct", "career", "Playoffs", "Playoff appearance rate", "Share of completed seasons making the playoffs.", C("playoffPct"), "%")
+    add("c-poPA", "career", "Playoffs", "Opponent playoff points", "Points scored against in winners-bracket games.", C("poPA"), "pts")
+    add("c-waiverv", "career", "Draft & moves", "Waiver value", "Points gained from waiver and free-agent moves.", C("waiverValue"), "pts", "Worst waiver value")
+    add("c-tradev", "career", "Draft & moves", "Trade value", "Points gained from trades.", C("tradeValue"), "pts", "Worst trade value")
+    # position rooms: starter points per regular-season game at each position
+    pos_tot = defaultdict(lambda: defaultdict(float)); pos_n = defaultdict(int)
+    for s in S:
+        for t in s["teams"]:
+            for r in out["seasons"][str(s["year"])]["tw"].get(str(t["id"]), []):
+                pos_n[t["owner"]] += 1
+                for k, v in (r.get("pos") or {}).items():
+                    pos_tot[t["owner"]][k] += v
+    for pos in ("QB", "RB", "WR", "TE", "K", "D/ST"):
+        add(f"c-pos-{pos.lower().replace('/', '')}", "career", "Position rooms", f"{pos} points per game",
+            f"Average points from starting {pos}s in a regular-season game.",
+            [dict(m=m, v=r2(pos_tot[m][pos] / pos_n[m])) for m in pos_n if pos_n[m]], "pts", f"Lowest {pos} points per game")
 
     SE = [dict(m=owner_of[(y, t)], y=y, tid=t, **out["seasons"][str(y)]["team"][str(t)]) for (y, t) in season_team]
 
@@ -703,6 +730,15 @@ def compute(D, starter_stats):
     add("s-txv", "season", "Draft & moves", "Best transaction season", "Points gained from moves.", SV("txValue"), "pts", "Worst transaction season")
     add("s-waiver", "season", "Draft & moves", "Best waiver season", "Points gained from waiver/free-agent moves.", SV("waiverValue"), "pts", "Worst waiver season")
     add("s-txc", "season", "Draft & moves", "Most transactions", "Waiver and free-agent moves in a season.", SV("txCount"), "moves", "Fewest transactions")
+    add("s-apl", "season", "Results", "Most all-play losses", "All-play losses in a season.", SV("apL"), "losses")
+    add("s-top3", "season", "Weekly finishes", "Most top-3 weeks", "Weeks finishing top 3 in scoring.", SV("top3"), "weeks")
+    add("s-oppshare", "season", "Scoring", "Highest opponent points share", "Average weekly share of league points scored by your opponents.", SV("oppShare"), "%", "Lowest opponent points share")
+    add("s-trade", "season", "Draft & moves", "Best trade season", "Points gained from trades in a season.", SV("tradeValue"), "pts", "Worst trade season")
+    for pos in ("QB", "RB", "WR", "TE", "K", "D/ST"):
+        pk = pos.lower().replace("/", "")
+        add(f"s-pos-{pk}", "season", "Position rooms", f"Most {pos} points in a season", f"Regular-season points from a team's starting {pos}s.",
+            [dict(m=owner_of[(y, t)], y=y, tid=t, v=out["seasons"][str(y)]["posRoom"].get(str(t), {}).get(pos))
+             for (y, t) in season_team if out["seasons"][str(y)]["team"][str(t)]["games"]], "pts", f"Fewest {pos} points in a season")
 
     def MV(sides, key, playoff):
         return [dict(m=x["m"], y=x["y"], wk=x["p"], tid=x["tid"], opp=x["om"], otid=x["opp"], v=key(x),
@@ -741,6 +777,9 @@ def compute(D, starter_stats):
             for tid, a_ in d.items():
                 ps_entries.append(dict(m=owner_of[(s["year"], int(tid))], y=s["year"], tid=int(tid), pi=int(pi), v=a_["pts"]))
     add("pl-season", "player", "Player seasons", "Best player season for a team", "Most started points one player gave one team in a season.", ps_entries, "pts")
+    for pos in ("QB", "RB", "WR", "TE", "K", "D/ST"):
+        add(f"pl-season-{pos.lower().replace('/', '')}", "player", "Player seasons", f"Best {pos} season for a team",
+            f"Most started points one {pos} gave one team in a season.", [e for e in ps_entries if pos_of(e["pi"]) == pos], "pts")
     bench_weeks = [dict(m=owner_of[(y, tid)], y=y, wk=wk, tid=tid, pi=pi, v=pts) for pts, y, wk, tid, pi, st in player_weeks if not st]
     add("pl-benchweek", "player", "Player weeks", "Biggest bench week", "Most points scored by a benched player.", bench_weeks, "pts")
     # real NFL stats from started players
@@ -748,13 +787,17 @@ def compute(D, starter_stats):
     team_season_stat = defaultdict(lambda: defaultdict(float))
     career_stat = defaultdict(lambda: defaultdict(float))
     player_week_stat = defaultdict(list)
+    player_season_stat = defaultdict(lambda: defaultdict(float))
     for (y, wk, tid, pi), st in starter_stats.items():
         m = owner_of[(y, tid)]
         for k, v in st.items():
+            if k == "105" and pos_of(pi) != "D/ST":
+                continue
             team_week_stat[(y, wk, tid)][k] += v
             team_season_stat[(y, tid)][k] += v
             career_stat[m][k] += v
             player_week_stat[k].append(dict(m=m, y=y, wk=wk, tid=tid, pi=pi, v=v))
+            player_season_stat[k][(y, tid, pi)] += v
     for k, label in STAT_NAMES.items():
         add(f"st-c-{k}", "stats", "All-time (starters)", f"Most {label}", f"Total {label} by a manager's starters, all-time.",
             [dict(m=m, v=round(d.get(k, 0), 1)) for m, d in career_stat.items()], "")
@@ -764,6 +807,8 @@ def compute(D, starter_stats):
             [dict(m=owner_of[(y, t)], y=y, wk=wk, tid=t, v=round(d.get(k, 0), 1)) for (y, wk, t), d in team_week_stat.items()], "")
         add(f"st-p-{k}", "stats", "Single week (player)", f"Most {label} by a player", f"{label.capitalize()} by one started player in a week.",
             player_week_stat[k], "")
+        add(f"st-ps-{k}", "stats", "Season (player)", f"Most {label} by a player in a season", f"{label.capitalize()} one player gave one team's lineup in a season.",
+            [dict(m=owner_of[(y, t)], y=y, tid=t, pi=pi, v=round(v, 1)) for (y, t, pi), v in player_season_stat[k].items()], "")
 
     # draft and transaction records
     pick_entries, tx_entries, trade_entries = [], [], []
@@ -786,6 +831,17 @@ def compute(D, starter_stats):
         add(f"d-pick-{pos.lower().replace('/', '')}", "draft", "Draft", f"Best {pos} pick", f"Best {pos} draft value.",
             [e for e in pick_entries if pos_of(e["pi"]) == pos], "pts", f"Worst {pos} pick")
     add("d-keeper", "draft", "Draft", "Best keeper", "Keeper picks by draft value.", [e for e, p in zip(pick_entries, [p for s in S for p in s["picks"]]) if p["keeper"]], "pts", "Worst keeper")
+    for pos in ("QB", "RB", "WR", "TE", "K", "D/ST"):
+        pk = pos.lower().replace("/", "")
+        add(f"d-season-{pk}", "draft", "Draft by position", f"Best {pos} draft", f"A team's total draft value at {pos} in one season.",
+            [dict(m=owner_of[(y, t)], y=y, tid=t, v=(out["seasons"][str(y)]["grades"].get(str(t), {}).get("pos") or {}).get(pos))
+             for (y, t) in season_team], "pts", f"Worst {pos} draft")
+        by_m = defaultdict(list)
+        for e in pick_entries:
+            if pos_of(e["pi"]) == pos and e["v"] is not None:
+                by_m[e["m"]].append(e["v"])
+        add(f"d-career-{pk}", "draft", "Draft by position", f"Best {pos} drafter", f"Average draft value per {pos} picked, all-time.",
+            [dict(m=m, v=r2(sum(v) / len(v))) for m, v in by_m.items()], "pts", f"Worst {pos} drafter")
     add("t-waiver", "draft", "Transactions", "Best waiver move", "Starter points gained minus points the dropped player scored for rivals.", tx_entries, "pts", "Worst waiver move")
     add("t-trade", "draft", "Transactions", "Best trade", "Starter points gained minus points given up.", trade_entries, "pts", "Worst trade")
 
@@ -796,13 +852,23 @@ def compute(D, starter_stats):
                             ("topHalf", "Longest top-half streak", "Consecutive top-half weeks."),
                             ("bottomHalf", "Longest bottom-half streak", "Consecutive bottom-half weeks."),
                             ("playoffs", "Playoff appearance streak", "Consecutive seasons making the playoffs."),
-                            ("winningSeasons", "Winning-season streak", "Consecutive seasons over .500.")):
+                            ("winningSeasons", "Winning-season streak", "Consecutive seasons over .500."),
+                            ("top3", "Longest top-3 streak", "Consecutive weeks finishing top 3 in scoring."),
+                            ("perfect", "Perfect-lineup streak", "Consecutive weeks starting the best possible lineup."),
+                            ("titles", "Championship streak", "Consecutive titles."),
+                            ("titleGames", "Title-game streak", "Consecutive seasons reaching the championship game."),
+                            ("medals", "Medal streak", "Consecutive top-3 finishes.")):
         add(f"k-{key}", "streaks", "Streaks", name, desc,
             [dict(m=m, v=c["streaks"]["best"].get(key, 0), y=c["streaks"]["bestAt"].get(key, [None])[0],
                   wk=c["streaks"]["bestAt"].get(key, [None, None])[1]) for m, c in careers.items()], "")
     for key, name, desc in (("title", "Title drought", "Completed seasons since the last championship (or ever)."),
                             ("playoffs", "Playoff drought", "Completed seasons since the last playoff trip."),
-                            ("high", "High-score drought", "Weeks since the last weekly high score.")):
+                            ("high", "High-score drought", "Weeks since the last weekly high score."),
+                            ("topHalf", "Top-half drought", "Weeks since the last top-half score."),
+                            ("perfect", "Perfect-lineup drought", "Weeks since the last perfect lineup."),
+                            ("winningSeasons", "Winning-season drought", "Completed seasons since the last winning record."),
+                            ("titleGames", "Title-game drought", "Completed seasons since the last championship game."),
+                            ("medals", "Medal drought", "Completed seasons since the last top-3 finish.")):
         add(f"k-dry-{key}", "streaks", "Droughts", name, desc,
             [dict(m=m, v=c["streaks"]["drought"].get(key, 0)) for m, c in careers.items()], "")
     out["records"] = recs
@@ -822,7 +888,8 @@ def compute(D, starter_stats):
                 week_rows.append((y, r))
         for y, r in week_rows:
             inc = dict(wins=1 if r["res"] == "W" else 0, points=r["pts"], apWins=r["apW"], highs=1 if r["high"] else 0,
-                       topHalf=1 if r["topHalf"] else 0)
+                       topHalf=1 if r["topHalf"] else 0, losses=1 if r["res"] == "L" else 0, oppPoints=r["oppPts"],
+                       apLosses=r["apL"], lows=1 if r["low"] else 0, bottomHalf=0 if r["topHalf"] else 1)
             for k, v in inc.items():
                 tot[k] += v
                 th = MILESTONES[k]
@@ -830,7 +897,7 @@ def compute(D, starter_stats):
                     ms_hit.append(dict(m=m, kind=k, n=th[idx[k]], y=y, wk=r["wk"]))
                     idx[k] += 1
         for k, th in MILESTONES.items():
-            if idx[k] < len(th):
+            if idx[k] < len(th) and k in MILESTONE_WATCH:
                 watch.append(dict(m=m, kind=k, next=th[idx[k]], left=r2(th[idx[k]] - tot[k]), have=r2(tot[k])))
     watch.sort(key=lambda w: w["left"] / w["next"])
     out["milestones"] = dict(hit=ms_hit, watch=watch, labels=MILESTONE_LABEL)
@@ -887,7 +954,7 @@ def rivals(d):
     return dict(arch=most[0], nemesis=nem[0], prey=prey[0])
 
 
-def streaks_for(gl, S, m, awards):
+def streaks_for(gl, S, m, awards, perfect_weeks=None):
     """Longest and current streaks for one manager."""
     best, cur, at = defaultdict(int), defaultdict(int), {}
 
@@ -917,26 +984,42 @@ def streaks_for(gl, S, m, awards):
             rank = 1 + sum(1 for x in ws[wk].values() if x > v)
             n = len(ws[wk])
             week_rank[(y, wk)] = (rank, n)
-    since_high = 0
+    since_high = since_top = since_perfect = 0
+    perfect_weeks = perfect_weeks or {}
     for (y, wk), (rank, n) in sorted(week_rank.items()):
         step("high", rank == 1, y, wk)
+        step("top3", rank <= 3, y, wk)
         step("topHalf", rank <= n / 2, y, wk)
         step("bottomHalf", rank > n / 2, y, wk)
         since_high = 0 if rank == 1 else since_high + 1
+        since_top = 0 if rank <= n / 2 else since_top + 1
+        if (y, wk) in perfect_weeks:
+            step("perfect", perfect_weeks[(y, wk)], y, wk)
+            since_perfect = 0 if perfect_weeks[(y, wk)] else since_perfect + 1
     cur_weeks = dict(high=cur["high"], topHalf=cur["topHalf"], bottomHalf=cur["bottomHalf"])
     # season streaks and droughts (completed seasons)
-    since_title = since_po = 0
+    since_title = since_po = since_win = since_final = since_medal = 0
     for s in S:
         t = next((t for t in s["teams"] if t["owner"] == m), None)
         if not t or not s["champ"]:
             continue
+        A = awards[str(s["year"])]
         made = bool(t["seed"] and t["seed"] <= s["playoffTeams"])
+        champ, final = A.get("champ") == t["id"], t["id"] in (A.get("champ"), A.get("second"))
+        medal = t["id"] in (A.get("champ"), A.get("second"), A.get("third"))
         step("playoffs", made, s["year"], None)
         step("winningSeasons", t["w"] > t["l"], s["year"], None)
-        since_title = 0 if awards[str(s["year"])].get("champ") == t["id"] else since_title + 1
+        step("titles", champ, s["year"], None)
+        step("titleGames", final, s["year"], None)
+        step("medals", medal, s["year"], None)
+        since_title = 0 if champ else since_title + 1
         since_po = 0 if made else since_po + 1
+        since_win = 0 if t["w"] > t["l"] else since_win + 1
+        since_final = 0 if final else since_final + 1
+        since_medal = 0 if medal else since_medal + 1
     return dict(best=dict(best), bestAt=at, current=dict(**cur_games, **cur_weeks),
-                drought=dict(title=since_title, playoffs=since_po, high=since_high))
+                drought=dict(title=since_title, playoffs=since_po, high=since_high, topHalf=since_top,
+                             perfect=since_perfect, winningSeasons=since_win, titleGames=since_final, medals=since_medal))
 
 
 BADGES = [
