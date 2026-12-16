@@ -226,13 +226,16 @@ def compute(D, starter_stats):
                     w += d > 0; l += d < 0; t_ += d == 0
                 mock[A][B] = [w, l, t_]
 
-        # draft value and grades
+        # draft value and grades (an unfinished season compares against the share of the
+        # season played so far)
+        final_wk = (s.get("status") or {}).get("final") or 17
+        frac = 1.0 if s["champ"] else min(1.0, max(L or [final_wk]) / final_wk)
         picks_v = []
         pos_value = defaultdict(lambda: defaultdict(float))
         team_dv = defaultdict(float)
         for p in s["picks"]:
             sp = s["seasonPts"].get(str(p["pi"]))
-            e = expected(p["n"])
+            e = expected(p["n"]) * frac
             v = r2((sp or 0) - e)
             rk = s.get("preRank", {}).get(str(p["pi"]))
             picks_v.append(dict(v=v, exp=r2(e), rk=rk, reach=(p["n"] - rk) if rk else None))

@@ -117,6 +117,15 @@ PAGES.playoffs = () => {
   return `<div class="ph"><h1>Playoffs</h1></div>
   ${stats([card('Most appearances', C[most].playoffApps, mlink(most)), hi ? card('Highest playoff score', f2(hi.v), `${esc(team(hi.g.s, hi.tid).name)} · ${hi.g.y}`) : '', lo ? card('Lowest playoff score', f2(lo.v), `${esc(team(lo.g.s, lo.tid).name)} · ${lo.g.y}`) : '', bl ? card('Biggest playoff win', f2(bl.margin), `${bl.y} ${periodLabel(bl.s, bl.p, bl.tier)}`) : '', cl ? card('Closest playoff game', f2(cl.margin), `${cl.y} ${periodLabel(cl.s, cl.p, cl.tier)}`) : ''])}
   ${sec('Playoff participation', grid, '🏆 champion · 🥈 runner-up · 🥉 third · green = made the playoffs.')}
+  ${sec('Playoff predictors', table([{t: 'Who', l: 1}].concat(done.map(s => ({t: String(s.year)}))).concat([{t: 'Made playoffs'}, {t: 'Won title'}]),
+    [['Regular-season #1', 'regChamp'], ['Points leader', 'pointsChamp'], ['All-play leader', 'apChamp'], ['Best drafter', 'bestDraft'], ['Best moves', 'bestMgr'], ['Best lineups', 'bestCoach'], ['Luckiest', 'luckiest'], ['Toughest schedule', 'hardest'], ['Defending champ', 'defending']].map(([label, key]) => {
+      let made = 0, won = 0, n = 0;
+      const cells = done.map(s => { const A = XS(s.year).awards; let tid = A[key];
+        if (key === 'defending') { const prev = S[S.indexOf(s) - 1]; const pm = prev && XS(prev.year).awards.champ != null ? mgrOf(prev, XS(prev.year).awards.champ) : null; const t = pm && s.teams.find(t => t.owner === pm); tid = t ? t.id : null; }
+        if (tid == null) return '–'; n++; const t = team(s, tid); const mp = t.seed <= s.playoffTeams, w = A.champ === tid; made += mp; won += w;
+        return `${esc(t.name)} ${w ? '🏆' : mp ? pill(ord(t.rank), 'good') : '<span class="sub">' + ord(t.rank) + '</span>'}`; });
+      return [label].concat(cells).concat([n ? made + '/' + n : '–', n ? won + '/' + n : '–']); }), {sort: false}),
+    'Did the season\'s best regular-season team, top scorer, best drafter and so on go on to make the playoffs or win it all?')}
   ${sec('Road to the championship', road || empty('No completed seasons yet.'))}
   ${sec('Title games', `<div class="games">${G.filter(g => g.tier === 'WINNERS_BRACKET' && g.p === g.s.finalPeriod).sort((a, b) => b.y - a.y).map(g => gameCard(g, g.y + ' championship')).join('')}</div>`)}
   <div class="two">

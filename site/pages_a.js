@@ -16,6 +16,7 @@ PAGES.home = () => {
   <div class="champs">${champs}</div>
   ${sec(`${periodLabel(cur, lastP, wk[0] && wk[0].tier)} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
     `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier) : '')).join('')}</div>`)}
+  ${(cur.upcoming || []).length ? sec(`Up next: ${periodLabel(cur, Math.min(...cur.upcoming.map(u => u.p)), cur.upcoming.find(u => u.p === Math.min(...cur.upcoming.map(x => x.p))).tier)}`, `<div class="games">${cur.upcoming.filter(u => u.p === Math.min(...cur.upcoming.map(x => x.p))).map(u => matchupPreview(cur, u)).join('')}</div>`) : ''}
   <div class="two">
   ${sec(`${cur.year} standings <a class="more" href="#/season/${cur.year}">Season →</a>`, table(
     [{t: '#'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}],
