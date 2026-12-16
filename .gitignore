@@ -1,0 +1,17 @@
+# Raw ESPN data has account IDs and full names: it lives in the private
+# bbl-history-data repo, cloned into backups/. Never commit it here.
+backups/
+*.zip
+league_*_backup/
+
+# Build output (the Action rebuilds and deploys it)
+data.json
+index.html
+_site/
+
+# Secrets, just in case
+.env
+*cookie*
+
+.DS_Store
+__pycache__/

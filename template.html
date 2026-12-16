@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BBL Fantasy Football history</title>
+<meta name="claude:search" content="League history site for the BBL Fantasy Football league, formerly TMFantasy, on ESPN. Browse champions, all-time standings, each season's standings, playoffs and weekly scores, head-to-head records between managers, league records and draft results. A sports record book with tabs, tables and score lists.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a pocket record book lit like the league's neon sign. One column, condensed scoreboard headings, dense tables that scroll in their own box. Single dark theme by choice, to match the logo. */
+:root{color-scheme:dark;--bg:#060a07;--surface:#0d150f;--ink:#e6f6e8;--muted:#86a08c;--line:#1b3222;--accent:#39ff5a;--gold:#e6ff57;--loss:#ff7466;
+ --glow:0 0 14px rgba(57,255,90,.45);
+ --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05;letter-spacing:.01em}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px 48px}
+header{padding:20px 0 12px;display:flex;align-items:center;gap:16px}
+header img{width:92px;height:auto;flex:none;border-radius:8px;border:1px solid var(--line)}
+.eyebrow{font:600 13px/1 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:40px;text-transform:uppercase;margin-top:6px;color:var(--accent);text-shadow:var(--glow)}
+nav{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
+nav a{flex:none;font:600 17px/1 var(--display);text-transform:uppercase;letter-spacing:.04em;text-decoration:none;color:var(--muted);padding:9px 12px;border-radius:6px}
+nav a[aria-current="page"]{background:var(--accent);color:var(--bg);box-shadow:var(--glow)}
+section{display:none;padding-top:20px}
+section.on{display:block}
+h2{font-size:28px;text-transform:uppercase;margin:26px 0 10px}
+h2:first-child{margin-top:0}
+h3{font-size:20px;text-transform:uppercase;margin:18px 0 8px;color:var(--muted)}
+.note{color:var(--muted);font-size:14px;margin:8px 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+h2{color:var(--ink)}summary:hover{color:var(--accent)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font:600 12px/1 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+td.name{white-space:normal;min-width:150px}
+.sub{display:block;color:var(--muted);font-size:13px}
+.champs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.champ{padding:14px 16px;border-top:4px solid var(--gold)}
+.champ.live{border-top-color:var(--accent)}.champ.live .yr{color:var(--accent)}
+.champ .yr{font:700 34px/1 var(--display);color:var(--gold);text-shadow:0 0 12px rgba(230,255,87,.35)}
+.champ .tm{font:700 22px/1.1 var(--display);text-transform:uppercase;margin-top:6px}
+.pill{display:inline-block;font:600 11px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);vertical-align:middle}
+.pill.gold{border-color:var(--gold);color:var(--gold)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.controls button,select{font:600 15px/1 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 13px;cursor:pointer}
+.controls button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+label{font-size:14px;color:var(--muted)}
+.game{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.game:last-child{border-bottom:0}
+.game .w{font-weight:600}
+.game .x{color:var(--muted)}
+.game .tag{grid-column:1/-1;font:600 11px/1 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+details{border-bottom:1px solid var(--line)}
+details:last-child{border-bottom:0}
+summary{cursor:pointer;padding:11px 14px;font:600 17px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.rec{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.rec .card{padding:13px 15px}
+.rec .k{font:600 12px/1 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.rec .v{font:700 32px/1 var(--display);margin:7px 0 4px}
+.win{color:var(--accent);font-weight:600}.lose{color:var(--loss);font-weight:600}
+footer{margin-top:34px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="logo.jpg" alt="BBL Fantasy Football league logo" width="92" height="107">
+  <div>
+    <div class="eyebrow" id="eyebrow">League history</div>
+    <h1 id="title">BBL Fantasy Football</h1>
+  </div>
+</header>
+<nav aria-label="Sections">
+  <a href="#overview">Overview</a>
+  <a href="#seasons">Seasons</a>
+  <a href="#head-to-head">Head to head</a>
+  <a href="#records">Records</a>
+  <a href="#drafts">Drafts</a>
+</nav>
+
+<section id="overview">
+  <h2>Champions</h2>
+  <div class="champs" id="champs"></div>
+  <h2>All-time standings</h2>
+  <div class="card scroll"><table id="alltime"></table></div>
+  <p class="note">Win–loss and points count regular-season games only. Sorted by win percentage, then points.</p>
+</section>
+
+<section id="seasons">
+  <div class="controls" id="yearBtns" role="group" aria-label="Season"></div>
+  <h2 id="seasonTitle"></h2>
+  <div class="card scroll"><table id="standings"></table></div>
+  <h3>Playoffs</h3>
+  <div class="card" id="playoffs"></div>
+  <p class="note" id="poNote"></p>
+  <h3>Regular season, week by week</h3>
+  <div class="card" id="weeks"></div>
+</section>
+
+<section id="head-to-head">
+  <div class="controls"><label for="h2hSel">Manager</label><select id="h2hSel"></select></div>
+  <div class="card scroll"><table id="h2h"></table></div>
+  <p class="note">Includes regular season and all playoff or consolation games.</p>
+</section>
+
+<section id="records">
+  <h2>Team records</h2>
+  <div class="rec" id="recs"></div>
+  <p class="note">Single-game records use regular-season weeks only.</p>
+  <h2>Best player weeks</h2>
+  <div class="card scroll"><table id="perfs"></table></div>
+  <p class="note">Players in a starting lineup that week. Bench points don't count.</p>
+</section>
+
+<section id="drafts">
+  <div class="controls">
+    <label for="draftYear">Season</label><select id="draftYear"></select>
+    <label for="draftTeam">Team</label><select id="draftTeam"></select>
+  </div>
+  <div class="card scroll"><table id="draft"></table></div>
+</section>
+
+<footer id="foot"></footer>
+</div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(function(){
+const D = JSON.parse(document.getElementById('data').textContent);
+const S = D.seasons, M = D.managers;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1 = n => n.toFixed(1), f2 = n => n.toFixed(2);
+const team = (s, id) => s.teams.find(t => t.id === id);
+const mgr = (s, id) => M[team(s, id).owner] || '?';
+const latest = S[S.length - 1];
+
+// header
+const names = [...new Set(S.map(s => s.league))];
+$('title').textContent = D.siteName || latest.league;
+$('eyebrow').textContent = 'League history · ' + S[0].year + (S.length > 1 ? '–' + latest.year : '');
+
+// flat list of games with managers attached
+const G = [];
+S.forEach(s => s.games.forEach(g => G.push({y: s.year, s, p: g.p, tier: g.tier, reg: g.tier === 'NONE',
+  h: g.h, a: g.a, hs: g.hs, as: g.as_, win: g.win,
+  hm: team(s, g.h).owner, am: team(s, g.a).owner})));
+
+// ---------- overview
+$('champs').innerHTML = S.slice().reverse().map(s => {
+  if (!s.champ) {
+    const top = s.teams.slice().sort((a, b) => (a.seed || 99) - (b.seed || 99))[0];
+    return `<div class="card champ live"><div class="yr">${s.year}</div><div class="tm">${s.regDone ? 'Playoffs under way' : 'Season in progress'}</div>
+      <div>${s.regDone ? 'Top seed' : 'Current leader'}: ${esc(top.name)}</div><div class="sub">${esc(M[top.owner])} · ${top.w}–${top.l}</div></div>`;
+  }
+  const c = team(s, s.champ);
+  const fin = s.games.filter(g => g.tier === 'WINNERS_BRACKET' && g.p === s.finalPeriod)[0];
+  const opp = fin.h === s.champ ? fin.a : fin.h;
+  const cs = fin.h === s.champ ? fin.hs : fin.as_, os = fin.h === s.champ ? fin.as_ : fin.hs;
+  return `<div class="card champ"><div class="yr">${s.year}</div><div class="tm">${esc(c.name)}</div>
+    <div>${esc(M[c.owner])} · ${c.w}–${c.l}${c.t ? '–' + c.t : ''}</div>
+    <div class="sub">Final: beat ${esc(team(s, opp).name)} (${esc(mgr(s, opp))}) ${f1(cs)}–${f1(os)}</div></div>`;
+}).join('');
+
+const agg = {};
+Object.keys(M).forEach(id => agg[id] = {id, seasons: 0, w: 0, l: 0, t: 0, pf: 0, pa: 0, g: 0, po: 0, titles: 0, best: 99});
+S.forEach(s => s.teams.forEach(t => {
+  const a = agg[t.owner]; if (!a) return;
+  a.seasons++; a.w += t.w; a.l += t.l; a.t += t.t; a.pf += t.pf; a.pa += t.pa; a.g += t.w + t.l + t.t;
+  if (t.rank) a.best = Math.min(a.best, t.rank);
+  if (s.champ === t.id) a.titles++;
+  if (s.regDone && t.seed && t.seed <= s.playoffTeams) a.po++;
+}));
+const rows = Object.values(agg).filter(a => a.seasons).map(a => ({...a, pct: a.g ? (a.w + a.t / 2) / a.g : 0}))
+  .sort((x, y) => y.pct - x.pct || y.pf - x.pf);
+const ord = n => n + (['th','st','nd','rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
+$('alltime').innerHTML = '<tr><th>Manager</th><th>W–L</th><th>Win %</th><th>Pts/game</th><th>Pts for</th><th>Pts against</th><th>Playoffs</th><th>Titles</th><th>Best</th><th>Seasons</th></tr>' +
+  rows.map(a => `<tr><td><strong>${esc(M[a.id])}</strong>${a.titles ? ' <span class="pill gold">' + a.titles + '× champ</span>' : ''}</td>
+  <td>${a.w}–${a.l}${a.t ? '–' + a.t : ''}</td><td>${(a.pct * 100).toFixed(1)}</td><td>${f1(a.pf / a.g)}</td><td>${f1(a.pf)}</td><td>${f1(a.pa)}</td>
+  <td>${a.po}</td><td>${a.titles}</td><td>${a.best < 99 ? ord(a.best) : '–'}</td><td>${a.seasons}</td></tr>`).join('');
+
+// ---------- seasons
+let curYear = latest.year;
+function gameRow(s, g, tag){
+  const hw = g.win === 'HOME', aw = g.win === 'AWAY';
+  const line = (id, sc, w) => `<span class="${w ? 'w' : 'x'}">${esc(team(s, id).name)} <span class="sub" style="display:inline">${esc(mgr(s, id))}</span></span><span class="${w ? 'w' : 'x'}">${f2(sc)}</span>`;
+  return `<div class="game">${tag ? '<span class="tag">' + tag + '</span>' : ''}${line(g.h, g.hs, hw)}${line(g.a, g.as_, aw)}</div>`;
+}
+function renderSeason(){
+  const s = S.find(x => x.year === curYear);
+  $('yearBtns').innerHTML = S.map(x => `<button type="button" data-y="${x.year}" aria-pressed="${x.year === curYear}">${x.year}</button>`).join('');
+  $('seasonTitle').textContent = s.year + (s.champ ? '' : ' · in progress');
+  const ts = s.teams.slice().sort((a, b) => (a.rank || 100 + (a.seed || 50)) - (b.rank || 100 + (b.seed || 50)));
+  $('standings').innerHTML = `<tr><th>${s.champ ? 'Finish' : 'Seed'}</th><th class="l">Team</th><th>W–L</th><th>Pts for</th><th>Pts against</th>${s.champ ? "<th>Seed</th>" : ""}</tr>` +
+    ts.map(t => `<tr><td>${t.rank || t.seed || '–'}</td><td class="l name"><strong>${esc(t.name)}</strong>${s.champ === t.id ? ' <span class="pill gold">Champion</span>' : ''}<span class="sub">${esc(M[t.owner] || '?')}</span></td>
+    <td>${t.w}–${t.l}${t.t ? '–' + t.t : ''}</td><td>${f1(t.pf)}</td><td>${f1(t.pa)}</td>${s.champ ? "<td>" + (t.seed || "–") + "</td>" : ""}</tr>`).join('');
+  const po = s.games.filter(g => g.tier !== 'NONE').sort((a, b) => a.p - b.p);
+  const label = g => g.tier === 'WINNERS_BRACKET' ? (['Championship', 'Semifinal', 'Quarterfinal'][s.finalPeriod - g.p] || 'Playoff round')
+    : g.tier === 'WINNERS_CONSOLATION_LADDER' ? (g.p === s.finalPeriod ? 'Third-place game' : 'Placement game') : 'Consolation';
+  const order = {'Playoff round': 0, 'Quarterfinal': 1, 'Semifinal': 2, 'Championship': 3, 'Third-place game': 4, 'Placement game': 5, 'Consolation': 6};
+  $('playoffs').innerHTML = po.length ? po.map(g => [label(g), g]).sort((a, b) => order[a[0]] - order[b[0]])
+    .map(([l, g]) => gameRow(s, g, l)).join('') : '<div class="game">' + (s.regDone ? 'Playoffs are under way. Results appear here as each round finishes.' : 'The regular season is still being played.') + '</div>';
+  $('poNote').textContent = `${s.playoffTeams} teams make the playoffs.` + (s.year <= 2025 ? ' Rounds were two weeks long, so scores are two-week totals.' : '');
+  const reg = s.games.filter(g => g.tier === 'NONE');
+  const ps = [...new Set(reg.map(g => g.p))].sort((a, b) => a - b);
+  $('weeks').innerHTML = ps.map(p => `<details><summary>Week ${p}</summary>${reg.filter(g => g.p === p).map(g => gameRow(s, g)).join('')}</details>`).join('');
+}
+$('yearBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { curYear = +b.dataset.y; renderSeason(); } });
+renderSeason();
+
+// ---------- head to head
+const mIds = rows.map(r => r.id).sort((a, b) => M[a].localeCompare(M[b]));
+$('h2hSel').innerHTML = mIds.map(id => `<option value="${id}">${esc(M[id])}</option>`).join('');
+function renderH2H(){
+  const me = $('h2hSel').value, o = {};
+  G.forEach(g => {
+    let opp, mine, theirs, won;
+    if (g.hm === me) { opp = g.am; mine = g.hs; theirs = g.as; won = g.win === 'HOME'; }
+    else if (g.am === me) { opp = g.hm; mine = g.as; theirs = g.hs; won = g.win === 'AWAY'; }
+    else return;
+    const r = o[opp] = o[opp] || {w: 0, l: 0, t: 0, pf: 0, pa: 0, last: null};
+    if (g.win === 'TIE') r.t++; else if (won) r.w++; else r.l++;
+    r.pf += mine; r.pa += theirs;
+    if (!r.last || g.y > r.last.y || (g.y === r.last.y && g.p > r.last.p)) r.last = {y: g.y, p: g.p, won, tie: g.win === 'TIE', mine, theirs};
+  });
+  const list = Object.entries(o).sort((a, b) => (b[1].w - b[1].l) - (a[1].w - a[1].l) || M[a[0]].localeCompare(M[b[0]]));
+  $('h2h').innerHTML = '<tr><th>Opponent</th><th>W–L</th><th>Pts for</th><th>Pts against</th><th class="l">Last meeting</th></tr>' +
+    list.map(([id, r]) => `<tr><td><strong>${esc(M[id])}</strong></td>
+    <td class="${r.w > r.l ? 'win' : r.w < r.l ? 'lose' : ''}">${r.w}–${r.l}${r.t ? '–' + r.t : ''}</td><td>${f1(r.pf)}</td><td>${f1(r.pa)}</td>
+    <td class="l">${r.last.tie ? 'Tie' : r.last.won ? 'Won' : 'Lost'} ${f1(r.last.mine)}–${f1(r.last.theirs)} <span class="sub" style="display:inline">${r.last.y}, wk ${r.last.p}</span></td></tr>`).join('');
+}
+$('h2hSel').addEventListener('change', renderH2H);
+renderH2H();
+
+// ---------- records
+const reg = G.filter(g => g.reg);
+const sides = [];
+reg.forEach(g => { sides.push({g, id: g.h, sc: g.hs, opp: g.a, osc: g.as}); sides.push({g, id: g.a, sc: g.as, opp: g.h, osc: g.hs}); });
+const by = (arr, fn) => arr.slice().sort(fn)[0];
+const who = x => `${esc(team(x.g.s, x.id).name)} (${esc(mgr(x.g.s, x.id))})`;
+const when = g => `${g.y}, week ${g.p}`;
+const hi = by(sides, (a, b) => b.sc - a.sc), lo = by(sides, (a, b) => a.sc - b.sc);
+const marg = sides.filter(x => x.sc > x.osc);
+const blow = by(marg, (a, b) => (b.sc - b.osc) - (a.sc - a.osc)), close = by(marg, (a, b) => (a.sc - a.osc) - (b.sc - b.osc));
+const hiLoss = by(sides.filter(x => x.sc < x.osc), (a, b) => b.sc - a.sc);
+const st = [];
+S.forEach(s => s.teams.forEach(t => st.push({s, t})));
+const bestPF = by(st, (a, b) => b.t.pf - a.t.pf), bestRec = by(st, (a, b) => (b.t.w - b.t.l) - (a.t.w - a.t.l) || b.t.pf - a.t.pf);
+const card = (k, v, d) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div>${d}</div></div>`;
+$('recs').innerHTML = [
+  card('Highest score', f2(hi.sc), `${who(hi)}<span class="sub">${when(hi.g)}</span>`),
+  card('Lowest score', f2(lo.sc), `${who(lo)}<span class="sub">${when(lo.g)}</span>`),
+  card('Biggest blowout', f2(blow.sc - blow.osc), `${who(blow)} over ${esc(mgr(blow.g.s, blow.opp))}, ${f1(blow.sc)}–${f1(blow.osc)}<span class="sub">${when(blow.g)}</span>`),
+  card('Closest game', f2(close.sc - close.osc), `${who(close)} over ${esc(mgr(close.g.s, close.opp))}, ${f2(close.sc)}–${f2(close.osc)}<span class="sub">${when(close.g)}</span>`),
+  card('Most points in a loss', f2(hiLoss.sc), `${who(hiLoss)}<span class="sub">${when(hiLoss.g)}</span>`),
+  card('Most points in a season', f1(bestPF.t.pf), `${esc(bestPF.t.name)} (${esc(M[bestPF.t.owner])})<span class="sub">${bestPF.s.year} regular season</span>`),
+  card('Best regular season', bestRec.t.w + '–' + bestRec.t.l, `${esc(bestRec.t.name)} (${esc(M[bestRec.t.owner])})<span class="sub">${bestRec.s.year}</span>`)
+].join('');
+const perfs = [];
+S.forEach(s => s.topPerfs.forEach(p => perfs.push({...p, s})));
+perfs.sort((a, b) => b.pts - a.pts);
+$('perfs').innerHTML = '<tr><th>Player</th><th>Points</th><th class="l">Started by</th><th class="l">When</th></tr>' +
+  perfs.slice(0, 15).map(p => `<tr><td><strong>${esc(p.player)}</strong> <span class="sub" style="display:inline">${p.pos}</span></td><td>${f1(p.pts)}</td>
+  <td class="l">${esc(mgr(p.s, p.team))}</td><td class="l">${p.y}, wk ${p.wk}</td></tr>`).join('');
+
+// ---------- drafts
+$('draftYear').innerHTML = S.slice().reverse().map(s => `<option value="${s.year}">${s.year}</option>`).join('');
+function fillTeams(){
+  const s = S.find(x => x.year === +$('draftYear').value);
+  $('draftTeam').innerHTML = '<option value="0">All teams</option>' + s.teams.slice().sort((a, b) => M[a.owner].localeCompare(M[b.owner]))
+    .map(t => `<option value="${t.id}">${esc(M[t.owner])} · ${esc(t.name)}</option>`).join('');
+}
+function renderDraft(){
+  const s = S.find(x => x.year === +$('draftYear').value), tid = +$('draftTeam').value;
+  const ps = s.picks.filter(p => !tid || p.team === tid);
+  $('draft').innerHTML = ps.length ? '<tr><th>Pick</th><th class="l">Player</th><th class="l">Pos</th><th class="l">Drafted by</th></tr>' +
+    ps.map(p => `<tr><td>${p.r}.${String(p.n - (p.r - 1) * s.teams.length).padStart(2, '0')} <span class="sub" style="display:inline">#${p.n}</span></td>
+    <td class="l"><strong>${esc(p.player)}</strong>${p.keeper ? ' <span class="pill">Keeper</span>' : ''}</td><td class="l">${p.pos}</td><td class="l">${esc(mgr(s, p.team))}</td></tr>`).join('')
+    : '<tr><td class="l">No draft results saved for this season.</td></tr>';
+}
+$('draftYear').addEventListener('change', () => { fillTeams(); renderDraft(); });
+$('draftTeam').addEventListener('change', renderDraft);
+fillTeams(); renderDraft();
+
+$('foot').textContent = 'Source: ESPN Fantasy Football, leagues ' + [...new Set(S.map(s => s.leagueId))].join(' and ') +
+  '. Seasons covered: ' + S.map(s => s.year).join(', ') + '.';
+
+// ---------- tabs
+const tabs = ['overview', 'seasons', 'head-to-head', 'records', 'drafts'];
+function route(){
+  const h = location.hash.slice(1), cur = tabs.includes(h) ? h : 'overview';
+  tabs.forEach(t => $(t).classList.toggle('on', t === cur));
+  document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#' + cur ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+}
+addEventListener('hashchange', route); route();
+})();
+</script>
+</body>
+</html>
