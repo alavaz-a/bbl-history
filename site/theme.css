@@ -9,8 +9,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 /* glass surfaces */
 :is(.box,.list,.feed,.stat,.champ,.pod,.award,.game,.preview,.mh,.cmp,.tile,.tcard,.mvp,.badge,.medal,.recc,.bigrec,.chart,.empty,.timeline .tl,.sheet a){
  background:var(--glass);border:1px solid var(--edge);border-radius:var(--r);box-shadow:var(--hi)}
-.sec>.tw,.tw{border-radius:var(--r)}
-.sec>.tw{background:var(--s1);border:1px solid var(--edge);box-shadow:var(--hi)}
+/* every table sits on a solid surface, so its pinned first column never shows as a darker block */
+.tw{border-radius:var(--r);background:var(--s1);border:1px solid var(--edge)}
+.sec>.tw{box-shadow:var(--hi)}
+.box .tw{margin:10px 0}
 .timeline .tl{border-left:3px solid var(--acc);border-radius:14px;margin:0 0 8px}
 .badge{border-left:3px solid var(--acc)}.badge.bad{border-left-color:var(--neg)}
 .champ{border-top:1px solid var(--edge);position:relative;overflow:hidden}
