@@ -40,7 +40,8 @@ PAGES.games = (y, p, scope = 'all') => {
   const avgBy = SG.map(z => { const gs = G.filter(g => g.s === z && g.reg); const sc = gs.flatMap(g => [g.hs, g.as]); return sc.length ? [sc.reduce((a, b) => a + b, 0) / sc.length, Math.max(...sc), Math.min(...sc)] : [null, null, null]; });
   const cat = (title, list, note) => list.length ? `<h3>${title}</h3><div class="games">${list.slice(0, 6).map(g => gameCard(g, `${g.y} · ${g.reg ? 'wk ' + g.p : periodLabel(g.s, g.p, g.tier, g)}`)).join('')}</div>${note ? `<p class="note">${note}</p>` : ''}` : '';
   const GA = G.filter(g => inYear(scope, g.y)), reg = GA.filter(g => g.reg);
-  const imp = g => g.comb / 10 - g.margin + (g.tier === 'WINNERS_BRACKET' ? 40 + (g.p === g.s.finalPeriod ? 40 : 0) : 0);
+  const wk1 = g => weeksOf(g.s, g.p).length;   // two-week playoff rounds are judged per week
+  const imp = g => g.comb / wk1(g) / 10 - g.margin / wk1(g) + (g.tier === 'WINNERS_BRACKET' ? 40 + (g.p === g.s.finalPeriod ? 40 : 0) : 0);
   const sc = wg.flatMap(g => [g.hs, g.as]);
   return `<div class="ph"><h1>Gamecenter</h1></div>
   <div class="row">${select('Season', S.slice().reverse().map(z => [`#/games/${z.year}/latest/${scope}`, String(z.year)]), `#/games/${y}/latest/${scope}`)}${!ps.length ? '' : select('Week', ps.map(q => [`#/games/${y}/${q}/${scope}`, periodLabel(s, q, (G.find(g => g.s === s && g.p === q) || {}).tier)]), `#/games/${y}/${p}/${scope}`)}</div>

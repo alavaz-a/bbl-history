@@ -760,13 +760,19 @@ def compute(D, starter_stats):
     add("m-bench", "matchup", "Regular season", "Most bench points", "Points scored by the bench in a week.", MV(all_sides, lambda x: round(x["bench"], 2), False), "pts")
     add("m-missed", "matchup", "Regular season", "Most points left on bench", "Best possible lineup minus actual.",
         MV(all_sides, lambda x: round((x["opt"] or x["v"]) - x["v"], 2), False), "pts")
-    add("p-pts", "matchup", "Playoffs", "Most playoff points", "Highest playoff game score (two-week rounds count both weeks).", MV(all_sides, lambda x: x["v"], True), "pts", "Fewest playoff points")
-    add("p-comb", "matchup", "Playoffs", "Highest playoff combined", "Both teams' playoff points.",
-        [e for e in MV(all_sides, lambda x: round(x["v"] + x["ov"], 2), True) if e["score"][0] >= e["score"][1]], "pts", "Lowest playoff combined")
-    add("p-blow", "matchup", "Playoffs", "Biggest playoff win", "Largest playoff margin.",
-        [e for e in MV(all_sides, lambda x: round(x["v"] - x["ov"], 2), True) if e["v"] > 0], "pts")
-    add("p-narrow", "matchup", "Playoffs", "Narrowest playoff win", "Smallest playoff margin.",
-        [dict(e, v=-e["v"]) for e in MV(all_sides, lambda x: round(x["v"] - x["ov"], 2), True) if e["v"] > 0], "pts", fmt="neg")
+    # Playoff rounds lasted two weeks in some seasons and one week in others, so playoff game
+    # records are per week: a two-week total is divided by two (scores shown the same way).
+    wk_in = {(s_["year"], int(p)): len(w) for s_ in S for p, w in s_["periodWeeks"].items()}
+    per_wk = [dict(x, v=round(x["v"] / wk_in.get((x["y"], x["p"]), 1), 2), ov=round(x["ov"] / wk_in.get((x["y"], x["p"]), 1), 2))
+              for x in all_sides if x["tier"] == "WINNERS_BRACKET"]
+    PER = " Per week: two-week rounds (2024 and 2025) are halved so they compare fairly with one-week rounds."
+    add("p-pts", "matchup", "Playoffs", "Most playoff points", "Highest score in a playoff game." + PER, MV(per_wk, lambda x: x["v"], True), "pts a week", "Fewest playoff points")
+    add("p-comb", "matchup", "Playoffs", "Highest playoff combined", "Both teams' points in a playoff game." + PER,
+        [e for e in MV(per_wk, lambda x: round(x["v"] + x["ov"], 2), True) if e["score"][0] >= e["score"][1]], "pts a week", "Lowest playoff combined")
+    add("p-blow", "matchup", "Playoffs", "Biggest playoff win", "Largest playoff margin." + PER,
+        [e for e in MV(per_wk, lambda x: round(x["v"] - x["ov"], 2), True) if e["v"] > 0], "pts a week")
+    add("p-narrow", "matchup", "Playoffs", "Narrowest playoff win", "Smallest playoff margin." + PER,
+        [dict(e, v=-e["v"]) for e in MV(per_wk, lambda x: round(x["v"] - x["ov"], 2), True) if e["v"] > 0], "pts a week", fmt="neg")
 
     # player records
     pw_entries = [dict(m=owner_of[(y, tid)], y=y, wk=wk, tid=tid, pi=pi, v=pts) for pts, y, wk, tid, pi, st in player_weeks if st]
