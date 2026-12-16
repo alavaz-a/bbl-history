@@ -7,7 +7,7 @@ from pathlib import Path
 
 here = Path(__file__).parent
 src, out = here / "site", here / "_site"
-JS = ["core.js", "pages_a.js", "pages_b.js", "pages_c.js", "pages_d.js"]
+JS = ["core.js", "pages_a.js", "pages_b.js", "pages_c.js", "pages_d.js", "pages_e.js"]
 
 data = (here / "data.json").read_text().replace("</", "<\\/")
 app = "\n".join((src / f).read_text() for f in JS)

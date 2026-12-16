@@ -15,24 +15,29 @@ HARNESS = r"""
 window.__jsErr = [];
 addEventListener('error', e => __jsErr.push(String(e.message) + ' @' + e.lineno));
 setTimeout(() => {
-  const routes = ['#/', '#/about', '#/playoffs', '#/managers', '#/records', '#/badges', '#/versus', '#/players', '#/draft', '#/moves', '#/recap', '#/games', '#/season'];
+  const routes = ['#/', '#/league', '#/about', '#/playoffs', '#/managers', '#/records', '#/badges', '#/versus', '#/players', '#/draft', '#/moves', '#/recap', '#/games', '#/season'];
   ['alltime', 'playoff', 'advanced'].forEach(t => ['rating', 'score', 'share', 'finish', 'draftRank', 'mgrRank', 'coachRank', 'sos', 'luck'].forEach(m => routes.push(`#/history/${t}/${m}`)));
+  const YS = ['all'].concat(S.map(s => String(s.year))), PS = ['ALL', 'QB', 'RB', 'WR', 'TE', 'K', 'DST'];
+  YS.forEach(y => { routes.push(`#/history/alltime/rating/${y}`, `#/versus/all/all/${y}`, `#/badges/all/good/${y}`, `#/badges/all/bad/${y}`, `#/games/${S[0].year}/latest/${y}`);
+    PS.forEach(p => routes.push(`#/draft/all/${y}/${p}`));
+    PLISTS.forEach(l => PS.forEach(p => routes.push(`#/players/${l[0]}/${p}/${y}`)));
+    mids.forEach(m => routes.push(`#/versus/${m}/all/${y}`, `#/badges/${m}/good/${y}`, `#/draft/${m}/${y}/ALL`, `#/moves/${m}/${y}`)); routes.push(`#/moves/all/${y}`); });
+  S.forEach(s => routes.push('#/league/' + s.year));
   S.forEach(s => {
     ['overview', 'teams', 'games', 'playoffs', 'draft', 'moves', 'players', 'badges', 'records'].forEach(t => routes.push(`#/season/${s.year}/${t}`));
     ['stats', 'board', 'grades'].forEach(t => routes.push(`#/season/${s.year}/draft/${t}`));
     routes.push(`#/season/${s.year}/moves/log`);
     s.teams.forEach(t => { routes.push(`#/team/${s.year}/${t.id}`); routes.push(`#/season/${s.year}/overview/${t.id}`); routes.push(`#/season/${s.year}/moves/log/${t.id}`); });
-    ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'].forEach(p => routes.push(`#/season/${s.year}/players/${p}`));
+    PS.forEach(p => { routes.push(`#/season/${s.year}/players/${p}`); routes.push(`#/season/${s.year}/draft/stats/${p}`); });
     [...new Set(s.games.map(g => g.p))].forEach(p => { routes.push(`#/games/${s.year}/${p}`); routes.push(`#/recap/${s.year}/${p}`); });
     s.games.forEach((g, i) => routes.push(`#/game/${s.year}/${i}`));
   });
   mids.forEach(m => { routes.push('#/manager/' + m, '#/versus/' + m, '#/badges/' + m, '#/draft/' + m, '#/moves/' + m);
     Object.keys(X.h2h[m] || {}).forEach(o => routes.push(`#/versus/${m}/${o}`)); });
-  ['total', 'avg', 'best', 'st', 'drafted', 'added', 'dropped', 'keepers', 'rings'].forEach(l => ['ALL', 'QB', 'K', 'D/ST'].forEach(p => routes.push(`#/players/${l}/${p}`)));
   CATS.forEach(([c]) => routes.push('#/records/' + c));
-  X.records.forEach(r => { routes.push('#/record/' + r.id); if (r.bottom) routes.push(`#/record/${r.id}/bottom`); });
-  routes.push('#/badges//bad');
-  Object.keys(X.playersAll).slice(0, __PLIMIT__).forEach(pi => routes.push('#/player/' + pi));
+  X.records.forEach(r => { routes.push('#/record/' + r.id); if (r.bottom) routes.push(`#/record/${r.id}/bottom`); S.forEach(s => routes.push(`#/record/${r.id}/top/${s.year}`)); });
+  routes.push('#/badges//bad', '#/players/total/D/ST', '#/versus/zz/all/1999', '#/league/1999');
+  Object.keys(X.playersAll).slice(0, __PLIMIT__).forEach(pi => { routes.push('#/player/' + pi); (X.playersAll[pi].seasons || []).forEach(y => routes.push(`#/player/${pi}/${y}`)); });
   routes.push('#/nonexistent', '#/team/1999/1', '#/game/2025/9999', '#/player/999999', '#/record/nope', '#/manager/zz');
   const bad = [], sizes = {};
   const t0 = performance.now();

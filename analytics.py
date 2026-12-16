@@ -557,45 +557,51 @@ def compute(D, starter_stats):
         careers[m]["rival"] = rivals(h2h.get(m, {}))
     out["managers"] = careers
 
-    # ------------------------------------------------------------------ players all-time
-    pa = defaultdict(lambda: dict(total=0.0, st=0, pts=0.0, bench=0.0, wk=0, best=None, drafted=0, keepers=0,
-                                  added=0, dropped=0, rings=0, seasons=[], teams=defaultdict(float)))
-    for pts, y, wk, tid, pi, starter in player_weeks:
-        a_ = pa[pi]
-        a_["total"] += pts; a_["wk"] += 1
-        if starter:
-            a_["st"] += 1; a_["pts"] += pts
-        else:
-            a_["bench"] += pts
-        if y not in a_["seasons"]:
-            a_["seasons"].append(y)
-        a_["teams"][owner_of[(y, tid)]] += pts if starter else 0
-        if a_["best"] is None or pts > a_["best"][0]:
-            a_["best"] = [r2(pts), y, wk, tid]
-    for s in S:
-        for p in s["picks"]:
-            pa[p["pi"]]["drafted"] += 1; pa[p["pi"]]["keepers"] += p["keeper"]
-        for x in s.get("tx", []):
-            for pi in x["add"]:
-                pa[pi]["added"] += 1
-            for pi in x["drop"]:
-                pa[pi]["dropped"] += 1
-        A = awards[str(s["year"])]
-        if A.get("champ"):
-            fin = [g for g in s["games"] if g["tier"] == "WINNERS_BRACKET" and g["p"] == s["finalPeriod"]]
-            ring = set()
-            for g in fin:
-                for wk in {int(k): v for k, v in s["periodWeeks"].items()}.get(g["p"], [g["p"]]):
-                    for r in s["lineups"].get(wk, {}).get(A["champ"], []):
-                        if r[1] not in BENCH:
-                            ring.add(r[0])
-            for pi in ring:
-                pa[pi]["rings"] += 1
-    out["playersAll"] = {str(pi): dict(total=r2(v["total"]), st=v["st"], pts=r2(v["pts"]), bench=r2(v["bench"]),
-                                       wk=v["wk"], avg=r2(v["pts"] / v["st"]) if v["st"] else None, best=v["best"],
-                                       drafted=v["drafted"], keepers=v["keepers"], added=v["added"],
-                                       dropped=v["dropped"], rings=v["rings"], seasons=v["seasons"])
-                         for pi, v in pa.items()}
+    # ------------------------------------------------------------------ players: all-time and by season
+    def players_agg(years):
+        pa = defaultdict(lambda: dict(total=0.0, st=0, pts=0.0, bench=0.0, wk=0, best=None, drafted=0, keepers=0,
+                                      added=0, dropped=0, rings=0, seasons=[]))
+        for pts, y, wk, tid, pi, starter in player_weeks:
+            if y not in years:
+                continue
+            a_ = pa[pi]
+            a_["total"] += pts; a_["wk"] += 1
+            if starter:
+                a_["st"] += 1; a_["pts"] += pts
+            else:
+                a_["bench"] += pts
+            if y not in a_["seasons"]:
+                a_["seasons"].append(y)
+            if a_["best"] is None or pts > a_["best"][0]:
+                a_["best"] = [r2(pts), y, wk, tid]
+        for s in S:
+            if s["year"] not in years:
+                continue
+            for p in s["picks"]:
+                pa[p["pi"]]["drafted"] += 1; pa[p["pi"]]["keepers"] += p["keeper"]
+            for x in s.get("tx", []):
+                for pi in x["add"]:
+                    pa[pi]["added"] += 1
+                for pi in x["drop"]:
+                    pa[pi]["dropped"] += 1
+            A = awards[str(s["year"])]
+            if A.get("champ"):
+                fin = [g for g in s["games"] if g["tier"] == "WINNERS_BRACKET" and g["p"] == s["finalPeriod"]]
+                ring = set()
+                for g in fin:
+                    for wk in {int(k): v for k, v in s["periodWeeks"].items()}.get(g["p"], [g["p"]]):
+                        for r in s["lineups"].get(wk, {}).get(A["champ"], []):
+                            if r[1] not in BENCH:
+                                ring.add(r[0])
+                for pi in ring:
+                    pa[pi]["rings"] += 1
+        return {str(pi): dict(total=r2(v["total"]), st=v["st"], pts=r2(v["pts"]), bench=r2(v["bench"]),
+                              wk=v["wk"], avg=r2(v["pts"] / v["st"]) if v["st"] else None, best=v["best"],
+                              drafted=v["drafted"], keepers=v["keepers"], added=v["added"],
+                              dropped=v["dropped"], rings=v["rings"], seasons=v["seasons"])
+                for pi, v in pa.items()}
+    out["playersAll"] = players_agg({s["year"] for s in S})
+    out["playersBy"] = {str(s["year"]): players_agg({s["year"]}) for s in S}
 
     # ------------------------------------------------------------------ records
     recs = []
@@ -661,7 +667,7 @@ def compute(D, starter_stats):
 
     def SV(key):
         return [dict(m=e["m"], y=e["y"], tid=e["tid"], v=e[key]) for e in SE if e["games"]]
-    add("s-score", "season", "Results", "Season score", "Our 0-100 grade of a regular season.", SV("score"), "", "Lowest season score", reign=True)
+    add("s-score", "season", "Results", "Season score", "Our 0–100 grade of a regular season.", SV("score"), "", "Lowest season score", reign=True)
     add("s-wins", "season", "Results", "Most wins", "Regular-season wins.", SV("w"), "wins", reign=True)
     add("s-losses", "season", "Results", "Most losses", "Regular-season losses.", SV("l"), "losses")
     add("s-apw", "season", "Results", "Most all-play wins", "All-play wins in a season.", SV("apW"), "wins", reign=True)
@@ -934,8 +940,8 @@ BADGES = [
     ("lastplace", "Last place", "bad", "Hardware", "Finished dead last."),
     ("rockbottom", "Rock bottom", "bad", "Hardware", "Last in record, points and all-play in the same season."),
     ("gold", "Gold season", "good", "Season", "Season score of 70 or higher."),
-    ("silver", "Silver season", "good", "Season", "Season score of 60-69."),
-    ("bronze", "Bronze season", "good", "Season", "Season score of 50-59."),
+    ("silver", "Silver season", "good", "Season", "Season score of 60–69."),
+    ("bronze", "Bronze season", "good", "Season", "Season score of 50–59."),
     ("rough", "Rough year", "bad", "Season", "Season score under 40."),
     ("gauntlet", "The gauntlet", "good", "Season", "Toughest schedule of the season."),
     ("cupcake", "Cupcake schedule", "bad", "Season", "Easiest schedule of the season."),

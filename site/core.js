@@ -23,7 +23,8 @@ const done = S.filter(s => s.champ);
 const pn = i => PL[i] ? PL[i][0] : '?', ppos = i => PL[i] ? PL[i][1] : '', pnfl = i => PL[i] ? PL[i][2] : '';
 const SLOTN = {0: 'QB', 2: 'RB', 4: 'WR', 6: 'TE', 23: 'FLEX', 16: 'D/ST', 17: 'K', 20: 'BN', 21: 'IR'};
 const isBench = sl => sl === 20 || sl === 21;
-const go = h => { location.hash = h; };
+// dropdowns and in-page pickers go through here: staying on the same page keeps your place
+const go = h => { render.nav = render.keep = true; location.hash = h; };
 const mids = Object.keys(X.managers).sort((a, b) => mname(a).localeCompare(mname(b)));
 const COLORS = ['#39ff5a', '#4fc3f7', '#ff8a65', '#ffd54f', '#ba68c8', '#4db6ac', '#f06292', '#e8efe9', '#90a4ae', '#c9a27e', '#7986cb', '#e57373'];
 const mcolor = m => COLORS[mids.indexOf(m) % COLORS.length];
@@ -53,6 +54,8 @@ const ICONS = {
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   award: '<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.500-8"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/>',
+  shield: '<path d="M12 3 4.5 5.8V11c0 4.600 3.100 8.300 7.500 10 4.400-1.700 7.500-5.400 7.500-10V5.800z"/><path d="m9 11.500 2.200 2.200L15.200 9.700"/>',
+  rules: '<path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
   flame: '<path d="M12 3c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-1.700.7-3 1.500-4 .3 1.500 1 2.200 2 2.500C10 9 10.500 5.500 12 3z"/>',
   snow: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
@@ -66,7 +69,7 @@ const medal = place => `<span class="md md${place}" title="${['Champion', 'Runne
 const medals = (t, s, b) => medal(1).repeat(t || 0) + medal(2).repeat(s || 0) + medal(3).repeat(b || 0);
 // every section of the site: [link, icon, name] (menu sheet and the home page tiles)
 const SECTIONS = [['#/history', 'clock', 'History'], ['#/season', 'calendar', 'Seasons'], ['#/games', 'football', 'Gamecenter'], ['#/recap', 'news', 'Weekly recap'], ['#/playoffs', 'trophy', 'Playoffs'], ['#/draft', 'list', 'Draft'],
-  ['#/moves', 'swap', 'Transactions'], ['#/players', 'user', 'Players'], ['#/versus', 'versus', 'Versus'], ['#/records', 'chart', 'Record book'], ['#/badges', 'award', 'Achievements'], ['#/managers', 'users', 'Managers'], ['#/about', 'info', 'How stats work']];
+  ['#/moves', 'swap', 'Transactions'], ['#/players', 'user', 'Players'], ['#/versus', 'versus', 'Versus'], ['#/records', 'chart', 'Record book'], ['#/badges', 'award', 'Achievements'], ['#/managers', 'users', 'Managers'], ['#/league', 'shield', 'League info'], ['#/about', 'info', 'How stats work']];
 const hotcold = tag => pill(ic(tag === 'hot' ? 'flame' : 'snow') + ' ' + tag, tag);
 const bicon = kind => ic(kind === 'good' ? 'award' : 'alert', kind === 'good' ? 'good' : 'bad');
 
@@ -128,8 +131,8 @@ function table(cols, rows, opts = {}) {
   const lab = cols.map(c => esc(String(c.t).replace(/<[^>]+>/g, '')));
   const th = cols.map((c, i) => `<th class="${c.l ? 'l' : ''}" data-i="${i}">${c.t}</th>`).join('');
   const html = c => String(c && typeof c === 'object' && 'h' in c ? c.h : c);
-  // phones: a table with several team/manager columns reads better as one card per row
-  const stack = opts.stack ?? rows[0].filter(c => html(c).includes('class="chip"')).length > 1;
+  // phones: a table with three or more team/manager columns reads better as one card per row
+  const stack = opts.stack ?? rows[0].filter(c => html(c).includes('class="chip"')).length > 2;
   const tr = rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.map((c, i) => {
     const v = c && typeof c === 'object' && 'h' in c ? c : {h: c};
     return `<td class="${cols[i] && cols[i].l ? 'l' : ''}" data-l="${lab[i] || ''}"${v.v != null ? ` data-v="${v.v}"` : ''}>${v.h == null ? '–' : v.h}</td>`;
@@ -138,7 +141,25 @@ function table(cols, rows, opts = {}) {
 }
 const tabs = (items, cur) => `<nav class="tabs">${items.map(([id, label, href]) => `<a href="${href}" class="${id === cur ? 'on' : ''}">${label}</a>`).join('')}</nav>`;
 const select = (label, opts, cur) => `<label class="sel"><span>${label}</span><select onchange="go(this.value)">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-const yearOpts = (base, cur, withAll) => (withAll ? [[base + 'all', 'All seasons']] : []).concat(S.slice().reverse().map(s => [base + s.year, String(s.year)]));
+// position filter: 'DST' in links because 'D/ST' would split the route
+const POSF = ['ALL', 'QB', 'RB', 'WR', 'TE', 'K', 'DST'];
+const posOf = p => POSF.includes(p) ? p : 'ALL';
+const posName = p => p === 'DST' ? 'D/ST' : p === 'ALL' ? 'All' : p;
+const isPos = (pi, p) => p === 'ALL' || ppos(pi).replace('/', '') === p;
+const posTabs = (hrefOf, cur) => tabs(POSF.map(p => [p, posName(p), hrefOf(p)]), cur);
+// head-to-head between two managers, all time or in one season (from the saved game list)
+function h2hFor(a, b, y = 'all') {
+  const r = X.h2h[a] && X.h2h[a][b]; if (!r || y === 'all') return r || null;
+  const g = r.g.filter(x => x[0] === +y); if (!g.length) return null;
+  let streak = ''; g.forEach(x => { streak = streak && streak[0] === x[4] ? x[4] + (+streak.slice(1) + 1) : x[4] + 1; });
+  const n = k => g.filter(x => x[4] === k).length;
+  return {w: n('W'), l: n('L'), t: n('T'), pf: g.reduce((q, x) => q + x[2], 0), pa: g.reduce((q, x) => q + x[3], 0), streak, g};
+}
+// season picker for league-wide pages: all time or one season (hrefOf turns the choice into a link)
+const YEARS = ['all'].concat(S.slice().reverse().map(s => String(s.year)));
+const inYear = (y, yr) => y === 'all' || +y === yr;
+const yearOf = y => YEARS.includes(String(y)) ? String(y) : 'all';
+const seasonSel = (hrefOf, cur, label = 'Season') => select(label, YEARS.map(y => [hrefOf(y), y === 'all' ? 'All time' : y]), hrefOf(cur));
 
 // sortable tables (tap a header)
 document.addEventListener('click', e => {
@@ -383,11 +404,20 @@ const CATS = [['career', 'All-time'], ['season', 'Season'], ['matchup', 'Matchup
 // ---------------------------------------------------------------- router
 const PAGES = {};
 const TITLES = {};
+// Scroll: a new page starts at the top; a dropdown or tab on the same page keeps your place;
+// the browser's back/forward buttons return to where you were.
+const SCROLL = {};
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  render.nav = true; if (a.closest('.tabs')) render.keep = true;
+});
 function render() {
   const h = location.hash.replace(/^#\/?/, '');
   const parts = h.split('/').filter(Boolean).map(decodeURIComponent);
   const key = parts[0] || 'home';
   const fn = PAGES[key] || PAGES.home;
+  const y = render.keep && key === render.key ? scrollY : !render.nav && SCROLL[location.hash] != null ? SCROLL[location.hash] : 0;
   let html;
   CH.length = 0;
   try { html = fn(...parts.slice(1)); }
@@ -395,11 +425,14 @@ function render() {
   $('#main').innerHTML = html;
   try { drawCharts(); markScroll(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   document.querySelectorAll('.bnav a').forEach(a => a.classList.toggle('on', (a.dataset.k || '').split(' ').includes(key)));
+  // keep the chosen tab in view when a tab row is wider than the screen
+  document.querySelectorAll('.tabs').forEach(n => { const on = n.querySelector('.on'); if (on) n.scrollLeft = on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2; });
   $('#ptitle').textContent = TITLES[key] || '';
   document.title = (TITLES[key] ? TITLES[key] + ' · ' : '') + (D.siteName || 'League history');
   closeMenu();
-  if (!render.keepScroll) window.scrollTo(0, 0);
-  render.keepScroll = false;
+  window.scrollTo(0, y);
+  SCROLL[location.hash] = y;
+  render.nav = render.keep = false; render.key = key;
 }
 // tables wider than the screen fade out on the side that has more to scroll to
 function markScroll() {
@@ -417,4 +450,5 @@ function markScroll() {
 document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('tw')) e.target.classList.toggle('mr', e.target.scrollWidth - e.target.clientWidth - e.target.scrollLeft > 4); }, true);
 addEventListener('resize', markScroll);
 function closeMenu() { document.body.classList.remove('menu'); }
-addEventListener('hashchange', render);
+// remember where the page being left was scrolled to, then draw the new one
+addEventListener('hashchange', e => { if (e.oldURL) SCROLL[new URL(e.oldURL).hash] = scrollY; render(); });

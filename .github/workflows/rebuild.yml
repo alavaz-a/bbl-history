@@ -55,7 +55,7 @@ jobs:
 
       # Render every page in headless Chrome; a broken build never replaces the live site
       - name: Test every page
-        run: python3 tests/route_test.py
+        run: python3 tests/route_test.py && python3 tests/scroll_test.py
 
       - uses: actions/upload-pages-artifact@v5
         with:

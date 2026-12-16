@@ -206,7 +206,22 @@ def load_season(folder):
     picks = []
     for p in d.get("draftDetail", {}).get("picks", []):
         picks.append(dict(r=p["roundId"], n=p["overallPickNumber"], team=p["teamId"], pi=P(p["playerId"]),
-                          keeper=bool(p.get("keeper")), sp=season_pts.get(p["playerId"])))
+                          keeper=bool(p.get("keeper")), sp=season_pts.get(p["playerId"]),
+                          auto=bool(p.get("autoDraftTypeId"))))
+    # ESPN extras per team: home/away record, streak, waiver order, ESPN's projected ranks,
+    # playoff clinch status, trade block and stat totals of started players
+    for t in d["teams"]:
+        r = t.get("record", {})
+        side = lambda k: [r.get(k, {}).get("wins", 0), r.get(k, {}).get("losses", 0), r.get(k, {}).get("ties", 0)]
+        ov = r.get("overall", {})
+        teams[t["id"]]["x"] = dict(
+            home=side("home"), away=side("away"),
+            streak=[ov.get("streakType"), ov.get("streakLength", 0)],
+            waiver=t.get("waiverRank"), proj0=t.get("draftDayProjectedRank") or None,
+            proj=t.get("currentProjectedRank") or None, clinch=t.get("playoffClinchType"),
+            block=[P(int(pid)) for pid, v in ((t.get("tradeBlock") or {}).get("players") or {}).items()
+                   if v == "ON_THE_BLOCK"],
+            stats={k: round(v, 1) for k, v in (t.get("valuesByStat") or {}).items() if v})
 
     # adds, drops and trades, worked out from week-to-week roster changes
     moves, trades = [], []
@@ -306,7 +321,27 @@ def load_season(folder):
         champ = g["h"] if g["win"] == "HOME" else g["a"]
     slots = {SLOT[int(k)]: v for k, v in d["settings"]["rosterSettings"]["lineupSlotCounts"].items()
              if v and int(k) in SLOT}
-    return dict(year=year, league=d["settings"]["name"], leagueId=d["id"], members=members,
+    st_ = d["settings"]; sc_ = st_["scoringSettings"]; aq = st_["acquisitionSettings"]
+    dr = st_["draftSettings"]; tr_ = st_["tradeSettings"]; stat_ = d.get("status") or {}
+    # league rules as ESPN has them. Scoring: [stat id, points]; D/ST-only items carry their
+    # points in an override for slot 16.
+    info = dict(
+        scoring=[[it["statId"], it.get("points") or (it.get("pointsOverrides") or {}).get("16") or 0]
+                 for it in sc_["scoringItems"]],
+        scoringType=sc_.get("scoringType"), rankType=sc_.get("playerRankType"),
+        waiver=dict(type=aq.get("acquisitionType"), faab=bool(aq.get("isUsingAcquisitionBudget")),
+                    budget=aq.get("acquisitionBudget"), hours=aq.get("waiverHours"),
+                    limit=aq.get("acquisitionLimit")),
+        draft=dict(type=dr.get("type"), date=dr.get("date"), keepers=dr.get("keeperCount"),
+                   clock=dr.get("timePerSelection"), order=dr.get("pickOrder") or []),
+        trade=dict(deadline=tr_.get("deadlineDate"), review=tr_.get("revisionHours"),
+                   veto=tr_.get("vetoVotesRequired")),
+        playoff=dict(len=ss.get("playoffMatchupPeriodLength", 1), tie=ss.get("playoffSeedingRule"),
+                     reseed=bool(ss.get("playoffReseed"))),
+        created=stat_.get("activatedDate"), firstWeek=stat_.get("firstScoringPeriod"),
+        finalWeek=stat_.get("finalScoringPeriod"),
+        creator=next((m["id"] for m in d.get("members", []) if m.get("isLeagueCreator")), None))
+    return dict(year=year, league=d["settings"]["name"], info=info, members=members,
                 teams=list(teams.values()), regPeriods=reg_periods, playoffTeams=playoff_teams,
                 periodWeeks={str(k): v for k, v in period_weeks.items()},
                 games=games, picks=picks, champ=champ, finalPeriod=final_period, regDone=reg_done,
@@ -337,6 +372,7 @@ def main():
     for s in seasons:
         for t in s["teams"]:
             t["owner"] = ids.get(t["owner"], "m0")
+        s["info"]["creator"] = ids.get(s["info"]["creator"])
     data = dict(siteName=SITE_NAME, built=datetime.date.today().strftime("%b %d, %Y").replace(" 0", " "),
                 managers={ids[g]: n for g, n in managers.items()},
                 players=PLAYERS, seasons=seasons)

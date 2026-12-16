@@ -25,7 +25,12 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    milestones, badges, feed). Managers get short ids (m1, m2...); only first names are published.
 3. `build_site.py` assembles `_site/` (index.html with site/*.js + data inlined, logo, icons, manifest).
    The app is a single-page, hash-routed, mobile-first site (site/index.html = shell + CSS,
-   site/core.js = helpers/router/charts, site/pages_[a-d].js = pages).
+   site/core.js = helpers/router/charts, site/pages_[a-e].js = pages; pages_e.js is the League
+   info page: story, timeline, rules and scoring from each season's ESPN settings, exported by
+   build_data.py as `season.info`; the league-deleted date is a constant there).
+   League-wide pages take a season in the route (`all` or a year) via `seasonSel()`; routes use
+   `all` placeholders, never empty segments, and `DST` for D/ST. Dropdowns and tabs keep the scroll
+   position, a new page starts at the top, back/forward restore it (see `render()`).
    Charts are drawn by `drawCharts()` after each render at the box's real pixel width (line, bar,
    scatter in core.js; tap for values). Icons are the inline SVG set `ICONS` in core.js: no emoji.
    Team logos: ESPN stock art is hot-linked; custom ones (ESPN uploads need a login, other hosts
@@ -38,10 +43,11 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
 4. `tests/route_test.py` renders every route in headless Chrome and fails on exceptions or NaN/undefined
    text. `tests/phone.sh '#/route' out.png [height] [scroll]` screenshots a page at iPhone width (375px frame);
    `tests/text.sh '#/route'` prints a page's visible text for proofreading.
+   `tests/scroll_test.py` checks the scroll rules above (dropdown, tab, link, back button).
 
 ## GitHub Action (.github/workflows/rebuild.yml)
 
-Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/route_test.py before deploying. It checks out the private repo with a
+Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/route_test.py and tests/scroll_test.py before deploying. It checks out the private repo with a
 read-only deploy key (secret BACKUP_DEPLOY_KEY) and downloads the new league from ESPN with no
 cookies (the league is meant to be "viewable to public"), or with secrets ESPN_S2 / ESPN_SWID if
 set. If the download fails it still deploys from the saved copy, then a "check" job fails the run

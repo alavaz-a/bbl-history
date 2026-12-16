@@ -26,28 +26,29 @@ function matchupPreview(s, g) {   // g may be an upcoming game {p, h, a, tier}
   const side = tid => `<div class="pv">${tlogo(s, tid, 30)}<div><b>${esc(team(s, tid).name)}</b><div class="sub">${esc(mname(mgrOf(s, tid)))} · ${recordBefore(s, tid, g.p)} · streak ${teamStreak(s, tid, g.p)}</div></div></div>`;
   return `<div class="preview">${g.tier && g.tier !== 'NONE' ? `<span class="tag">${periodLabel(s, g.p, g.tier)}</span>` : ''}${side(g.h)}${side(g.a)}<div class="sub">Head to head: ${rec(hh.w, hh.l, hh.t)}${hh.streak ? ' · ' + esc(mname(gm.hm)) + ' streak ' + hh.streak : ''}${hh.last ? ` · last met ${hh.last.o.y} wk ${hh.last.o.p}: ${f2(hh.last.ms)}–${f2(hh.last.os)}` : ''}</div></div>`;
 }
-PAGES.games = (y, p) => {
-  const s = SY(y) || latest; y = s.year;
+PAGES.games = (y, p, scope = 'all') => {
+  const s = SY(y) || latest; y = s.year; scope = yearOf(scope);
   const ps = [...new Set(G.filter(g => g.s === s).map(g => g.p))].sort((a, b) => b - a);
   p = +p || ps[0];
   const wg = G.filter(g => g.s === s && g.p === p);
   const avgBy = S.map(z => { const gs = G.filter(g => g.s === z && g.reg); const sc = gs.flatMap(g => [g.hs, g.as]); return sc.length ? [sc.reduce((a, b) => a + b, 0) / sc.length, Math.max(...sc), Math.min(...sc)] : [null, null, null]; });
-  const cat = (title, list, note) => sec(title, `<div class="games">${list.slice(0, 6).map(g => gameCard(g, `${g.y} · ${g.reg ? 'wk ' + g.p : periodLabel(g.s, g.p, g.tier)}`)).join('')}</div>`, note);
-  const reg = G.filter(g => g.reg);
+  const cat = (title, list, note) => list.length ? `<h3>${title}</h3><div class="games">${list.slice(0, 6).map(g => gameCard(g, `${g.y} · ${g.reg ? 'wk ' + g.p : periodLabel(g.s, g.p, g.tier)}`)).join('')}</div>${note ? `<p class="note">${note}</p>` : ''}` : '';
+  const GA = G.filter(g => inYear(scope, g.y)), reg = GA.filter(g => g.reg);
   const imp = g => g.comb / 10 - g.margin + (g.tier === 'WINNERS_BRACKET' ? 40 + (g.p === g.s.finalPeriod ? 40 : 0) : 0);
   const sc = wg.flatMap(g => [g.hs, g.as]);
   return `<div class="ph"><h1>Gamecenter</h1></div>
-  <div class="row">${select('Season', S.slice().reverse().map(z => [`#/games/${z.year}`, String(z.year)]), `#/games/${y}`)}${select('Week', ps.map(q => [`#/games/${y}/${q}`, periodLabel(s, q, (G.find(g => g.s === s && g.p === q) || {}).tier)]), `#/games/${y}/${p}`)}</div>
+  <div class="row">${select('Season', S.slice().reverse().map(z => [`#/games/${z.year}/latest/${scope}`, String(z.year)]), `#/games/${y}/latest/${scope}`)}${select('Week', ps.map(q => [`#/games/${y}/${q}/${scope}`, periodLabel(s, q, (G.find(g => g.s === s && g.p === q) || {}).tier)]), `#/games/${y}/${p}/${scope}`)}</div>
   ${sc.length ? stats([card('Average score', f1(sc.reduce((a, b) => a + b, 0) / sc.length)), card('High', f2(Math.max(...sc))), card('Low', f2(Math.min(...sc))), card('Total points', f0(sc.reduce((a, b) => a + b, 0)))]) : ''}
   ${sec(`${periodLabel(s, p, (wg[0] || {}).tier)} matchups <a class="more" href="#/recap/${y}/${p}">Recap →</a>`, `<div class="games">${wg.map(g => { const hh = h2hBefore(g); return gameCard(g, `${g.tier !== 'NONE' ? periodLabel(s, g.p, g.tier) + ' · ' : ''}H2H before: ${esc(mname(g.hm))} ${rec(hh.w, hh.l, hh.t)}`); }).join('')}</div>`)}
   ${(s.upcoming || []).length ? sec('Up next', `<div class="games">${s.upcoming.filter(u => u.p === Math.min(...s.upcoming.map(x => x.p))).map(u => matchupPreview(s, u)).join('')}</div>`) : ''}
   ${sec('Average matchup score by season', barChart(S.map(z => String(z.year)), [{label: 'Low', color: C_DIM, vals: avgBy.map(a => a[2])}, {label: 'Average', color: C_ACC, vals: avgBy.map(a => a[0])}, {label: 'High', color: C_BLUE, vals: avgBy.map(a => a[1])}]), 'Lowest, average and highest team score in a regular-season week.')}
-  ${cat('Top matchups', G.slice().sort((a, b) => imp(b) - imp(a)), 'Ranked by stakes, scoring and closeness.')}
-  ${cat('Shootouts', reg.slice().sort((a, b) => b.comb - a.comb), 'Highest combined scores (regular season).')}
-  ${cat('Blowouts', reg.slice().sort((a, b) => b.margin - a.margin))}
-  ${cat('Nailbiters', G.slice().sort((a, b) => a.margin - b.margin))}
-  ${cat('Snoozers', reg.slice().sort((a, b) => a.comb - b.comb), 'Lowest combined scores.')}
-  ${cat('Championships', G.filter(g => g.tier === 'WINNERS_BRACKET' && g.p === g.s.finalPeriod).sort((a, b) => b.y - a.y))}
+  ${sec(`Games to remember ${seasonSel(yy => `#/games/${y}/${p}/${yy}`, scope, 'From')}`,
+    cat('Top matchups', GA.slice().sort((a, b) => imp(b) - imp(a)), 'Ranked by stakes, scoring and closeness.') +
+    cat('Shootouts', reg.slice().sort((a, b) => b.comb - a.comb), 'Highest combined scores (regular season).') +
+    cat('Blowouts', reg.slice().sort((a, b) => b.margin - a.margin)) +
+    cat('Nailbiters', GA.slice().sort((a, b) => a.margin - b.margin)) +
+    cat('Snoozers', reg.slice().sort((a, b) => a.comb - b.comb), 'Lowest combined scores.') +
+    cat('Championships', GA.filter(g => g.tier === 'WINNERS_BRACKET' && g.p === g.s.finalPeriod).sort((a, b) => b.y - a.y)))}
   `;
 };
 
