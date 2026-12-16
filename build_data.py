@@ -77,10 +77,22 @@ def week_stat(pl, period, year, source):
             return s
     return None
 
-def line_of(st):
+def line_of(st, pos=""):
+    """Short box-score line. Kickers: field goals and extra points made/tried (83/84, 86/87).
+    D/ST: sacks 99, interceptions 95, fumbles recovered 96, touchdowns 105, points allowed 120,
+    yards allowed 127."""
+    st = st or {}
+    n = lambda k: int(st.get(k) or 0)
+    if pos == "K" and (st.get("84") or st.get("87")):
+        return f"{n('83')}/{n('84')} FG, {n('86')}/{n('87')} XP"
+    if pos == "D/ST" and st:
+        parts = [f"{n(k)} {lab}" for k, lab in (("99", "Sack"), ("95", "Int"), ("96", "FR"), ("105", "TD")) if st.get(k)]
+        if "120" in st or "127" in st:
+            parts += [f"{n('120')} PA", f"{n('127')} YdA"]
+        return ", ".join(parts)
     out = []
     for k, lab in LINE:
-        v = (st or {}).get(k)
+        v = st.get(k)
         if v:
             out.append(f"{int(v) if float(v).is_integer() else round(v, 1)} {lab}")
     return ", ".join(out)
@@ -190,7 +202,7 @@ def load_season(folder):
                     pl = e.get("playerPoolEntry", {}).get("player", {})
                     act, proj = week_stat(pl, wk, year, 0), week_stat(pl, wk, year, 1)
                     rows.append([P(pid), sl, pts, round(proj["appliedTotal"], 2) if proj else None,
-                                 line_of(act and act.get("stats"))])
+                                 line_of(act and act.get("stats"), names.get(pid, ("", "", ""))[1])])
                     if sl not in BENCH and act:
                         # also kept for records: 83 = field goals made, 105 = D/ST touchdowns
                         STARTER_STATS[(year, wk, tid, P(pid))] = {k: v for k, v in act.get("stats", {}).items()
@@ -215,7 +227,7 @@ def load_season(folder):
                     pl = e.get("playerPoolEntry", {}).get("player", {})
                     act, proj = week_stat(pl, wk, year, 0), week_stat(pl, wk, year, 1)
                     rows.append([P(pid), sl, pts, round(proj["appliedTotal"], 2) if proj else None,
-                                 line_of(act and act.get("stats"))])
+                                 line_of(act and act.get("stats"), names.get(pid, ("", "", ""))[1])])
                 rows.sort(key=slot_key)
                 preview[wk][tid] = rows
 
@@ -242,11 +254,27 @@ def load_season(folder):
             streak=[ov.get("streakType"), ov.get("streakLength", 0)],
             waiver=t.get("waiverRank"), proj0=t.get("draftDayProjectedRank") or None,
             proj=t.get("currentProjectedRank") or None, clinch=t.get("playoffClinchType"),
+            # ESPN's own simulation: chance of making the playoffs and most likely final record
+            sim=(lambda c: dict(po=round(100 * c["playoffPct"], 1), w=(c.get("modeRecord") or {}).get("wins"),
+                                l=(c.get("modeRecord") or {}).get("losses")) if c and c.get("playoffPct") is not None else None)(t.get("currentSimulationResults")),
             # trade block: only players still on this team's roster
             block=[P(int(pid)) for pid, v in ((t.get("tradeBlock") or {}).get("players") or {}).items()
                    if v == "ON_THE_BLOCK" and int(pid) in
                    {e["playerId"] for e in t.get("roster", {}).get("entries", [])}],
             stats={k: round(v, 1) for k, v in (t.get("valuesByStat") or {}).items() if v})
+
+    # ESPN's snapshot of each rostered player at the time of the download: injury status,
+    # % of ESPN leagues that roster and start him, average draft position, ESPN's season rank
+    espn = {}
+    for t in d["teams"]:
+        for e in t.get("roster", {}).get("entries", []):
+            ppe = e.get("playerPoolEntry", {}); pl = ppe.get("player", {}); own = pl.get("ownership") or {}
+            rt = (ppe.get("ratings") or {}).get("0") or {}
+            espn[str(P(e["playerId"]))] = [pl.get("injuryStatus") or e.get("injuryStatus"),
+                                           round(own["percentOwned"], 1) if own.get("percentOwned") is not None else None,
+                                           round(own["percentStarted"], 1) if own.get("percentStarted") is not None else None,
+                                           round(own["averageDraftPosition"], 1) if own.get("averageDraftPosition") else None,
+                                           rt.get("positionalRanking") or None, rt.get("totalRanking") or None]
 
     # adds, drops and trades, worked out from week-to-week roster changes
     moves, trades = [], []
@@ -356,7 +384,11 @@ def load_season(folder):
         scoringType=sc_.get("scoringType"), rankType=sc_.get("playerRankType"),
         waiver=dict(type=aq.get("acquisitionType"), faab=bool(aq.get("isUsingAcquisitionBudget")),
                     budget=aq.get("acquisitionBudget"), hours=aq.get("waiverHours"),
-                    limit=aq.get("acquisitionLimit")),
+                    limit=aq.get("acquisitionLimit"), days=aq.get("waiverProcessDays") or []),
+        roster=dict(limits={POS[int(k)]: v for k, v in (st_["rosterSettings"].get("positionLimits") or {}).items()
+                            if int(k) in POS and v and v > 0},
+                    lock=st_["rosterSettings"].get("lineupLocktimeType")),
+        tie=sc_.get("matchupTieRule"),
         draft=dict(type=dr.get("type"), date=dr.get("date"), keepers=dr.get("keeperCount"),
                    clock=dr.get("timePerSelection"), order=dr.get("pickOrder") or []),
         trade=dict(deadline=tr_.get("deadlineDate"), review=tr_.get("revisionHours"),
@@ -370,7 +402,7 @@ def load_season(folder):
                 teams=list(teams.values()), regPeriods=reg_periods, playoffTeams=playoff_teams,
                 periodWeeks={str(k): v for k, v in period_weeks.items()},
                 games=games, picks=picks, champ=champ, finalPeriod=final_period, regDone=reg_done,
-                realLineups=real, lineups=lineups, preview=preview,
+                realLineups=real, lineups=lineups, preview=preview, espn=espn,
                 seasonPts={str(PIDX[pid]): v for pid, v in season_pts.items() if pid in PIDX}, rosters=rosters, moves=moves, trades=trades,
                 slots=slots, topPerfs=sorted(perfs, key=lambda x: -x["pts"])[:25],
                 upcoming=upcoming, tx=tx, offers={str(k): v for k, v in offers.items()},

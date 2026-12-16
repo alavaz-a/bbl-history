@@ -76,14 +76,21 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    Design: `site/theme.css` is the look the owner picked on 2026-12-16 ("option B": neon green
    glass cards, floating glass bottom bar), layered after the base CSS in index.html. Headless
    screenshots sometimes draw the bottom bar empty; real Chrome draws it fine.
-4. `tests/route_test.py` renders every route in headless Chrome and fails on exceptions or NaN/undefined
-   text. `tests/phone.sh '#/route' out.png [height] [scroll]` screenshots a page at iPhone width (375px frame);
+4. `tests/route_test.py` draws every route in headless Chrome (via `render.route`, NOT
+   history.replaceState: Chrome ignores those after ~200 in a row, which once made this test
+   re-check one page thousands of times) and fails on exceptions, NaN/undefined/null text, anything
+   wider than a 375px phone, undrawn charts, and any in-page link that leads to a broken page.
+   `tests/data_test.py` checks that numbers in data.json agree with each other.
+   Before a release also test the two states today's data cannot show: seasons all finished
+   (build data from the old league folder only) and a new season with no games (a doctored copy
+   of the newest season.json: winners UNDECIDED, no picks, empty rosters). `hasGames(s)` guards
+   the pages for the second one. `tests/phone.sh '#/route' out.png [height] [scroll]` screenshots a page at iPhone width (375px frame);
    `tests/text.sh '#/route'` prints a page's visible text for proofreading.
    `tests/scroll_test.py` checks the scroll rules above (dropdown, tab, link, back button).
 
 ## GitHub Action (.github/workflows/rebuild.yml)
 
-Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/route_test.py, tests/scroll_test.py and tests/gate_test.py before deploying. It checks out the private repo with a
+Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/data_test.py, tests/route_test.py, tests/scroll_test.py and tests/gate_test.py before deploying. It checks out the private repo with a
 read-only deploy key (secret BACKUP_DEPLOY_KEY) and downloads the new league from ESPN with no
 cookies (the league is meant to be "viewable to public"), or with secrets ESPN_S2 / ESPN_SWID if
 set. If the download fails it still deploys from the saved copy, then a "check" job fails the run

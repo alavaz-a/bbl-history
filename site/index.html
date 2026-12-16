@@ -34,7 +34,7 @@ h1{font-size:26px}h2{font-size:20px;margin:0 0 10px;display:flex;flex-wrap:wrap;
 .top .tt{flex:1;min-width:0}.top .lg{font:700 18px/1 var(--disp);text-transform:uppercase;color:var(--acc);text-shadow:0 0 12px rgba(57,255,90,.4)}
 .top .pt{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;padding:0}.top button .ic{width:20px;height:20px}
-main{max-width:980px;margin:0 auto;padding:14px 12px;min-width:0;overflow-x:clip}
+main{max-width:980px;margin:0 auto;padding:14px max(12px,env(safe-area-inset-right)) 14px max(12px,env(safe-area-inset-left));min-width:0;overflow-x:clip}
 .two>*,.lineups>*,.games>*,.stats>*,.awards>*,.cards>*,.badges>*,.recs>*,.sec,.box{min-width:0}
 /* bottom nav */
 .bnav{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;background:rgba(9,15,11,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -115,7 +115,7 @@ table.grid td{text-align:center;font-size:13px}table.grid td.l{text-align:left}t
 .tabs a{flex:none;font:600 15px/1 var(--disp);text-transform:uppercase;letter-spacing:.03em;padding:9px 12px;border-radius:8px;border:1px solid var(--line);color:var(--mut)}
 .tabs a.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
 .sel{display:inline-flex;align-items:center;gap:8px;font:500 13px/1.2 var(--body);text-transform:none;letter-spacing:0;color:var(--mut)}h2 .sel{margin-left:auto}
-select,input{font:500 15px/1.2 var(--body);color:var(--ink);background:var(--s1);border:1px solid var(--line);border-radius:8px;padding:9px 10px;max-width:100%}
+select,input{font:500 16px/1.2 var(--body);color:var(--ink);background:var(--s1);border:1px solid var(--line);border-radius:8px;padding:9px 10px;max-width:100%}
 .search input{width:100%;margin:4px 0 8px}
 /* champions + podium */
 .champs{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.champs::-webkit-scrollbar{display:none}

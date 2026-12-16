@@ -106,7 +106,7 @@ function reignsPage(scope) {
   ${sec('Longest reigns', table([{t: '#'}, {t: 'Record', l: 1}, {t: 'Holder', l: 1}, {t: 'Length'}, {t: 'From'}], all.slice(0, 15).map((z, i) => [i + 1, `<a href="#/record/${z.r.id}">${esc(z.r.name)}</a>`, mchip(z.x.m), {h: unit(z.n) + (z.cur ? ' <span class="pill good">current</span>' : ''), v: z.n}, `${z.x.y}${z.x.wk ? ' wk ' + z.x.wk : ''}`]), {sort: false, stack: false}))}`;
 }
 PAGES.record = (id, which = 'top', y = 'all') => {
-  const r = RECS[id]; if (!r) return empty('Record not found.');
+  const r = RECS[id]; if (!r) return notFound('Record');
   if (which !== 'bottom' || !r.bottom) which = 'top';
   const full = which === 'bottom' ? r.bottom : r.top;
   const yrs = [...new Set(full.map(x => x.y).filter(Boolean))].sort((a, b) => b - a);
@@ -153,7 +153,7 @@ PAGES.badges = (m = 'all', kind = 'good', y = 'all') => {
   }
   const C = X.managers[m];
   const mine = B.map(b => [b, b.earned.filter(e => e.m === m)]).filter(([, e]) => e.length);
-  const medals = S.filter(s => inYear(y, s.year)).map(s => { const A = XS(s.year).awards; const t = s.teams.find(t => t.owner === m); if (!t) return ''; const pl = A.champ === t.id ? 1 : A.second === t.id ? 2 : A.third === t.id ? 3 : 0; return pl ? `<div class="medal">${medal(pl)}${s.year}<span class="sub">${esc(t.name)}</span></div>` : ''; }).join('');
+  const medals = S.filter(s => inYear(y, s.year)).map(s => { const A = XS(s.year).awards; const t = s.teams.find(t => t.owner === m); if (!t) return ''; const pl = A.champ === t.id ? 1 : A.second === t.id ? 2 : A.third === t.id ? 3 : 0; return pl ? `<div class="medal">${medal(pl)}${s.year}<span class="sub">${esc(t.name)}</span></div>` : A.last === t.id ? `<div class="medal lost">${skull()}${s.year}<span class="sub">${esc(t.name)}</span></div>` : ''; }).join('');
   const timeline = mine.flatMap(([b, es]) => es.map(e => ({b, e}))).sort((a, b) => b.e.y - a.e.y || (b.e.wk || 99) - (a.e.wk || 99));
   return head + `<div class="ph">${mlogo(m, 56)}<div><h1>${esc(mname(m))}'s trophy case</h1><div class="sub">${plural(C.medals, 'medal')} · ${plural(C.titles, 'title')} · medal score ${C.medalScore} (all-time)</div></div></div>
   ${medals ? `<div class="medals">${medals}</div>` : ''}
@@ -165,9 +165,9 @@ PAGES.badges = (m = 'all', kind = 'good', y = 'all') => {
 TITLES.managers = 'Managers';
 TITLES.manager = 'Manager';
 PAGES.managers = () => `<div class="ph"><h1>Managers</h1></div><div class="cards">${mids.map(m => { const C = X.managers[m];
-  return `<a class="tcard" href="#/manager/${m}">${mlogo(m, 48)}<div><b>${esc(mname(m))}</b><div class="sub">${C.years.join(', ')} · ${rec(C.w, C.l, C.t)} · rating ${C.rating}</div><div class="sub">${medals(C.titles, C.second, C.third)} ${C.playoffApps} playoff trip${C.playoffApps === 1 ? '' : 's'}</div></div></a>`; }).join('')}</div>`;
+  return `<a class="tcard" href="#/manager/${m}">${mlogo(m, 48)}<div><b>${esc(mname(m))}</b><div class="sub">${C.years.join(', ')} · ${rec(C.w, C.l, C.t)} · rating ${C.rating}</div><div class="sub">${medals(C.titles, C.second, C.third, C.lastPlace)} ${C.playoffApps} playoff trip${C.playoffApps === 1 ? '' : 's'}</div></div></a>`; }).join('')}</div>`;
 PAGES.manager = m => {
-  const C = X.managers[m]; if (!C) return empty('Manager not found.');
+  const C = X.managers[m]; if (!C) return notFound('Manager');
   const teams = S.map(s => [s, s.teams.find(t => t.owner === m)]).filter(([, t]) => t);
   const rows = teams.map(([s, t]) => { const T = XS(s.year).team[t.id]; return [s.year, tchip(s, t.id), rec(t.w, t.l, t.t), f1(t.pf), rec(T.apW, T.apL, T.apT), T.score, sgn(T.luck), pc(T.coach), (XS(s.year).grades[t.id] || {}).grade || '–', s.champ ? ord(t.rank) : 'seed ' + (t.seed || '–')]; });
   const hist = X.elo.history[m] || [];
@@ -177,7 +177,7 @@ PAGES.manager = m => {
   const st = C.streaks;
   return `<div class="ph">${mlogo(m, 64)}<div><h1>${esc(mname(m))}</h1><div class="sub">${plural(C.seasons, 'season')} (${C.years.join(', ')}) · league rating ${C.rating}</div></div></div>
   <div class="row"><span class="sub">Share a picture:</span><button type="button" class="btn" onclick="shareManager('${m}')">All time</button>${teams.slice().reverse().map(([s]) => `<button type="button" class="btn" onclick="shareManager('${m}', ${s.year})">${s.year}</button>`).join('')}</div>
-  ${stats([card('Record', rec(C.w, C.l, C.t), p3(C.winPct)), card('All-play', rec(C.apW, C.apL, C.apT), p3(C.apPct)), card('Points', f0(C.pf), f1(C.ppg) + ' per game'), card('Titles', C.titles, medals(C.titles, C.second, C.third) || 'no medals yet'), card('Playoffs', C.playoffApps, rec(C.poW, C.poL) + ' in playoff games'), card('Luck', sgn(C.luck), 'wins vs expected'), card('Lineup efficiency', pc(C.coach), plural(C.perfect, 'perfect week')), card('Draft value', sgn(C.draftValue)), card('Move value', sgn(C.txValue), plural(C.txCount, 'move') + ' · ' + plural(C.trades, 'trade')), card('Weekly high scores', C.highs, plural(C.topHalf, 'top-half week'))])}
+  ${stats([card('Record', rec(C.w, C.l, C.t), p3(C.winPct)), card('All-play', rec(C.apW, C.apL, C.apT), p3(C.apPct)), card('Points', f0(C.pf), f1(C.ppg) + ' per game'), card('Titles', C.titles, medals(C.titles, C.second, C.third, C.lastPlace) || 'no medals yet'), card('Playoffs', C.playoffApps, rec(C.poW, C.poL) + ' in playoff games'), card('Luck', sgn(C.luck), 'wins vs expected'), card('Lineup efficiency', pc(C.coach), plural(C.perfect, 'perfect week')), card('Draft value', sgn(C.draftValue)), card('Move value', sgn(C.txValue), plural(C.txCount, 'move') + ' · ' + plural(C.trades, 'trade')), card('Weekly high scores', C.highs, plural(C.topHalf, 'top-half week'))])}
   ${sec('Seasons', table([{t: 'Year'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}, {t: 'All-play'}, {t: 'Score'}, {t: 'Luck'}, {t: 'Lineups'}, {t: 'Draft'}, {t: 'Finish'}], rows))}
   ${hist.length ? sec('League rating', lineChart([{label: 'Rating', color: C_ACC, pts: hist.map((h, i) => [i, h[2]])}], hist.map(h => 'W' + h[1]), {ref: 1500, xgroup: hist.map(h => String(h[0])), xtitle: i => `${hist[i][0]} · week ${hist[i][1]}`}), 'Elo rating after every game. The dashed line is the 1500 everyone starts at.') : ''}
   <div class="two">
@@ -201,7 +201,7 @@ PAGES.about = () => `<div class="ph"><h1>How stats work</h1></div>
 <p><b>Season score (0–100)</b>: 50% all-play win %, 30% win %, 20% points (compared with the season's top scorer). Badges: 70+ gold, 60–69 silver, 50–59 bronze, under 40 a rough year.</p>
 <p><b>League rating</b>: an Elo rating (starts at 1500, K = 24) updated after every game, regular season and playoffs, carried across seasons by manager.</p>
 <p><b>Power rankings</b>: 45% all-play win %, 25% win %, 30% average score over the last three weeks (compared with the hottest team).</p>
-<p><b>Medals</b>: ${medal(1)} champion, ${medal(2)} runner-up, ${medal(3)} third. Medal score = 3 / 2 / 1.</p>
+<p><b>Medals</b>: ${medal(1)} champion, ${medal(2)} runner-up, ${medal(3)} third. Medal score = 3 / 2 / 1. ${skull()} marks the Fantasy Loser: last place, the bottom of the Toilet Bowl. It scores nothing and earns that season's punishment.</p>
 <h3>Lineups</h3>
 <p><b>Lineup efficiency</b>: points scored ÷ points from the best possible lineup you could have started that week (best players at QB, RB, WR, TE, K and D/ST, then the best remaining RB/WR/TE at FLEX; injured-reserve players excluded). A <b>perfect lineup</b> is 100%.</p>
 <p><b>Projection colors</b>: in lineups, green points beat ESPN's projection for that player that week; red fell short.</p>

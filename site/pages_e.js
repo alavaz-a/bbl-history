@@ -86,9 +86,12 @@ PAGES.league = y => {
     ${fact('Regular season', `Weeks ${I.firstWeek || 1}–${regEnd} (${regEnd} games each)`)}
     ${fact('Playoffs', `${s.playoffTeams} teams · ${I.playoff.len > 1 ? 'two-week rounds' : 'one-week rounds'} · ${wkRange(poWeeks)}${byes ? ` · top ${byes} seeds get a bye` : ''}`)}
     ${fact('Championship', wkRange(finalWeeks))}
+    ${fact('Tied games', I.tie === 'NONE' ? 'Stand as ties' : I.tie ? 'Broken by a tiebreaker' : '')}
     ${fact('Seeding tiebreaker', {TOTAL_POINTS_SCORED: 'Total points scored', H2H_RECORD: 'Head-to-head record', INTRA_DIVISION_RECORD: 'Division record', TOTAL_POINTS_AGAINST: 'Points against'}[I.playoff.tie] || '')}
     ${fact('Starting lineup', starters.map(([k, n]) => `${n} ${k}`).join(' · '))}
     ${fact('Bench and IR', `${slots.BE || 0} bench · ${slots.IR || 0} injured reserve`)}
+    ${fact('Roster limits', I.roster && Object.keys(I.roster.limits).length ? Object.entries(I.roster.limits).map(([k, v]) => `${v} ${k}`).join(' · ') + ' at most' : '')}
+    ${fact('Lineups lock', I.roster ? ({INDIVIDUAL_GAME: "When each player's game kicks off", FIRSTGAME_SCORINGPERIOD: 'At the first kickoff of the week'}[I.roster.lock] || '') : '')}
     ${fact('Last-place punishment', punishment(s.year))}
   </div>`;
   const moves = `<div class="list">
@@ -101,6 +104,7 @@ PAGES.league = y => {
     ${fact('Trade deadline', fmtDay(I.trade.deadline))}
     ${fact('Trade review', I.trade.review ? `${I.trade.review} hours · ${I.trade.veto} votes to veto` : '')}
     ${fact('Waivers', `${W.faab ? `Bidding with a $${W.budget} budget` : 'Standard waiver order, no bidding'} · ${W.hours ? W.hours + '-hour' : 'no'} waiver period`)}
+    ${fact('Waivers run', W.days && W.days.length ? (W.days.length >= 6 ? 'Every day except ' + ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].filter(d => !W.days.includes(d)).map(d => d[0] + d.slice(1).toLowerCase()).join(' and ') : W.days.map(d => d[0] + d.slice(1).toLowerCase()).join(', ')) : '')}
     ${fact('Pickup limit', W.limit > 0 ? `${W.limit} per season` : 'None')}
   </div>`;
   const groups = SCORE_GROUPS.map((gname, gi) => {

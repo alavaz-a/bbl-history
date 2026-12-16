@@ -64,3 +64,12 @@ function myWeek(s) {
   const head = `<a class="award mine" href="#/team/${s.year}/${t.id}">${tlogo(s, t.id, 44)}<div><div class="k">${esc(mname(m))} · ${s.year}</div><b>${esc(t.name)}</b><div class="sub">${rec(t.w, t.l, t.t)} · ${s.regDone ? 'seed' : 'currently'} ${t.seed || '–'}${pw ? ' · power rank ' + pw : ''}${status ? ' · ' + status : ''}</div></div></a>`;
   return sec('Your week', `${head}<div class="games">${next ? matchupPreview(s, next) : ''}${last ? gameCard(last, `Your last game · ${last.reg ? 'week ' + last.p : periodLabel(s, last.p, last.tier)}`) : ''}</div>${links}${change}`);
 }
+
+// ================================================================ "ADD TO HOME SCREEN" TIP
+// iPhone Safari only, and not when already opened from the home screen. Dismissed for good with the X.
+function a2hsTip() {
+  let off = false; try { off = localStorage.getItem('bbl-a2hs') === 'off'; } catch (e) {}
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+  if (off || !ios || navigator.standalone) return '';
+  return `<div class="a2hs"><span><b>Use it like an app:</b> tap the Share button in Safari, then “Add to Home Screen”.</span><button type="button" aria-label="Dismiss" onclick="try { localStorage.setItem('bbl-a2hs', 'off'); } catch (e) {} this.parentNode.remove()">×</button></div>`;
+}

@@ -55,6 +55,7 @@ const ICONS = {
   award: '<circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 8 5-3 5 3-1.500-8"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/>',
   back: '<path d="m15 5-7 7 7 7"/>',
+  skull: '<path d="M12 3a7 7 0 0 0-7 7c0 2.500 1.200 4.300 3 5.400V18a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.600c1.800-1.100 3-2.900 3-5.400a7 7 0 0 0-7-7z"/><circle cx="9.300" cy="10.800" r="1.400"/><circle cx="14.700" cy="10.800" r="1.400"/><path d="M12 13.800v.600M10.300 19v-2M13.700 19v-2"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.800-3.800"/>',
   shield: '<path d="M12 3 4.5 5.8V11c0 4.600 3.100 8.300 7.500 10 4.400-1.700 7.500-5.400 7.500-10V5.800z"/><path d="m9 11.500 2.200 2.200L15.200 9.700"/>',
   rules: '<path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 9h6M9 13h6M9 17h4"/>',
@@ -68,7 +69,9 @@ const ICONS = {
 const ic = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 // podium marks: trophy for a title, numbered medals for 2nd and 3rd
 const medal = place => `<span class="md md${place}" title="${['Champion', 'Runner-up', 'Third place'][place - 1]}">${place === 1 ? ic('trophy') : `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS.medal}<text x="12" y="18">${place}</text></svg>`}</span>`;
-const medals = (t, s, b) => medal(1).repeat(t || 0) + medal(2).repeat(s || 0) + medal(3).repeat(b || 0);
+// the Fantasy Loser's mark: last place (it carries no medal points)
+const skull = () => `<span class="md md4" title="Fantasy loser (last place)">${ic('skull')}</span>`;
+const medals = (t, s, b, last) => medal(1).repeat(t || 0) + medal(2).repeat(s || 0) + medal(3).repeat(b || 0) + skull().repeat(last || 0);
 // every section of the site: [link, icon, name] (menu sheet and the home page tiles)
 const SECTIONS = [['#/history', 'clock', 'History'], ['#/season', 'calendar', 'Seasons'], ['#/games', 'football', 'Gamecenter'], ['#/recap', 'news', 'Weekly recap'], ['#/playoffs', 'trophy', 'Playoffs'], ['#/draft', 'list', 'Draft'],
   ['#/moves', 'swap', 'Transactions'], ['#/players', 'user', 'Players'], ['#/versus', 'versus', 'Versus'], ['#/compare', 'users', 'Compare'], ['#/records', 'chart', 'Record book'], ['#/badges', 'award', 'Achievements'], ['#/managers', 'users', 'Managers'], ['#/power', 'flame', 'Power rankings'], ['#/activity', 'star', 'League activity'], ['#/league', 'shield', 'League info'], ['#/about', 'info', 'How stats work']];
@@ -118,6 +121,9 @@ function tchip(s, tid, extra = '') {
 function mchip(m, extra = '') {
   return `<span class="chip${m === render.me ? ' me' : ''}">${mlogo(m)}<span class="ct"><span class="cn">${mlink(m)}</span>${extra ? `<span class="sub">${extra}</span>` : ''}</span></span>`;
 }
+// injury tag from ESPN's latest snapshot, only while the latest season is being played
+const INJ = {QUESTIONABLE: ['Q', 'Questionable'], DOUBTFUL: ['D', 'Doubtful'], OUT: ['O', 'Out'], INJURY_RESERVE: ['IR', 'Injured reserve'], SUSPENSION: ['SUS', 'Suspended']};
+const injTag = pi => { const e = !latest.champ && latest.espn && latest.espn[pi], t = e && INJ[e[0]]; return t ? ` <span class="inj" title="${t[1]}">${t[0]}</span>` : ''; };
 function pchip(pi, extra = '') {
   return `<span class="chip">${headshot(pi)}<span class="ct"><span class="cn">${plink(pi)}</span><span class="sub">${esc(ppos(pi))}${pnfl(pi) && pnfl(pi) !== 'FA' ? ' · ' + esc(pnfl(pi)) : ''}${extra}</span></span></span>`;
 }
@@ -127,6 +133,10 @@ const sec = (title, body, note = '') => `<section class="sec"><h2>${title}</h2>$
 const box = body => `<div class="box">${body}</div>`;
 const pill = (t, cls = '') => `<span class="pill ${cls}">${t}</span>`;
 const empty = t => `<p class="empty">${t}</p>`;
+// a dead end (old link, mistyped address): say so and offer ways on
+const notFound = what => `<div class="ph"><h1>${what} not found</h1></div><p class="lede">That link does not lead anywhere. It may be from an older version of the site.</p><div class="row"><a class="btn" href="#/">Home →</a><a class="btn" href="#/season">Seasons →</a><a class="btn" href="#/players">Players →</a><a class="btn" href="#/managers">Managers →</a></div>`;
+// has this season played a game yet?
+const hasGames = s => s.games.length > 0;
 // table: cols = [{t: header, l: left-align, s: sort key type}], rows = [[cells]]; first column sticks
 function table(cols, rows, opts = {}) {
   if (!rows.length) return empty(opts.empty || 'Nothing here yet.');
@@ -415,7 +425,7 @@ document.addEventListener('click', e => {
   render.nav = true; if (a.closest('.tabs') && !a.closest('.tabs.pin')) render.keep = true;   // pinned page tabs open the new tab from its top
 });
 function render() {
-  const h = location.hash.replace(/^#\/?/, '');
+  const h = (render.route || location.hash).replace(/^#\/?/, '');   // render.route: set by the tests to draw a page without navigating
   const parts = h.split('/').filter(Boolean).map(decodeURIComponent);
   const key = parts[0] || 'home';
   const fn = PAGES[key] || PAGES.home;
@@ -427,6 +437,7 @@ function render() {
   catch (err) { console.error(err); html = `<div class="sec"><h2>Something went wrong</h2><p class="note">${esc(err.message)}</p><p><a href="#/">Back to home</a></p></div>`; window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   const main = $('#main');
   main.innerHTML = html;
+  main.dataset.route = render.route || location.hash;
   main.classList.remove('in'); void main.offsetWidth; main.classList.add('in');   // quick fade-in
   $('#backbtn').hidden = key === 'home';
   closeSearch();

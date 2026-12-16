@@ -47,6 +47,15 @@ a.preview{display:block;color:var(--ink)}.pvgo{display:block;margin-top:8px;font
 .pcn{flex:1;min-width:0;display:flex;flex-direction:column}.pcn b{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pcn .sub{font-size:11.5px}
 .pcv{flex:none;font:700 16px/1.1 var(--disp);color:var(--mut);display:flex;flex-direction:column}.pc.up .pcv{color:var(--acc)}.pcv small{font:500 10px var(--body);color:var(--mut)}
 a.li.bnp{justify-content:flex-start;color:var(--ink)}.bnp .bnn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md4{color:var(--neg)}.medal.lost{border-color:rgba(255,116,102,.5)}.medal .md4 .ic{width:30px;height:30px}
+/* touch behaviour: no double-tap zoom delay, sideways scrollers do not trigger the browser's swipe-back, the page behind an open sheet stays put */
+a,button,select,input,label{touch-action:manipulation}
+.tw,.tabs,.champs{overscroll-behavior-x:contain}
+body.menu,body.searching,body.sharing{overflow:hidden}
+.more{padding:10px 0 10px 14px;margin:-10px 0}
+.inj{display:inline-block;font:700 10px/1 var(--body);letter-spacing:.03em;padding:2px 4px;border-radius:4px;background:rgba(255,116,102,.16);color:var(--neg);vertical-align:1px}
+/* "add to home screen" tip (iPhone Safari only, can be dismissed) */
+.a2hs{display:flex;gap:10px;align-items:center;margin:0 0 12px;padding:10px 12px;border:1px solid var(--edge);border-radius:16px;background:var(--glass);font-size:13.5px;color:var(--mut)}.a2hs b{color:var(--ink)}.a2hs button{flex:none;background:none;border:0;color:var(--mut);font-size:20px;line-height:1;padding:6px}
 /* playoff brackets */
 .bkw{padding:10px 8px}
 .bkg{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(150px,1fr));min-width:calc(var(--n)*150px + (var(--n) - 1)*16px);column-gap:16px;row-gap:8px;align-items:center}

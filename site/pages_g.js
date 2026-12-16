@@ -82,11 +82,11 @@ PAGES.compare = (a, b, y = 'all') => {
     const row = (label, f, better, nf) => cmpRow(label, v(ta, f), v(tb, f), ta && tb ? better : null, n(ta, nf || f), n(tb, nf || f));
     const gr = t => (x.grades[t.id] || {});
     const rows = [
-      row('Record', t => rec(t.w, t.l, t.t), 'hi', t => (t.w + t.t / 2) / ((t.w + t.l + t.t) || 1)), row(s.champ ? 'Final place' : 'Seed', t => ord(s.champ ? t.rank : t.seed), 'lo', t => s.champ ? t.rank : t.seed),
+      row('Record', t => rec(t.w, t.l, t.t), 'hi', t => (t.w + t.t / 2) / ((t.w + t.l + t.t) || 1)), row(s.champ ? 'Final place' : 'Seed', t => (s.champ ? t.rank : t.seed) ? ord(s.champ ? t.rank : t.seed) : '–', 'lo', t => (s.champ ? t.rank : t.seed) || null),
       row('All-play record', (t, q) => rec(q.apW, q.apL, q.apT), 'hi', (t, q) => q.apPct), row('Points for', t => f1(t.pf), 'hi', t => t.pf), row('Points against', t => f1(t.pa), null, t => t.pa),
-      row('Season score', (t, q) => q.score, 'hi'), row('Weekly high scores', (t, q) => q.highs, 'hi'), row('Luck', (t, q) => sgn(q.luck), 'hi', (t, q) => q.luck),
+      row('Season score', (t, q) => q.score == null ? '–' : q.score, 'hi', (t, q) => q.score), row('Weekly high scores', (t, q) => q.highs, 'hi'), row('Luck', (t, q) => sgn(q.luck), 'hi', (t, q) => q.luck),
       row('Schedule (opp. per game)', (t, q) => f1(q.sos), null, (t, q) => q.sos), row('Lineup efficiency', (t, q) => pc(q.coach), 'hi', (t, q) => q.coach),
-      row('Draft', t => `${gr(t).grade || '–'} (${sgn(gr(t).value)})`, 'hi', t => gr(t).value), row('Move value', (t, q) => sgn(q.txValue), 'hi', (t, q) => q.txValue),
+      row('Draft', t => s.picks.length && gr(t).grade ? `${gr(t).grade} (${sgn(gr(t).value)})` : '–', 'hi', t => s.picks.length ? gr(t).value : null), row('Move value', (t, q) => sgn(q.txValue), 'hi', (t, q) => q.txValue),
       cmpRow('Achievements', ta ? bd(a, 'good') : no, tb ? bd(b, 'good') : no, ta && tb ? 'hi' : null), cmpRow('Blunders', ta ? bd(a, 'bad') : no, tb ? bd(b, 'bad') : no, ta && tb ? 'lo' : null)].join('');
     return `${title}<div class="mhead">${head(a, ta)}<span class="vs">vs</span>${head(b, tb)}</div>
   <div class="cmp">${rows}</div>
@@ -187,7 +187,7 @@ TITLES.preview = 'Matchup preview';
 const shortName = n => { const p = String(n).split(' '); return p.length > 1 && !/D\/ST$/.test(n) ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
 PAGES.preview = (y, i) => {
   const s = SY(y), u = s && (s.upcoming || [])[+i];
-  if (!u) return empty('That game is not on the schedule any more. It may have been played.') + `<div class="row"><a class="btn" href="#/games/${s ? s.year : ''}">Go to Gamecenter →</a></div>`;
+  if (!u) return `<div class="ph"><h1>Matchup preview</h1></div><p class="lede">That game is not on the upcoming schedule any more. It has probably been played: look for it in Gamecenter.</p><div class="row"><a class="btn" href="#/games${s ? '/' + s.year : ''}">Gamecenter →</a><a class="btn" href="#/">Home →</a></div><p class="note">Previews only exist for games that have not finished.</p>`;
   const wks = weeksOf(s, u.p), wk = wks.find(w => s.preview && s.preview[w]), L = wk != null ? s.preview[wk] : null;
   const rowsOf = tid => L && L[tid] ? L[tid] : (s.rosters[tid] || []).map(r => [r[0], r[1], null, null, '']);   // no projections yet: current roster
   const H = rowsOf(u.h), A = rowsOf(u.a), st = rows => rows.filter(r => !isBench(r[1])), bn = rows => rows.filter(r => isBench(r[1]));
@@ -198,16 +198,16 @@ PAGES.preview = (y, i) => {
   const O = x.odds || {}, hh = h2hFor(mgrOf(s, u.h), mgrOf(s, u.a)), hm = mgrOf(s, u.h), am = mgrOf(s, u.a);
   const cmp = [
     u.hp != null ? cmpRow('Projected points', f1(u.hp), f1(u.ap), 'hi') : '', hPct != null ? cmpRow('Win chance', hPct + '%', (100 - hPct) + '%', 'hi', hPct, 100 - hPct) : '',
-    cmpRow('Seed', team(s, u.h).seed || '–', team(s, u.a).seed || '–', 'lo'), cmpRow('Streak', teamStreak(s, u.h, u.p), teamStreak(s, u.a, u.p)),
-    cmpRow('Points per game', f1(ppg(u.h)), f1(ppg(u.a)), 'hi'), pw(u.h) ? cmpRow('Power rank', pw(u.h), pw(u.a), 'lo') : '',
+    team(s, u.h).seed && team(s, u.a).seed ? cmpRow('Seed', team(s, u.h).seed, team(s, u.a).seed, 'lo') : '', cmpRow('Streak', teamStreak(s, u.h, u.p), teamStreak(s, u.a, u.p)),
+    ppg(u.h) != null && ppg(u.a) != null ? cmpRow('Points per game', f1(ppg(u.h)), f1(ppg(u.a)), 'hi') : '', pw(u.h) ? cmpRow('Power rank', pw(u.h), pw(u.a), 'lo') : '',
     O[u.h] && O[u.a] && (O[u.h].title || O[u.a].title) ? cmpRow('Title odds', pct0(O[u.h].title), pct0(O[u.a].title), 'hi', O[u.h].title, O[u.a].title) : ''].join('');
   // starters side by side, slot by slot
   const cell = (r, other, side) => { if (!r) return `<div class="pc ${side}"></div>`; const [pi, , pts, proj] = r, val = pts != null ? pts : proj, ov = other ? (other[2] != null ? other[2] : other[3]) : null;
-    return `<a class="pc ${side}${val != null && ov != null && val > ov ? ' up' : ''}" href="#/player/${pi}">${headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(pn(pi)))}</b><span class="sub">${esc([ppos(pi), pnfl(pi)].filter(Boolean).join(' · '))}</span></span><span class="pcv">${val != null ? f1(val) : '–'}${pts != null && proj != null ? `<small>proj ${f1(proj)}</small>` : ''}</span></a>`; };
+    return `<a class="pc ${side}${val != null && ov != null && val > ov ? ' up' : ''}" href="#/player/${pi}">${headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(pn(pi)))}${injTag(pi)}</b><span class="sub">${esc([ppos(pi), pnfl(pi)].filter(Boolean).join(' · '))}</span></span><span class="pcv">${val != null ? f1(val) : '–'}${pts != null && proj != null ? `<small>proj ${f1(proj)}</small>` : ''}</span></a>`; };
   const sh = st(H), sa = st(A), n = Math.max(sh.length, sa.length);
   const duel = Array.from({length: n}, (_, k) => `<div class="pr">${cell(sh[k], sa[k], 'l')}<span class="slot">${SLOTN[(sh[k] || sa[k])[1]] || '?'}</span>${cell(sa[k], sh[k], 'r')}</div>`).join('');
   const sum = rows => rows.some(r => r[3] != null) ? rows.reduce((q, r) => q + (r[3] || 0), 0) : null;
-  const benchList = (tid, rows) => `<div><h3>${esc(team(s, tid).name)} bench</h3><div class="list">${bn(rows).map(r => `<a class="li bnp" href="#/player/${r[0]}">${headshot(r[0], 26)}<span class="bnn">${esc(pn(r[0]))} <span class="sub">${esc(ppos(r[0]))}${r[1] === 21 ? ' · IR' : ''}</span></span><span class="sub">${r[3] != null ? f1(r[3]) : '–'}</span></a>`).join('') || '<div class="li"><span class="sub">Empty</span></div>'}</div></div>`;
+  const benchList = (tid, rows) => `<div><h3>${esc(team(s, tid).name)} bench</h3><div class="list">${bn(rows).map(r => `<a class="li bnp" href="#/player/${r[0]}">${headshot(r[0], 26)}<span class="bnn">${esc(pn(r[0]))}${injTag(r[0])} <span class="sub">${esc(ppos(r[0]))}${r[1] === 21 ? ' · IR' : ''}</span></span><span class="sub">${r[3] != null ? f1(r[3]) : '–'}</span></a>`).join('') || '<div class="li"><span class="sub">Empty</span></div>'}</div></div>`;
   const others = (s.upcoming || []).map((o, k) => [o, k]).filter(([o, k]) => o.p === u.p && k !== +i);
   return `<div class="tagline">${s.year} · ${periodLabel(s, u.p, u.tier)} · ${wkSpan(s, u.p)}${live ? ' · <span class="lv">live</span>' : ' · preview'}</div>
   <div class="mhead">${head(u.h, u.hp, live ? u.hl || 0 : null, hPct)}<span class="vs">vs</span>${head(u.a, u.ap, live ? u.al || 0 : null, hPct == null ? null : 100 - hPct)}</div>

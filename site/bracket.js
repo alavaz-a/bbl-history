@@ -48,7 +48,7 @@ const placeLabel = (s, e) => { const r = [team(s, e.h).rank, team(s, e.a).rank];
 
 // a result card above a bracket: who won it (or "To be decided")
 function bAward(s, label, t, sub, cls) {
-  return `<${t ? `a href="#/team/${s.year}/${t.id}"` : 'div'} class="award ${cls}">${t ? tlogo(s, t.id, 38) : ic(cls === 'lose' ? 'alert' : cls === 'win' ? 'trophy' : 'medal')}<div><div class="k">${label}</div><b>${t ? esc(t.name) : 'To be decided'}</b><div class="sub">${t ? esc(mname(t.owner)) + (sub ? ' · ' : '') : ''}${sub}</div></div></${t ? 'a' : 'div'}>`;
+  return `<${t ? `a href="#/team/${s.year}/${t.id}"` : 'div'} class="award ${cls}">${t ? tlogo(s, t.id, 38) : ic(cls === 'lose' ? 'skull' : cls === 'win' ? 'trophy' : 'medal')}<div><div class="k">${label}</div><b>${t ? esc(t.name) : 'To be decided'}</b><div class="sub">${t ? esc(mname(t.owner)) + (sub ? ' · ' : '') : ''}${sub}</div></div></${t ? 'a' : 'div'}>`;
 }
 function bracketHTML(s, cards = true) {   // cards: the champion / runner-up / third-place cards above the bracket
   const W = winnersBracket(s); if (!W) return '';
@@ -93,7 +93,7 @@ function toiletBowlHTML(s, cards = true) {
     const from = [e.h, e.a].map(t => prevOf(c, t)).filter(Boolean), allW = from.length === 2 && from.every(f => f.won), allL = from.length === 2 && from.every(f => !f.won);
     const fin = ps[c] === last, top = fin && (winner ? [e.h, e.a].includes(winner.id) : allW), bottom = fin && (loser ? [e.h, e.a].includes(loser.id) : allL);
     const label = top ? 'Toilet Bowl final' : bottom ? 'Last-place game' : fin ? placeLabel(s, e) : '';
-    const marks = {}; if (e.done && top && e.win != null) marks[e.win] = medal(1); if (e.done && bottom && e.win != null) marks[e.win === e.h ? e.a : e.h] = `<span class="lz">${ic('alert')}</span>`;
+    const marks = {}; if (e.done && top && e.win != null) marks[e.win] = medal(1); if (e.done && bottom && e.win != null) marks[e.win === e.h ? e.a : e.h] = skull();
     return bGame(s, e, label, ` style="grid-column:${c + 1};grid-row:${i + 2}" data-id="${c}-${i}"${from.length ? ` data-from="${from.map(f => f.id + (f.won ? '' : ':l')).join(',')}"` : ''}`, marks);
   }).join('')).join('');
   const aw = (label, t, sub, cls) => bAward(s, label, t, sub, cls);

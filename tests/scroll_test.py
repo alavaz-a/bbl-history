@@ -19,6 +19,7 @@ HARNESS = r"""
   const check = (name, ok, got) => out.push({name, ok: !!ok, got});
   const nav = async h => { location.hash = h; await wait(80); };
   await wait(300);
+  try {
   // 1. dropdown far down the page keeps the scroll position
   await nav('#/players'); window.scrollTo(0, 700); await wait(50);
   let sel = [...document.querySelectorAll('#main select')].find(s => [...s.options].some(o => o.value.includes('/avg/')));
@@ -31,7 +32,7 @@ HARNESS = r"""
   // 3. season picker keeps the scroll position
   window.scrollTo(0, 300); await wait(50);
   sel = [...document.querySelectorAll('#main select')].find(s => [...s.options].some(o => o.textContent === 'All time'));
-  sel.value = sel.options[1].value; sel.dispatchEvent(new Event('change', {bubbles: true})); await wait(80);
+  sel.value = sel.options[sel.options.length - 1].value; sel.dispatchEvent(new Event('change', {bubbles: true})); await wait(80);   // the oldest season always has games
   check('season picker keeps place', Math.abs(scrollY - 300) < 5, scrollY);
   // 4. a link to another page starts at the top
   window.scrollTo(0, 500); await wait(50);
@@ -83,6 +84,7 @@ HARNESS = r"""
   await Promise.race([shareManager(anyGame.hm, 'all').catch(e => { window.__shareErr = String(e); }), wait(8000)]); await wait(100);
   check('manager share card opens', document.body.classList.contains('sharing'), window.__shareErr || '');
   closeShare();
+  } catch (e) { check('test ran to the end', false, 'stopped after "' + (out.length ? out[out.length - 1].name : 'start') + '": ' + (e && e.message)); }
   const pre = document.createElement('pre'); pre.id = 'RESULT'; pre.textContent = JSON.stringify({out, err: window.__err || []}); document.body.appendChild(pre);
 })();
 </script>

@@ -230,7 +230,7 @@ PAGES.players = (list = 'total', pos = 'ALL', y = 'all', show = 'top') => {
 
 TITLES.player = 'Player';
 PAGES.player = (pi, y = 'all') => {
-  pi = +pi; if (!PL[pi]) return empty('Player not found.');
+  pi = +pi; if (!PL[pi]) return notFound('Player');
   const AA = X.playersAll[pi] || {}, yrs = (AA.seasons || []).slice().sort((a, b) => b - a);
   y = yrs.includes(+y) ? String(y) : 'all';
   const A = y === 'all' ? AA : X.playersBy[y][pi] || {}, W = (playerWeeks()[pi] || []).filter(w => inYear(y, w.s.year));
@@ -244,9 +244,11 @@ PAGES.player = (pi, y = 'all') => {
     return [`<a href="#/player/${pi}/${s.year}">${s.year}</a>`, Object.keys(d).map(t => tchip(s, +t)).join(''), f1(v.reduce((a, b) => a + b.total, 0)), (() => { const st = v.reduce((a, b) => a + b.st, 0); return st ? f1(v.reduce((a, b) => a + b.pts, 0) / st) : '–'; })(), f1(Math.max(...v.map(b => b.best ? b.best[0] : 0))), v.reduce((a, b) => a + b.st, 0), f1(v.reduce((a, b) => a + b.bench, 0)), f1(s.seasonPts[pi]), (XS(s.year).playerRank[pi] || []).map((r, i) => i ? ppos(pi) + r : '#' + r).join(' · '), ap ? (ap === 'first' ? '1st team' : '2nd team') : '–']; });
   const fr = {}; W.forEach(w => { const m = mgrOf(w.s, w.tid); fr[m] = fr[m] || {st: 0, pts: 0, wk: 0, best: 0}; fr[m].wk++; if (!isBench(w.slot)) { fr[m].st++; fr[m].pts += w.pts || 0; fr[m].best = Math.max(fr[m].best, w.pts || 0); } });
   const sr = y === 'all' ? null : XS(y).playerRank[pi];
+  const espnNow = y === 'all' || +y === latest.year ? (latest.espn || {})[pi] : null;
   return `<div class="ph player">${headshot(pi, 84)}<div><h1>${esc(pn(pi))}</h1><div class="sub">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}${y === 'all' ? (rk ? ` · #${rk} all-time in league points` : '') : sr ? ` · #${sr[0]} in ${y}${sr[1] ? ` (${esc(ppos(pi))}${sr[1]})` : ''}` : ''}</div></div></div>
   ${yrs.length > 1 ? `<div class="row">${select('Season', [[`#/player/${pi}/all`, 'All time']].concat(yrs.map(z => [`#/player/${pi}/${z}`, String(z)])), `#/player/${pi}/${y}`)}</div>` : ''}
   ${stats([card('Points on rosters', f1(A.total)), card('Avg started', f1(A.avg)), card('Best week', A.best ? f1(A.best[0]) : '–', A.best ? `${A.best[1]} wk ${A.best[2]}` : ''), card('Starts', A.st || 0), card('Bench points', f1(A.bench)), y === 'all' ? card('Seasons', (A.seasons || []).length) : card('Full-season points', f1(SY(y).seasonPts[pi]), 'on and off rosters'), card('Times drafted', A.drafted || 0), card('Rings', A.rings || 0, 'title-game starts')])}
+  ${espnNow ? sec('On ESPN right now', `<div class="list">${fact('Status', espnNow[0] ? (INJ[espnNow[0]] || [0, espnNow[0][0] + espnNow[0].slice(1).toLowerCase()])[1] : '')}${fact('Rostered in ESPN leagues', espnNow[1] != null ? espnNow[1] + '%' : '')}${fact('Started in ESPN leagues', espnNow[2] != null ? espnNow[2] + '%' : '')}${fact("ESPN's season rank", espnNow[4] ? `${esc(ppos(pi))}${espnNow[4]}${espnNow[5] ? ' · #' + espnNow[5] + ' overall' : ''}` : '')}</div>`, `From ESPN when the site last updated. Only for players on a ${latest.year} roster.`) : ''}
   ${W.length ? sec('Fantasy points timeline', barChart(W.map(w => 'W' + w.wk), [{label: 'Points', color: (v, i) => isBench(W[i].slot) ? C_DIM : C_ACC, vals: W.map(w => w.pts)}], {legend: [[C_ACC, 'Started'], [C_DIM, 'On the bench']], xgroup: W.map(w => String(w.s.year)), xtitle: i => `${W[i].s.year} · week ${W[i].wk}`, rowLabel: (s_, i) => team(W[i].s, W[i].tid).name}), 'Every week this player was on a league roster.') : ''}
   ${seasons.length ? sec('Season by season', table([{t: 'Season'}, {t: 'Team(s)', l: 1}, {t: 'Pts'}, {t: 'Avg started'}, {t: 'Best'}, {t: 'Starts'}, {t: 'Bench'}, {t: 'Full season'}, {t: 'Rank'}, {t: 'All-Pro'}], seasons, {stack: false})) : ''}
   ${W.length ? sec('Week by week', table([{t: 'Week'}, {t: 'Pts'}, {t: 'Slot'}, {t: 'Proj'}, {t: 'Team'}, {t: 'Stats'}],

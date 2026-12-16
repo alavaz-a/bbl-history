@@ -48,20 +48,24 @@ setTimeout(() => {
   Object.keys(X.playersAll).slice(0, __PLIMIT__).forEach(pi => { routes.push('#/player/' + pi); (X.playersAll[pi].seasons || []).forEach(y => routes.push(`#/player/${pi}/${y}`)); });
   routes.push('#/nonexistent', '#/team/1999/1', '#/game/2025/9999', '#/player/999999', '#/record/nope', '#/manager/zz');
   document.body.style.width = '375px';   // lay every page out at iPhone width
-  const bad = [], sizes = {};
+  const bad = [], sizes = {}, links = new Set(), issues0 = [];
   const t0 = performance.now();
   for (const r of routes) {
     window.__err = [];
-    history.replaceState(null, '', r);
+    // Not history.replaceState: Chrome ignores those after ~200 in a row, which silently re-tests one page.
+    render.route = r;
     const t = performance.now();
     render();
+    if (document.getElementById('main').dataset.route !== r) issues0.push(r);
     const ms = performance.now() - t;
     const txt = document.getElementById('main').innerText;
     const html = document.getElementById('main').innerHTML;
     const issues = [];
     if (window.__err.length) issues.push('EXC ' + window.__err[0].split('\n').slice(0, 2).join(' | '));
-    if (/\bNaN\b/.test(txt)) issues.push('NaN');
-    if (/\bundefined\b/.test(txt)) issues.push('undefined');
+    // (innerText reflects CSS upper-casing, so these ignore case)
+    if (/\bNaN\b/i.test(txt)) issues.push('NaN');
+    if (/\bundefined\b/i.test(txt)) issues.push('undefined');
+    if (/\bnull\b/i.test(txt)) issues.push('null');
     if (/\[object Object\]/.test(txt)) issues.push('[object Object]');
     if (/Infinity/.test(txt)) issues.push('Infinity');
     if (/="[^"]*(NaN|undefined|Infinity)[^"]*"|>(NaN|undefined)</.test(html.replace(/href="[^"]*"/g, ''))) issues.push('NaN/undefined in markup (chart?)');
@@ -77,10 +81,22 @@ setTimeout(() => {
     const wide = walk(document.getElementById('main'));
     if (wide) issues.push('wider than a phone: <' + wide.tagName.toLowerCase() + ' class="' + (wide.getAttribute('class') || '') + '"> ' + (wide.textContent || '').trim().slice(0, 40));
     if (ms > 1500) issues.push('slow ' + Math.round(ms) + 'ms');
+    if (/\(\)|\$\{|\bnull\b|,,| ,[^\d]|\.\.[^.]/.test(txt.replace(/\u2026/g, ''))) issues.push('odd text: ' + (txt.match(/.{0,25}(\(\)|\$\{|\bnull\b|,,| ,[^\d]|\.\.[^.]).{0,15}/) || [''])[0].replace(/\s+/g, ' '));
+    document.querySelectorAll('#main a[href^="#/"]').forEach(a => links.add(a.getAttribute('href')));
     if (issues.length) bad.push(r + ' :: ' + issues.join('; '));
     sizes[r] = html.length;
   }
-  const out = {routes: routes.length, bad, jsErr: __jsErr, totalMs: Math.round(performance.now() - t0),
+  // every link found on any page must lead somewhere real
+  const seen = new Set(routes); let followed = 0;
+  for (const r of links) {
+    if (seen.has(r)) continue; followed++;
+    window.__err = []; render.route = r; render();
+    const txt = document.getElementById('main').innerText;
+    if (window.__err.length) bad.push(r + ' :: linked page throws: ' + window.__err[0].split('\n')[0]);
+    else if (/not found\.|Something went wrong|\bNaN\b|\bundefined\b/.test(txt)) bad.push(r + ' :: linked page is broken: ' + (txt.match(/.{0,30}(not found\.|Something went wrong|NaN|undefined).{0,10}/) || [''])[0].replace(/\s+/g, ' '));
+  }
+  if (issues0.length) bad.push('TEST BROKEN: ' + issues0.length + ' routes were not actually drawn, e.g. ' + issues0[0]);
+  const out = {routes: routes.length + followed, bad, jsErr: __jsErr, totalMs: Math.round(performance.now() - t0),
     biggest: Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 5)};
   const pre = document.createElement('pre'); pre.id = 'RESULT'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
 }, 200);
@@ -106,7 +122,15 @@ def main():
         print("NO RESULT (page crashed?)"); print(dom[-2000:]); sys.exit(2)
     res = json.loads(H.unescape(m.group(1)))
     print(f"routes: {res['routes']}  problems: {len(res['bad'])}  js errors: {len(res['jsErr'])}  total {res['totalMs']} ms")
-    for b in res["bad"][:80]:
+    # a summary by page type first (long lists repeat one cause), then the first 60 in full
+    kinds = {}
+    for b in res["bad"]:
+        route, _, what = b.partition(" :: ")
+        key = (route.split("/")[1] if "/" in route else route) + ": " + re.sub(r"\(\d+\)|odd text: .*", "", what).strip("; ")
+        kinds[key] = kinds.get(key, 0) + 1
+    for k, n in sorted(kinds.items(), key=lambda kv: -kv[1]):
+        print(f"  {n:5d} x {k}")
+    for b in res["bad"][:60]:
         print("  ", b)
     for e in res["jsErr"][:10]:
         print("  JS", e)
