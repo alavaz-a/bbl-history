@@ -17,34 +17,47 @@ const ROAST = [
   'An absolute dumpster fire. We could smell it from here.',
   'The tank is real and it smells.',
 ];
-// the week's lowest scorer, their worst start/sit call and a line to go with it
-function roastOf(y, p, spin = 0) {
+const GOAT = [
+  'Absolute unit of a week.',
+  'Everybody else was playing for second.',
+  'Walking around like they invented football.',
+  'Big dick energy. No notes.',
+  'Somebody drug test this roster.',
+  'Insufferable for the next seven days, and honestly, earned.',
+  'Put some respect on the name.',
+  'That is how you ruin somebody\'s week.',
+];
+// The week's lowest scorer (roast) or top scorer (goat), with a line to go with it.
+function weekStar(y, p, goat, spin = 0) {
   const s = SY(y), wg = s ? G.filter(g => g.s === s && g.p === +p) : []; if (!wg.length) return null;
-  const sc = wg.flatMap(g => [[g.h, g.hs, g], [g.a, g.as, g]]).sort((a, b) => a[1] - b[1]), lo = sc[0], g = lo[2];
-  const L = weekLineups(s, +p), bm = benchMissOf(L, lo[0]), rnd = chatRng(s.year * 1000 + p * 31 + 7);
-  const order = ROAST.map((t, i) => [rnd(), i]).sort((a, b) => a[0] - b[0]).map(z => ROAST[z[1]]);
-  const opp = g.h === lo[0] ? g.a : g.h, os = g.h === lo[0] ? g.as : g.hs, lost = os > lo[1];
-  return {s, p: +p, tid: lo[0], pts: lo[1], g, opp, os, lost, bm, line: order[spin % order.length], avg: sc.reduce((a, z) => a + z[1], 0) / sc.length};
+  const sc = wg.flatMap(g => [[g.h, g.hs, g], [g.a, g.as, g]]).sort((a, b) => goat ? b[1] - a[1] : a[1] - b[1]), it = sc[0], g = it[2];
+  const L = weekLineups(s, +p), bank = goat ? GOAT : ROAST, rnd = chatRng(s.year * 1000 + p * 31 + (goat ? 3 : 7));
+  const order = bank.map((t, i) => [rnd(), i]).sort((a, b) => a[0] - b[0]).map(z => bank[z[1]]);
+  const opp = g.h === it[0] ? g.a : g.h, os = g.h === it[0] ? g.as : g.hs;
+  const star = (L[it[0]] || []).filter(r => !isBench(r[1]) && r[2] != null).sort((a, b) => b[2] - a[2])[0];
+  return {s, p: +p, tid: it[0], pts: it[1], g, opp, os, bm: goat ? null : benchMissOf(L, it[0]), star, line: order[spin % order.length], avg: sc.reduce((a, z) => a + z[1], 0) / sc.length};
 }
-async function shareRoast(y, p, spin = 0) {
-  const R = roastOf(y, p, spin); if (!R) return;
-  const s = R.s, t = team(s, R.tid), label = `${s.year} · ${R.g.reg ? 'Week ' + R.p : periodLabel(s, R.p, R.g.tier, R.g)}`;
+async function weekCard(y, p, goat, spin = 0) {
+  const R = weekStar(y, p, goat, spin); if (!R) return;
+  const s = R.s, t = team(s, R.tid), label = `${s.year} · ${R.g.reg ? 'Week ' + R.p : periodLabel(s, R.p, R.g.tier, R.g)}`, hot = goat ? '#39ff5a' : '#ff7466';
+  const vs = mname(mgrOf(s, R.opp)), d = Math.abs(R.pts - R.os);
+  const extra = goat ? `${R.star ? `${pn(R.star[0])} led the way with ${f2(R.star[2])}. ` : ''}${R.pts > R.os ? `Beat ${vs} by ${f2(d)}.` : R.pts < R.os ? `Somehow still lost to ${vs}.` : `Tied ${vs}.`}`
+    : R.bm ? `Benched ${pn(R.bm.b[0])} (${f2(R.bm.b[2])}) to start ${pn(R.bm.o[0])} (${f2(R.bm.o[2])}).` : R.os > R.pts ? `Lost to ${vs} by ${f2(d)}.` : `Somehow still beat ${vs}.`;
   const blob = await drawCard(async (c, W, useImgs) => {
-    c.textAlign = 'center'; c.fillStyle = '#ff7466'; c.font = '700 44px "Barlow Condensed", Arial, sans-serif'; c.fillText('ROAST OF THE WEEK', W / 2, 250);
+    c.textAlign = 'center'; c.fillStyle = goat ? '#e6ff57' : hot; c.font = '700 44px "Barlow Condensed", Arial, sans-serif'; c.fillText(goat ? 'GOAT OF THE WEEK' : 'ROAST OF THE WEEK', W / 2, 250);
     c.fillStyle = '#86a08c'; c.font = '500 32px Barlow, Arial, sans-serif'; c.fillText(label, W / 2, 298);
     await badge(c, s, R.tid, W / 2, 410, 84, useImgs);
     c.textAlign = 'center'; c.fillStyle = '#e6f6e8'; fitText(c, mname(t.owner).toUpperCase(), W / 2, 566, 900, 84);
     c.fillStyle = '#86a08c'; c.font = '500 32px Barlow, Arial, sans-serif'; c.fillText(t.name, W / 2, 610);
-    c.fillStyle = '#ff7466'; fitText(c, f2(R.pts), W / 2, 760, 900, 170);
+    c.fillStyle = hot; fitText(c, f2(R.pts), W / 2, 760, 900, 170);
     c.fillStyle = '#86a08c'; c.font = '500 30px Barlow, Arial, sans-serif';
-    c.fillText(`lowest score of the week · ${f2(R.avg - R.pts)} under the league average`, W / 2, 806);
-    c.fillStyle = '#e6ff57'; c.font = '700 46px "Barlow Condensed", Arial, sans-serif'; let yy = wrapText(c, R.line.toUpperCase(), W / 2, 876, 900, 52);
-    c.fillStyle = '#e6f6e8'; c.font = '500 28px Barlow, Arial, sans-serif';
-    const extra = R.bm ? `Benched ${pn(R.bm.b[0])} (${f2(R.bm.b[2])}) to start ${pn(R.bm.o[0])} (${f2(R.bm.o[2])}).` : R.lost ? `Lost to ${mname(mgrOf(s, R.opp))} by ${f2(R.os - R.pts)}.` : `Somehow still beat ${mname(mgrOf(s, R.opp))}.`;
-    wrapText(c, extra, W / 2, yy + 4, 900, 36);
+    c.fillText(`${goat ? 'highest' : 'lowest'} score of the week · ${f2(Math.abs(R.pts - R.avg))} ${goat ? 'over' : 'under'} the league average`, W / 2, 806);
+    c.fillStyle = '#e6ff57'; c.font = '700 46px "Barlow Condensed", Arial, sans-serif'; const yy = wrapText(c, R.line.toUpperCase(), W / 2, 876, 900, 52);
+    c.fillStyle = '#e6f6e8'; c.font = '500 28px Barlow, Arial, sans-serif'; wrapText(c, extra, W / 2, yy + 4, 900, 36);
   });
-  showShare(blob, `bbl-roast-${s.year}-${R.p}.png`, `BBL roast of the week: ${mname(t.owner)}`);
+  showShare(blob, `bbl-${goat ? 'goat' : 'roast'}-${s.year}-${R.p}.png`, `BBL ${goat ? 'GOAT' : 'roast'} of the week: ${mname(t.owner)}`);
 }
+const shareRoast = (y, p, spin) => weekCard(y, p, false, spin), shareGoat = (y, p, spin) => weekCard(y, p, true, spin);
 
 // ================================================================ POWER RANKINGS WITH COMMENTARY
 const PWC = {

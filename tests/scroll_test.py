@@ -105,6 +105,9 @@ HARNESS = r"""
   await Promise.race([shareRoast(cg.y, cg.p).catch(e => { window.__shareErr = String(e); }), wait(8000)]); await wait(100);
   check('roast card opens', document.body.classList.contains('sharing'), window.__shareErr || '');
   closeShare();
+  await Promise.race([shareGoat(cg.y, cg.p).catch(e => { window.__shareErr = String(e); }), wait(8000)]); await wait(100);
+  check('goat card opens', document.body.classList.contains('sharing'), window.__shareErr || '');
+  closeShare();
   let pwBad = ''; S.forEach(s => Object.keys(XS(s.year).power).forEach(w => powerLines(s, +w).forEach(z => { if (!z.line || /undefined|NaN|null|\{\w+\}/.test(z.line)) pwBad = pwBad || `${s.year}/${w}: ${z.line}`; })));
   check('power commentary is clean for every week', !pwBad, pwBad);
   await nav('#/power'); const ib = document.querySelector('#main .ibtn'); ib.click(); await wait(30);

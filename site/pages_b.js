@@ -205,7 +205,7 @@ PAGES.recap = (y, p, bt) => {
   const head = `${y} · ${periodLabel(s, p, wg[0].tier)}`;
   return `<div class="ph"><h1>Weekly recap</h1></div>
   <div class="row">${select('Season', S.slice().reverse().map(z => [`#/recap/${z.year}`, String(z.year)]), `#/recap/${y}`)}${select('Week', ps.map(q => [`#/recap/${y}/${q}`, periodLabel(s, q, (G.find(g => g.s === s && g.p === q) || {}).tier)]), `#/recap/${y}/${p}`)}</div>
-  <div class="row"><button type="button" class="btn go" onclick="openChat(${y}, ${p})">Group chat recap</button><button type="button" class="btn" onclick="shareRoast(${y}, ${p})">Roast card</button></div>
+  <div class="row"><button type="button" class="btn go" onclick="openChat(${y}, ${p})">Group chat recap</button><button type="button" class="btn" onclick="shareGoat(${y}, ${p})">GOAT card</button><button type="button" class="btn" onclick="shareRoast(${y}, ${p})">Roast card</button></div>
   <div class="issue"><div class="tagline">${head}</div>
   <p class="lede">${hiT ? `${nm(hiT[0])} put up the week's best score (${f2(hiT[1])}), ` : ''}${loT ? `while ${nm(loT[0])} brought up the rear (${f2(loT[1])}). ` : ''}${wg.length > 1 ? `The closest game was ${nm(close.h)} vs ${nm(close.a)}, decided by ${f2(close.margin)}${blow !== close ? `; the biggest blowout was a ${f2(blow.margin)}-point win for ${nm(blow.win === 'HOME' ? blow.h : blow.a)}` : ''}. ` : ''}${mvp ? `Player of the week: ${esc(pn(mvp[1][0]))} (${f2(mvp[1][2])} for ${esc(team(s, mvp[0]).name)}).` : ''}</p>
   ${mvp ? `<div class="mvp">${headshot(mvp[1][0], 64)}<div><div class="k">Player of the week</div><b>${plink(mvp[1][0])}</b><div class="sub">${f2(mvp[1][2])} pts · ${esc(team(s, mvp[0]).name)}${mvp[1][4] ? ' · ' + esc(mvp[1][4]) : ''}</div></div></div>` : ''}

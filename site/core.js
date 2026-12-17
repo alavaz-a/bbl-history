@@ -93,8 +93,10 @@ const bicon = kind => ic(kind === 'good' ? 'award' : 'alert', kind === 'good' ? 
 function headshot(pi, size = 36) {
   const p = PL[pi]; if (!p) return '';
   const id = p[3], ab = (p[2] || '').toLowerCase();
-  const src = id > 0 ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${id}.png&w=96&h=70&scale=crop&cb=1`
-    : ab && ab !== 'fa' ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500/${ab}.png&w=80&h=80` : '';
+  // small chips keep the small picture; bigger boxes ask for one sized for a phone's sharp screen (3x)
+  const w = size <= 40 ? 96 : Math.min(600, Math.round(size * 3)), lw = size <= 40 ? 80 : Math.min(500, Math.round(size * 3));
+  const src = id > 0 ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${id}.png&w=${w}&h=${Math.round(w * 254 / 350)}&scale=crop&cb=1`
+    : ab && ab !== 'fa' ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500/${ab}.png&w=${lw}&h=${lw}` : '';
   const ini = p[0].split(' ').map(w => w[0]).join('').slice(0, 2);
   return `<span class="av ${id > 0 ? 'hs' : 'tl'}" style="--s:${size}px"><b>${esc(ini)}</b>${src ? `<img loading="lazy" alt="" src="${src}" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ''}</span>`;
 }

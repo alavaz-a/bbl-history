@@ -88,8 +88,8 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    the Championship belt (`#/belt`, `beltData()`: a lineal title that changes hands when its
    holder loses; rules are in the comment there) and the Redraft board (`#/redraft/year/team`,
    `redraftData()`: each draft redone in hindsight by value over a replacement at the position).
-   site/pages_j.js (added 2026-12-17): the roast card (`shareRoast`: a share picture for the
-   week's lowest scorer, button on the recap) and power-rankings commentary (`powerLines`: one
+   site/pages_j.js (added 2026-12-17): the roast and GOAT cards (`weekCard`: share pictures for the
+   week's lowest and top scorer, buttons on the recap) and power-rankings commentary (`powerLines`: one
    line per team, same crude voice as the chat recap). The owner wants the commentary hidden
    behind a small "i" button beside each team (`pwChip`, `pwTip`), so the tables stay clean.
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
