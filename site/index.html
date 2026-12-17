@@ -238,6 +238,10 @@ body.locked>:not(#gate):not(#splash):not(script){display:none!important}body.loc
   <div class="bg" onclick="closeShare()"></div>
   <div class="pn"><img id="shareimg" alt="Image to share"><div class="row"><button type="button" class="btn go" id="sharego">Share</button><a class="btn" id="sharedl">Save image</a><button type="button" class="btn" onclick="closeShare()">Close</button></div><p class="note">On iPhone you can also press and hold the picture to save or copy it.</p></div>
 </div>
+<div class="sheet" id="chatsheet" role="dialog" aria-label="Group chat recap">
+  <div class="bg" onclick="closeChat()"></div>
+  <div class="pn"><h3>Group chat recap</h3><div id="chattext" class="chatbox"></div><div class="row"><button type="button" class="btn go" id="chatcopy" onclick="copyChat()">Copy</button><button type="button" class="btn" id="chatsend" onclick="sendChat()">Send…</button><button type="button" class="btn" onclick="spinChat()">Spin again</button><button type="button" class="btn" onclick="closeChat()">Close</button></div><p class="note">Copy it and paste it into the group chat. Spin again for new jokes. Not safe for work.</p></div>
+</div>
 <div class="sheet" id="search" role="dialog" aria-label="Search">
   <div class="bg" onclick="closeSearch()"></div>
   <div class="pn"><div class="sbar"><input id="q" type="search" placeholder="Search players, teams, managers…" aria-label="Search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" onclick="closeSearch()">Cancel</button></div><div id="qres"></div></div>

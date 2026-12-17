@@ -10,7 +10,7 @@ const f2 = v => num(v) == null ? '–' : (+v).toFixed(2);
 const sgn = (v, d = 1) => num(v) == null ? '–' : (v > 0 ? '+' : '') + (+v).toFixed(d);
 const p3 = v => num(v) == null ? '–' : (+v).toFixed(3).replace(/^0/, '');      // .625
 const pc = v => num(v) == null ? '–' : (+v).toFixed(1) + '%';
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (n, word, many) => `${n} ${n === 1 ? word : many || word + 's'}`;
 const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
 const rec = (w, l, t) => `${w}–${l}${t ? '–' + t : ''}`;
 const SY = y => S.find(s => s.year == y);
@@ -84,7 +84,7 @@ const medal = place => `<span class="md md${place}" title="${['Champion', 'Runne
 const skull = () => `<span class="md md4" title="Fantasy loser (last place)">${ic('skull')}</span>`;
 const medals = (t, s, b, last) => medal(1).repeat(t || 0) + medal(2).repeat(s || 0) + medal(3).repeat(b || 0) + skull().repeat(last || 0);
 // every section of the site: [link, icon, name] (menu sheet and the home page tiles)
-const SECTIONS = [['#/history', 'clock', 'History'], ['#/season', 'calendar', 'Seasons'], ['#/games', 'football', 'Gamecenter'], ['#/recap', 'news', 'Weekly recap'], ['#/playoffs', 'trophy', 'Playoffs'], ['#/draft', 'list', 'Draft'],
+const SECTIONS = [['#/history', 'clock', 'History'], ['#/season', 'calendar', 'Seasons'], ['#/games', 'football', 'Gamecenter'], ['#/recap', 'news', 'Weekly recap'], ['#/wrapped', 'star', 'Season Wrapped'], ['#/playoffs', 'trophy', 'Playoffs'], ['#/draft', 'list', 'Draft'],
   ['#/moves', 'swap', 'Transactions'], ['#/players', 'user', 'Players'], ['#/versus', 'versus', 'Versus'], ['#/compare', 'users', 'Compare'], ['#/records', 'chart', 'Record book'], ['#/badges', 'award', 'Achievements'], ['#/managers', 'users', 'Managers'], ['#/power', 'flame', 'Power rankings'], ['#/activity', 'star', 'League activity'], ['#/league', 'shield', 'League info'], ['#/about', 'info', 'How stats work']];
 const hotcold = tag => pill(ic(tag === 'hot' ? 'flame' : 'snow') + ' ' + tag, tag);
 const bicon = kind => ic(kind === 'good' ? 'award' : 'alert', kind === 'good' ? 'good' : 'bad');

@@ -123,3 +123,22 @@ th{background:#0d1a11}th:first-child,.tw.stick th.st{background:#0d1a11}
 /* a list row that opens a game: reads as text, with a chevron to show it can be tapped */
 a.li.gl{color:var(--ink)}a.li.gl>span:last-child::after{content:'›';margin-left:8px;color:var(--acc);font-weight:700}a.li.gl:active,a.bm:active{background:rgba(57,255,90,.1)}
 a.pill{text-decoration:none}
+/* Season Wrapped: one big card per screen, swiped sideways */
+.wrap{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.wrap::-webkit-scrollbar{display:none}
+.ws{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always;min-height:min(64vh,470px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:28px 18px;border-radius:26px;border:1px solid var(--edge);background:radial-gradient(120% 80% at 50% 0%,rgba(57,255,90,.20),rgba(57,255,90,.03) 60%),#0a140d;box-shadow:var(--hi)}
+.ws.win{border-color:rgba(230,255,87,.55);background:radial-gradient(120% 80% at 50% 0%,rgba(230,255,87,.20),rgba(57,255,90,.03) 60%),#0a140d}
+.ws.lose{border-color:rgba(255,116,102,.5);background:radial-gradient(120% 80% at 50% 0%,rgba(255,116,102,.18),rgba(57,255,90,.02) 60%),#0a140d}
+.ws .wk{font:600 13px/1.2 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.ws .wv{font:700 clamp(44px,17vw,76px)/1 var(--disp);color:var(--ink);max-width:100%;overflow-wrap:anywhere}.ws .wv.good{color:var(--acc)}.ws .wv.bad{color:var(--neg)}
+.ws .wn{font:700 clamp(26px,8vw,36px)/1.1 var(--disp);text-transform:uppercase;max-width:100%;overflow-wrap:anywhere}.ws .wn a{color:var(--ink)}
+.ws .wd{color:var(--mut);font-size:15px;line-height:1.5;max-width:34ch;min-width:0}.ws .wd b{color:var(--ink)}
+.ws .wd .row,.ws .wd .pills{justify-content:center;margin-top:12px}.ws .wd .list{margin-top:12px;text-align:left}.ws .md .ic,.ws>.lz .ic{width:44px;height:44px}
+.ws .md,.ws .md4{transform:scale(2.2);margin:14px 0 18px}
+.wnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px}.wnav>span{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.wdots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}.wdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18)}.wdots i.on{background:var(--acc)}
+/* group-chat recap sheet */
+body.chatting #chatsheet{display:block}
+#chatsheet h3{margin:2px 4px 10px}
+.chatbox{white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;max-height:48vh;overflow:auto;padding:12px 14px;border-radius:16px;border:1px solid var(--edge);background:rgba(0,0,0,.35);font-size:14px;line-height:1.5;color:var(--ink)}
+#chatsheet .row{margin-top:12px}

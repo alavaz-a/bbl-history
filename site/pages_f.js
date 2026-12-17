@@ -54,7 +54,7 @@ function myWeek(s) {
   if (!m) return sec('Make it yours', `<div class="box"><p class="note" style="margin:0 0 10px">Pick your name to see your team and matchup at the top of this page. It is saved on this device only.</p><div class="pills">${mids.filter(k => s.teams.some(t => t.owner === k)).map(k => `<button type="button" class="btn" onclick="setMe('${k}')">${esc(mname(k))}</button>`).join('')}</div></div>`);
   const t = s.teams.find(t => t.owner === m), C = X.managers[m];
   const change = `<button type="button" class="linkbtn" onclick="setMe('')">Not ${esc(mname(m))}? Change</button>`;
-  const links = `<div class="row">${t ? `<a class="btn" href="#/team/${s.year}/${t.id}">My team →</a>` : ''}<a class="btn" href="#/manager/${m}">My history →</a><a class="btn" href="#/versus/${m}">My rivals →</a><a class="btn" href="#/badges/${m}">Trophy case →</a></div>`;
+  const links = `<div class="row">${t ? `<a class="btn" href="#/team/${s.year}/${t.id}">My team →</a>` : ''}${t && hasGames(s) ? `<a class="btn" href="#/wrapped/${s.year}/${m}">My ${s.year} Wrapped →</a>` : ''}<a class="btn" href="#/manager/${m}">My history →</a><a class="btn" href="#/versus/${m}">My rivals →</a><a class="btn" href="#/badges/${m}">Trophy case →</a></div>`;
   if (!t) return sec(`${esc(mname(m))}'s corner`, `<div class="box">${mchip(m, `${rec(C.w, C.l, C.t)} all-time · rating ${C.rating}`)}<p class="note">No team in ${s.year}.</p></div>${links}${change}`);
   const x = XS(s.year), wks = Object.keys(x.power).map(Number).sort((a, b) => a - b), pw = wks.length ? x.power[wks[wks.length - 1]].findIndex(r => r[0] === t.id) + 1 : 0;
   const last = G.filter(g => g.s === s && (g.h === t.id || g.a === t.id)).sort((a, b) => b.p - a.p)[0];

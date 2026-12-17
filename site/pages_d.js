@@ -190,7 +190,7 @@ PAGES.manager = m => {
   </div>
   ${sec('Favorite players', table([{t: 'Player', l: 1}, {t: 'Starts'}, {t: 'Pts started'}], fav.map(([pi, pts, n]) => [pchip(pi), n, f2(pts)])), 'Most points scored in this manager\'s starting lineups.')}
   ${[['Records held', held.filter(r => !dubious(r))], ['Unwanted records', held.filter(dubious)]].map(([title, held]) => title === 'Unwanted records' && !held.length ? '' : sec(title, held.length ? `<div class="recs">${held.map(r => `<a class="recc" href="#/record/${r.id}"><div class="k">${esc(r.name)}</div><div class="v">${fmtRec(r, r.top[0].v)} <span class="sub">${esc(unitOf(r, r.top[0].v))}</span></div><div class="d">${entryWhen(r.top[0])}</div></a>`).join('')}</div>` : empty('None yet.'))).join('')}
-  <div class="row"><a class="btn" href="#/badges/${m}">Trophy case →</a><a class="btn" href="#/compare/${m}">Compare →</a><a class="btn" href="#/draft/${m}">Drafts →</a><a class="btn" href="#/moves/${m}">Transactions →</a></div>`;
+  <div class="row"><a class="btn" href="#/badges/${m}">Trophy case →</a>${teams.filter(([s]) => hasGames(s)).slice(-1).map(([s]) => `<a class="btn" href="#/wrapped/${s.year}/${m}">${s.year} Wrapped →</a>`).join('')}<a class="btn" href="#/compare/${m}">Compare →</a><a class="btn" href="#/draft/${m}">Drafts →</a><a class="btn" href="#/moves/${m}">Transactions →</a></div>`;
 };
 
 // ================================================================ ABOUT

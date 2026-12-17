@@ -22,7 +22,7 @@ PAGES.home = view => {
   ${oddsSection(cur)}
   ${ups.length ? sec(`Up next: ${periodLabel(cur, nextP, ups[0].tier)}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? oddsNote() : '') : ''}
   ${wk.length ? sec(`${periodLabel(cur, lastP, wk[0].tier)} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
-    `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier, g) : '')).join('')}</div>`) : ''}
+    `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier, g) : '')).join('')}</div><div class="row"><button type="button" class="btn" onclick="openChat(${cur.year}, ${lastP})">Group chat recap</button></div>`) : ''}
   <div class="two">
   ${sec(`${cur.year} standings <a class="more" href="#/season/${cur.year}">Season →</a>`, table(
     [{t: '#'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}],
@@ -93,6 +93,7 @@ PAGES.history = (tab = 'alltime', metric = 'rating', y = 'all') => {
     <h3>Top ranks</h3>${table([{t: 'Season'}, {t: 'Best drafter', l: 1}, {t: 'Best moves', l: 1}, {t: 'Best lineups', l: 1}, {t: 'Hardest schedule', l: 1}, {t: 'Luckiest', l: 1}], topRows, {sort: false})}
     <h3>Worst ranks</h3>${table([{t: 'Season'}, {t: 'Worst drafter', l: 1}, {t: 'Worst moves', l: 1}, {t: 'Worst lineups', l: 1}, {t: 'Easiest schedule', l: 1}, {t: 'Unluckiest', l: 1}], worstRows, {sort: false})}`,
     'Pick a season to see just that year.')}
+  ${tab === 'advanced' ? lineupWhatIfAll(y) : ''}
   ${sec('Trends by season', select('Metric', METRICS.map(([k, t]) => [link(tab, k, y), t]), link(tab, metric, y)) +
     lineChart(series, S.map(s => String(s.year)), inv ? {rank: true, max: Math.max(...S.map(s => s.teams.length))} : {}), (inv ? '1 = best. ' : '') + 'Tap the chart for values; tap a name to spotlight one manager.')}
   `;
@@ -159,6 +160,7 @@ function seasonOverview(s, mockTid) {
   ${sec('All-play standings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Record'}, {t: '%'}], ap.map((t, i) => [i + 1, tchip(s, t), rec(T(t).apW, T(t).apL, T(t).apT), p3(T(t).apPct)])), 'Your record if you played every team every week.')}
   ${sec('Strength of schedule', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Opp PPG'}, {t: 'Luck'}], sos.map(t => [T(t).sosRank, tchip(s, t), f2(T(t).sos), sgn(T(t).luck)])), '1 = faced the highest-scoring opponents.')}
   </div>
+  ${lineupWhatIf(s)}
   ${sec(`Power rankings <a class="more" href="#/power/${y}">Other weeks →</a>`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, sc, tag], i) => [i + 1, tchip(s, t, tag ? ' · ' + hotcold(tag) : ''), f1(sc)]), {sort: false}),
     pwWeeks.length ? `After week ${pwWeeks[pwWeeks.length - 1]}.` : '')}
   ${pwWeeks.length > 1 ? sec('Power rank by week', pwHist) : ''}
@@ -241,7 +243,7 @@ PAGES.team = (y, tid) => {
   const totals = [['Passing yards', sum([3])], ['Passing touchdowns', sum([4])], ['Interceptions thrown', sum([20])], ['Rushing yards', sum([24])], ['Rushing touchdowns', sum([25])], ['Receptions', sum([53])], ['Receiving yards', sum([42])], ['Receiving touchdowns', sum([43])],
     ['Fumbles lost', sum([72])], ['Field goals made', sum([80, 77, 198, 201])], ['Extra points', sum([86])], ['Sacks (D/ST)', sum([99])], ['Takeaways (D/ST)', sum([95, 96])], ['Return and defensive touchdowns', sum([93, 101, 102, 103, 104])]];
   return `<div class="ph">${tlogo(s, tid, 60)}<div><h1>${esc(t.name)}</h1><div class="sub">${mlink(t.owner)} · ${y} · ${s.champ ? ord(t.rank) + ' place' : 'seed ' + (t.seed || '–')}</div></div></div>
-  <div class="row"><button type="button" class="btn" onclick="shareManager('${t.owner}', ${y})">Share this season as a picture</button></div>
+  <div class="row"><button type="button" class="btn" onclick="shareManager('${t.owner}', ${y})">Share this season as a picture</button>${hasGames(s) ? `<a class="btn" href="#/wrapped/${y}/${t.owner}">Season Wrapped →</a>` : ''}</div>
   ${select('Season team', S.flatMap(z => z.teams.filter(q => q.owner === t.owner).map(q => [`#/team/${z.year}/${q.id}`, `${z.year} · ${q.name}`])), `#/team/${y}/${tid}`)}
   ${!hasGames(s) ? `<p class="lede">The ${y} season has not started yet, so there are no results or rankings for this team. The page fills in after week 1.</p>` : stats([card('Record', rec(t.w, t.l, t.t)), !s.champ && x.odds && x.odds[tid] ? card(s.regDone ? 'Title odds' : 'Playoff odds', pct0(s.regDone ? x.odds[tid].title : x.odds[tid].po), s.regDone ? `final ${pct0(x.odds[tid].final)}` : `title ${pct0(x.odds[tid].title)}`) : '', card('All-play', rec(T.apW, T.apL, T.apT), p3(T.apPct)), card('Points for', f2(t.pf), 'rank ' + T.pfRank), card('Points against', f2(t.pa)), card('Season score', T.score, 'rank ' + T.scoreRank), card('Luck', sgn(T.luck), 'rank ' + T.luckRank), card('Schedule', f2(T.sos), 'rank ' + T.sosRank + ' (1 = hardest)'), card('Lineup efficiency', pc(T.coach), 'rank ' + T.coachRank), card('Draft', gr.grade || '–', sgn(gr.value) + ' pts · rank ' + (gr.rank || '–')), card('Moves value', sgn(T.txValue), 'rank ' + T.mgrRank)])}
   ${badges ? sec('Badges', `<div class="pills">${badges}</div>`) : ''}

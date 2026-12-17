@@ -93,6 +93,18 @@ HARNESS = r"""
   await Promise.race([shareManager(anyGame.hm, 'all').catch(e => { window.__shareErr = String(e); }), wait(8000)]); await wait(100);
   check('manager share card opens', document.body.classList.contains('sharing'), window.__shareErr || '');
   closeShare();
+  // 12. group-chat recap: every finished week writes a text with no blanks, and a spin changes it
+  let chatBad = '';
+  S.forEach(s => [...new Set(G.filter(g => g.s === s).map(g => g.p))].forEach(p => [0, 1, 5].forEach(k => { const t = chatText(s.year, p, k);
+    if (!t || /undefined|NaN|null|\{\w+\}/.test(t) || !/bblflhistory\.com/.test(t)) chatBad = chatBad || `${s.year}/${p}/${k}: ${(t.match(/.{0,30}(undefined|NaN|null|\{\w+\}).{0,20}/) || [t.slice(0, 40)])[0]}`; })));
+  check('chat recap text is clean for every week', !chatBad, chatBad);
+  const cg = G[G.length - 1]; openChat(cg.y, cg.p); const c0 = document.getElementById('chattext').textContent; spinChat();
+  check('chat recap opens and a spin changes it', document.body.classList.contains('chatting') && c0.length > 200 && document.getElementById('chattext').textContent !== c0, c0.slice(0, 40));
+  closeChat();
+  // 13. Season Wrapped: the arrow moves to the next card
+  await nav('#/wrapped/' + cg.y + '/' + cg.hm); const wr = document.getElementById('wrap');
+  wr.scrollTo({left: wr.clientWidth, behavior: 'instant'}); await wait(300); wr.dispatchEvent(new Event('scroll')); await wait(50);   // headless Chrome draws no frames, so it sends no scroll event itself
+  check('wrapped cards swipe', wr.children.length > 8 && wr.scrollLeft > 100 && document.querySelectorAll('#wdots i')[1].classList.contains('on'), wr.children.length + ' cards, at ' + Math.round(wr.scrollLeft));
   } catch (e) { check('test ran to the end', false, 'stopped after "' + (out.length ? out[out.length - 1].name : 'start') + '": ' + (e && e.message)); }
   const pre = document.createElement('pre'); pre.id = 'RESULT'; pre.textContent = JSON.stringify({out, err: window.__err || []}); document.body.appendChild(pre);
 })();
@@ -107,7 +119,7 @@ def main():
     (tmpdir / "index.html").write_text(site.read_text().replace("</body>", HARNESS + "</body>"))
     extra = ["--no-sandbox"] if platform.system() == "Linux" else []
     dom = subprocess.run([CHROME, *extra, "--headless=new", "--disable-gpu", "--window-size=390,800",
-                          "--virtual-time-budget=20000", "--dump-dom", f"file://{tmpdir}/index.html"],
+                          "--virtual-time-budget=25000", "--dump-dom", f"file://{tmpdir}/index.html"],
                          capture_output=True, text=True, timeout=120).stdout
     m = re.search(r'<pre id="RESULT">(.*?)</pre>', dom, re.S)
     if not m:

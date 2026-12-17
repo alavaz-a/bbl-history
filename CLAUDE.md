@@ -37,7 +37,7 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    comes from env SITE_PASSWORD (GitHub secret of the same name); without it the build refuses to
    run unless `--unlocked` is passed for local work. `tests/gate_test.py` checks the locked build.
    The app is a single-page, hash-routed, mobile-first site (site/index.html = shell + CSS,
-   site/core.js = helpers/router/charts, site/pages_[a-e].js = pages; pages_e.js is the League
+   site/core.js = helpers/router/charts, site/pages_[a-h].js = pages; pages_e.js is the League
    info page: story, timeline, rules and scoring from each season's ESPN settings, exported by
    build_data.py as `season.info`; the league-deleted date is a constant there).
    League-wide pages take a season in the route (`all` or a year) via `seasonSel()`; routes use
@@ -76,6 +76,13 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    Tap-through: anything that names one game links to its box score (`gameAt(year, week, team or
    manager)` in core.js finds it; `entryGame` for record entries, `earnedGame` for badges and
    milestones). Bracket games not yet played link to the matchup preview.
+   site/pages_h.js (added 2026-12-17): perfect-lineup standings (`lineupWhatIf(s)` on each season
+   page, `lineupWhatIfAll()` on History > Advanced; from `tw[].opt`), Season Wrapped
+   (`#/wrapped/year/manager`: one manager's season as swipeable cards) and the group-chat recap
+   (`chatText(year, period, spin)`, opened by `openChat` from the recap and home pages: the week
+   as trash talk to paste into iMessage). The owner asked for the recap to be crude and funny,
+   "Pat McAfee style" with profanity; that tone is for the recap text only. Joke lines live in
+   `CHAT`; keep them about fantasy results and free of he/she (managers' pronouns are unknown).
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
    LOSERS_CONSOLATION_LADDER); never "consolation" in anything shown on the site.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each

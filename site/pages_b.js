@@ -169,18 +169,12 @@ PAGES.recap = (y, p) => {
   if (!ps.length) return `<div class="ph"><h1>Weekly recap</h1></div><div class="row">${select('Season', S.slice().reverse().map(z => [`#/recap/${z.year}`, String(z.year)]), `#/recap/${y}`)}</div>` + empty(`No ${y} games have been played yet. The first recap appears after week 1.`);
   p = ps.includes(+p) ? +p : ps[0];
   const wg = G.filter(g => g.s === s && g.p === p), x = XS(y), wks = weeksOf(s, p);
-  // one lineup per team; two-week playoff rounds merge both weeks (points summed)
-  const L = wks.length === 1 ? (s.lineups[wks[0]] || {}) : (() => { const out = {};
-    wks.forEach(w => Object.entries(s.lineups[w] || {}).forEach(([tid, rows]) => rows.forEach(r => {
-      // a player who started one week and sat the other gets two lines: started points and bench points
-      const t = out[tid] = out[tid] || {}, k = r[0] + (isBench(r[1]) ? 'b' : 's'); const q = t[k] = t[k] || [r[0], r[1], 0, null, ''];
-      q[2] += r[2] || 0; })));
-    return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Object.values(v)])); })();
+  const L = weekLineups(s, p);   // one lineup per team; two-week playoff rounds merge both weeks
   const sc = wg.flatMap(g => [[g.h, g.hs, g], [g.a, g.as, g]]).sort((a, b) => b[1] - a[1]);
   const hiT = sc[0], loT = sc[sc.length - 1];
   const close = wg.reduce((a, b) => b.margin < a.margin ? b : a), blow = wg.reduce((a, b) => b.margin > a.margin ? b : a);
   const starters = tid => (L[tid] || []).filter(r => !isBench(r[1]) && r[2] != null).sort((a, b) => b[2] - a[2]);
-  const benchMiss = tid => { const rows = L[tid] || []; let best = null; rows.filter(r => r[1] === 20 && r[2] != null).forEach(b => { const st = rows.filter(r => !isBench(r[1]) && ppos(r[0]) === ppos(b[0]) && r[2] != null); st.forEach(o => { const d = b[2] - o[2]; if (d > 0 && (!best || d > best.d)) best = {b, o, d}; }); }); return best; };
+  const benchMiss = tid => benchMissOf(L, tid);
   const allSt = wg.flatMap(g => [g.h, g.a].flatMap(t => starters(t).map(r => [t, r])));
   const mvp = allSt.sort((a, b) => b[1][2] - a[1][2])[0];
   const nm = tid => `<b>${esc(team(s, tid).name)}</b>`;
@@ -211,6 +205,7 @@ PAGES.recap = (y, p) => {
   const head = `${y} · ${periodLabel(s, p, wg[0].tier)}`;
   return `<div class="ph"><h1>Weekly recap</h1></div>
   <div class="row">${select('Season', S.slice().reverse().map(z => [`#/recap/${z.year}`, String(z.year)]), `#/recap/${y}`)}${select('Week', ps.map(q => [`#/recap/${y}/${q}`, periodLabel(s, q, (G.find(g => g.s === s && g.p === q) || {}).tier)]), `#/recap/${y}/${p}`)}</div>
+  <div class="row"><button type="button" class="btn go" onclick="openChat(${y}, ${p})">Group chat recap</button><span class="sub">Trash talk, ready to paste</span></div>
   <div class="issue"><div class="tagline">${head}</div>
   <p class="lede">${hiT ? `${nm(hiT[0])} put up the week's best score (${f2(hiT[1])}), ` : ''}${loT ? `while ${nm(loT[0])} brought up the rear (${f2(loT[1])}). ` : ''}${wg.length > 1 ? `The closest game was ${nm(close.h)} vs ${nm(close.a)}, decided by ${f2(close.margin)}${blow !== close ? `; the biggest blowout was a ${f2(blow.margin)}-point win for ${nm(blow.win === 'HOME' ? blow.h : blow.a)}` : ''}. ` : ''}${mvp ? `Player of the week: ${esc(pn(mvp[1][0]))} (${f2(mvp[1][2])} for ${esc(team(s, mvp[0]).name)}).` : ''}</p>
   ${mvp ? `<div class="mvp">${headshot(mvp[1][0], 64)}<div><div class="k">Player of the week</div><b>${plink(mvp[1][0])}</b><div class="sub">${f2(mvp[1][2])} pts · ${esc(team(s, mvp[0]).name)}${mvp[1][4] ? ' · ' + esc(mvp[1][4]) : ''}</div></div></div>` : ''}
