@@ -42,6 +42,7 @@ setTimeout(() => {
     [...new Set(s.games.map(g => g.p))].forEach(p => { routes.push(`#/games/${s.year}/${p}`); routes.push(`#/recap/${s.year}/${p}`); });
     s.games.forEach((g, i) => routes.push(`#/game/${s.year}/${i}`));
   });
+  routes.push('#/belt', '#/redraft', '#/redraft/1999/zz'); S.forEach(s => { routes.push('#/redraft/' + s.year, `#/redraft/${s.year}/${s.teams[0].id}`); [...new Set(G.filter(g => g.s === s).map(g => g.p))].slice(-3).forEach(p => routes.push(`#/recap/${s.year}/${p}/${s.teams[1].id}`)); });
   routes.push('#/wrapped', '#/wrapped/1999/zz', '#/wrapped/' + S[0].year + '/zz'); S.forEach(s => { routes.push('#/wrapped/' + s.year); mids.forEach(m => routes.push(`#/wrapped/${s.year}/${m}`)); });
   mids.forEach(m => { routes.push('#/manager/' + m, '#/versus/' + m, '#/badges/' + m, '#/draft/' + m, '#/moves/' + m);
     Object.keys(X.h2h[m] || {}).forEach(o => routes.push(`#/versus/${m}/${o}`)); });

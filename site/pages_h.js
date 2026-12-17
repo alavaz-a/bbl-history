@@ -237,6 +237,8 @@ const CHAT = {
   champ: ['👑 {N} IS YOUR {Y} CHAMPION. Bow down, peasants.', '👑 {N} WINS THE WHOLE DAMN THING. {Y} CHAMPION. Everybody else can kiss the ring.'],
   loser: ['💀 And {N} finishes DEAD LAST. {PUN} Pay up.', '💀 {N} is your {Y} Fantasy Loser. {PUN} No refunds, no excuses.'],
   punish: ['Reminder: last place gets the punishment ({PUN}). Somebody in this chat is already sweating.', 'And do not forget what last place owes: {PUN}. Clench up.'],
+  beltChange: ['THE BELT HAS A NEW OWNER. {N} ripped it off {O} and is not giving it back.', 'AND NEW! {N} takes the championship belt from {O}. {O} can go cry in the car.'],
+  beltDefend: ['{N} still has the belt. {O} had a title shot and shit the bed.', 'AND STILL! {N} keeps the belt. {O} got a shot and whiffed.'],
   outro: [
     'That is the show. Hydrate, set your lineups and stop starting injured guys, you animals.',
     'See you degenerates next week.',
@@ -283,6 +285,8 @@ function chatText(y, p, spin = 0) {
   const ls = streaks.find(z => z[1][0] === 'L'), wsk = streaks.find(z => z[1][0] === 'W');
   if (ls) lines.push('📉 ' + fill(pick('lstreak'), {N: nm(ls[0]), K: ls[1].slice(1)}));
   if (wsk) lines.push('📈 ' + fill(pick('wstreak'), {N: nm(wsk[0]), K: wsk[1].slice(1)}));
+  const be = beltData().events.find(e => e.y === s.year && e.p === p);
+  if (be && be.type !== 'start') lines.push('🥊 ' + fill(pick(be.type === 'change' ? 'beltChange' : 'beltDefend'), {N: mname(be.m), O: mname(be.opp)}));
   // what is next
   const ups = (s.upcoming || []).filter(u => u.p > p), nextP = ups.length ? Math.min(...ups.map(u => u.p)) : null, next = ups.filter(u => u.p === nextP);
   if (next.length) {

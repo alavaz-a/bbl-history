@@ -37,7 +37,7 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    comes from env SITE_PASSWORD (GitHub secret of the same name); without it the build refuses to
    run unless `--unlocked` is passed for local work. `tests/gate_test.py` checks the locked build.
    The app is a single-page, hash-routed, mobile-first site (site/index.html = shell + CSS,
-   site/core.js = helpers/router/charts, site/pages_[a-h].js = pages; pages_e.js is the League
+   site/core.js = helpers/router/charts, site/pages_[a-i].js = pages; pages_e.js is the League
    info page: story, timeline, rules and scoring from each season's ESPN settings, exported by
    build_data.py as `season.info`; the league-deleted date is a constant there).
    League-wide pages take a season in the route (`all` or a year) via `seasonSel()`; routes use
@@ -83,6 +83,11 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    as trash talk to paste into iMessage). The owner asked for the recap to be crude and funny,
    "Pat McAfee style" with profanity; that tone is for the recap text only. Joke lines live in
    `CHAT`; keep them about fantasy results and free of he/she (managers' pronouns are unknown).
+   site/pages_i.js (added 2026-12-17): best possible lineups on the recap (`bestOfWeek`: the
+   perfect team from every roster that week, and one team's own best lineup, `#/recap/y/p/team`),
+   the Championship belt (`#/belt`, `beltData()`: a lineal title that changes hands when its
+   holder loses; rules are in the comment there) and the Redraft board (`#/redraft/year/team`,
+   `redraftData()`: each draft redone in hindsight by value over a replacement at the position).
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
    LOSERS_CONSOLATION_LADDER); never "consolation" in anything shown on the site.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each

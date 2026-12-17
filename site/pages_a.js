@@ -160,7 +160,6 @@ function seasonOverview(s, mockTid) {
   ${sec('All-play standings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Record'}, {t: '%'}], ap.map((t, i) => [i + 1, tchip(s, t), rec(T(t).apW, T(t).apL, T(t).apT), p3(T(t).apPct)])), 'Your record if you played every team every week.')}
   ${sec('Strength of schedule', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Opp PPG'}, {t: 'Luck'}], sos.map(t => [T(t).sosRank, tchip(s, t), f2(T(t).sos), sgn(T(t).luck)])), '1 = faced the highest-scoring opponents.')}
   </div>
-  ${lineupWhatIf(s)}
   ${sec(`Power rankings <a class="more" href="#/power/${y}">Other weeks →</a>`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, sc, tag], i) => [i + 1, tchip(s, t, tag ? ' · ' + hotcold(tag) : ''), f1(sc)]), {sort: false}),
     pwWeeks.length ? `After week ${pwWeeks[pwWeeks.length - 1]}.` : '')}
   ${pwWeeks.length > 1 ? sec('Power rank by week', pwHist) : ''}
@@ -168,6 +167,7 @@ function seasonOverview(s, mockTid) {
   ${sec('What if: schedule swap', select('Team', tids.map(t => [`#/season/${y}/overview/${t}`, team(s, t).name]), `#/season/${y}/overview/${mt}`) + swapLede +
     table([{t: 'If they had played the schedule of', l: 1}, {t: 'Record'}, {t: 'Against their real record'}], swaps.map(z => [tchip(s, z.b), rec(...z.r), {h: z.d > 0 ? `<span class="pos">${plural(z.d, 'more win')}</span>` : z.d < 0 ? `<span class="negc">${plural(-z.d, 'fewer win')}</span>` : '<span class="sub">same</span>', v: z.d}]), {sort: false}),
     'Same team, same weekly scores, different opponents: each row replays the season against the opponents that team faced. It shows how much the schedule alone helped or hurt.')}
+  ${lineupWhatIf(s)}
   `;
 }
 function ordFinish(s, tid) { const t = team(s, tid); return t.rank ? ord(t.rank) + ' place' : ''; }

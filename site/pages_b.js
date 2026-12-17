@@ -163,7 +163,7 @@ PAGES.playoffs = () => {
 
 // ================================================================ WEEKLY RECAP
 TITLES.recap = 'Weekly recap';
-PAGES.recap = (y, p) => {
+PAGES.recap = (y, p, bt) => {
   const s = SY(y) || S.slice().reverse().find(z => hasGames(z)) || latest; y = s.year;
   const ps = [...new Set(G.filter(g => g.s === s).map(g => g.p))].sort((a, b) => b - a);
   if (!ps.length) return `<div class="ph"><h1>Weekly recap</h1></div><div class="row">${select('Season', S.slice().reverse().map(z => [`#/recap/${z.year}`, String(z.year)]), `#/recap/${y}`)}</div>` + empty(`No ${y} games have been played yet. The first recap appears after week 1.`);
@@ -211,6 +211,7 @@ PAGES.recap = (y, p) => {
   ${mvp ? `<div class="mvp">${headshot(mvp[1][0], 64)}<div><div class="k">Player of the week</div><b>${plink(mvp[1][0])}</b><div class="sub">${f2(mvp[1][2])} pts · ${esc(team(s, mvp[0]).name)}${mvp[1][4] ? ' · ' + esc(mvp[1][4]) : ''}</div></div></div>` : ''}
   ${weeklyAwards(s, p, L, wg)}
   ${sec('Matchup recaps', wg.map(story).join(''))}
+  ${bestOfWeek(s, p, bt)}
   ${wg[0].reg ? `<div class="two">${sec(`Standings after week ${p}`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}], st.map(([t, r], i) => [i + 1, tchip(s, t), rec(r.w, r.l, r.t), f2(r.pf)]), {sort: false}))}
   ${pw ? sec('Power rankings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, v, tag], i) => [i + 1, tchip(s, t, tag ? ' · ' + hotcold(tag) : ''), f1(v)]), {sort: false})) : ''}</div>
   ${sec('All-play standings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'All-play'}], st.slice().sort((a, b) => b[1].apW - a[1].apW).map(([t, r], i) => [i + 1, tchip(s, t), rec(r.apW, r.apL)]), {sort: false}))}` : ''}
