@@ -142,8 +142,10 @@ body.chatting #chatsheet{display:block}
 #chatsheet h3{margin:2px 4px 10px}
 .chatbox{white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;max-height:48vh;overflow:auto;padding:12px 14px;border-radius:16px;border:1px solid var(--edge);background:rgba(0,0,0,.35);font-size:14px;line-height:1.5;color:var(--ink)}
 #chatsheet .row{margin-top:12px}
-/* power rankings: a small "i" beside each team opens a one-line commentary under its row */
-.pwt{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%}
-.ibtn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--edge);background:rgba(255,255,255,.05);color:var(--mut);display:grid;place-items:center;padding:0;cursor:pointer}.ibtn .ic{width:16px;height:16px}.ibtn.on{color:#04130a;background:var(--acc);border-color:var(--acc)}
-tr.pwx td{padding:0;text-align:left;white-space:normal}
-tr.pwx td>div{position:sticky;left:0;box-sizing:border-box;width:min(100%,calc(100vw - 42px));padding:10px 14px 12px;font-size:14.5px;line-height:1.45;color:var(--ink);background:rgba(57,255,90,.07);border-left:3px solid var(--acc)}
+/* power rankings: a small "i" at the right of each team cell opens a one-line commentary under its row */
+.pwt{display:flex;align-items:center;gap:8px;min-width:0;width:100%}.pwt .chip{flex:1 1 auto;min-width:0}
+.ibtn{flex:none;margin-left:auto;width:26px;height:26px;border-radius:50%;border:0;background:none;color:var(--mut);opacity:.75;display:grid;place-items:center;padding:0;cursor:pointer}.ibtn .ic{width:18px;height:18px}
+.ibtn.on{color:var(--acc);opacity:1}
+tr.pwx td{padding:0;text-align:left;white-space:normal;border-top:0}
+tr.pwx td>div{position:sticky;left:0;box-sizing:border-box;max-width:none;padding:0 14px 12px 52px;font-size:14px;line-height:1.45;color:var(--ink);opacity:.86}
+tr:has(+tr.pwx) td{border-bottom:0}

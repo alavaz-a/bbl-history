@@ -79,9 +79,14 @@ function pwChip(s, tid, w, tag) {
   const line = w ? powerLine(s, +w, tid) : '';
   return `<span class="pwt">${tchip(s, tid, tag ? ' · ' + hotcold(tag) : '')}${line ? `<button type="button" class="ibtn" aria-label="Commentary on ${esc(team(s, tid).name)}" aria-expanded="false" data-t="${esc(line)}" onclick="pwTip(this)">${ic('info')}</button>` : ''}</span>`;
 }
+// the open line is exactly as wide as the visible part of the table, also when the table scrolls sideways
+function pwFit() { document.querySelectorAll('tr.pwx td > div').forEach(d => { const box = d.closest('.tw') || d.closest('table').parentElement; d.style.width = box.clientWidth + 'px';
+  // and its text starts under the team name
+  const prev = d.closest('tr').previousElementSibling, cn = prev && prev.querySelector('.cn'); if (cn) d.style.paddingLeft = Math.max(14, Math.round(cn.getBoundingClientRect().left - box.getBoundingClientRect().left)) + 'px'; }); }
+addEventListener('resize', pwFit);
 function pwTip(b) {
   const tr = b.closest('tr'), nx = tr.nextElementSibling, open = !!nx && nx.classList.contains('pwx');
   if (open) nx.remove();
-  else { const r = document.createElement('tr'), td = document.createElement('td'), d = document.createElement('div'); r.className = 'pwx'; td.colSpan = tr.cells.length; d.textContent = b.dataset.t; td.appendChild(d); r.appendChild(td); tr.after(r); }
+  else { const r = document.createElement('tr'), td = document.createElement('td'), d = document.createElement('div'); r.className = 'pwx'; td.colSpan = tr.cells.length; d.textContent = b.dataset.t; td.appendChild(d); r.appendChild(td); tr.after(r); pwFit(); }
   b.setAttribute('aria-expanded', String(!open)); b.classList.toggle('on', !open);
 }
