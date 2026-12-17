@@ -149,3 +149,9 @@ body.chatting #chatsheet{display:block}
 tr.pwx td{padding:0;text-align:left;white-space:normal;border-top:0}
 tr.pwx td>div{position:sticky;left:0;box-sizing:border-box;max-width:none;padding:0 14px 12px 52px;font-size:14px;line-height:1.45;color:var(--ink);opacity:.86}
 tr:has(+tr.pwx) td{border-bottom:0}
+/* scouting report: one tile per position with its 1-99 rating */
+.rts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.rt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 2px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.04);color:var(--ink);min-width:0}
+.rt .k{font:600 11px/1 var(--body);letter-spacing:.06em;color:var(--mut)}.rt b{font:700 24px/1 var(--disp)}.rt .sub{font-size:11px}
+.rt.good{border-color:rgba(57,255,90,.5)}.rt.good b{color:var(--acc)}.rt.bad{border-color:rgba(255,116,102,.45)}.rt.bad b{color:var(--neg)}
+.rtn{font:700 18px/1 var(--disp)}

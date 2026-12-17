@@ -37,7 +37,7 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    comes from env SITE_PASSWORD (GitHub secret of the same name); without it the build refuses to
    run unless `--unlocked` is passed for local work. `tests/gate_test.py` checks the locked build.
    The app is a single-page, hash-routed, mobile-first site (site/index.html = shell + CSS,
-   site/core.js = helpers/router/charts, site/pages_[a-j].js = pages; pages_e.js is the League
+   site/core.js = helpers/router/charts, site/pages_[a-k].js = pages; pages_e.js is the League
    info page: story, timeline, rules and scoring from each season's ESPN settings, exported by
    build_data.py as `season.info`; the league-deleted date is a constant there).
    League-wide pages take a season in the route (`all` or a year) via `seasonSel()`; routes use
@@ -92,6 +92,11 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    week's lowest and top scorer, buttons on the recap) and power-rankings commentary (`powerLines`: one
    line per team, same crude voice as the chat recap). The owner wants the commentary hidden
    behind a small "i" button beside each team (`pwChip`, `pwTip`), so the tables stay clean.
+   site/pages_k.js (added 2026-12-17): the Scouting report (`#/report/year/team`, strip on the
+   team page): a 1-99 rating per position from starters' points per week (`scoutData`, 50 =
+   league average), strengths, weaknesses, and suggested moves for the season in progress
+   (injured starters, bench players outscoring starters, bench players on other teams). It
+   cannot suggest free agents: the data only holds players who were on a league roster.
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
    LOSERS_CONSOLATION_LADDER); never "consolation" in anything shown on the site.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each
