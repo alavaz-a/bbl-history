@@ -27,6 +27,7 @@ PAGES.power = (y, w) => {
   return head + `<div class="row">${pick}${select('Week', weeks.slice().reverse().map(k => [`#/power/${s.year}/${k}`, 'After week ' + k]), `#/power/${s.year}/${w}`)}</div>
   ${sec(`After week ${w}`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}, {t: 'Move'}, {t: 'Record'}], cur.map(([tid, sc, tag], i) => [i + 1, tchip(s, tid, tag ? ' · ' + hotcold(tag) : ''), f1(sc), move(tid, i), thru(tid)]), {sort: false}),
     'Move = places gained or lost since the week before. Our formula: 45% all-play win %, 25% win %, 30% scoring over the last three weeks. Regular season only.')}
+  ${powerCommentary(s, w)}
   ${weeks.length > 1 ? sec('Rank by week', chart, 'Tap the chart for a week; tap a name to spotlight one team.') : ''}
   ${sec(`${s.year} at a glance`, table([{t: 'Team', l: 1}, {t: 'Latest'}, {t: 'Best'}, {t: 'Worst'}, {t: 'Average'}, {t: 'Weeks at #1'}], hist.map(h => [tchip(s, h.t), h.now, h.best, h.worst, f1(h.avg), h.top])))}`;
 };

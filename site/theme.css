@@ -142,3 +142,6 @@ body.chatting #chatsheet{display:block}
 #chatsheet h3{margin:2px 4px 10px}
 .chatbox{white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;max-height:48vh;overflow:auto;padding:12px 14px;border-radius:16px;border:1px solid var(--edge);background:rgba(0,0,0,.35);font-size:14px;line-height:1.5;color:var(--ink)}
 #chatsheet .row{margin-top:12px}
+/* power rankings with commentary */
+.pwc .pwh{display:flex;align-items:center;gap:10px;width:100%;min-width:0}.pwc .pwr{font:700 22px/1 var(--disp);color:var(--acc);min-width:24px;text-align:center}.pwc .pwm{margin-left:auto;font-size:13px;white-space:nowrap}
+.pwc .pwl{color:var(--ink);font-size:14.5px;line-height:1.45;padding-left:34px}.pwc .chip{min-width:0}
