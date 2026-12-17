@@ -29,8 +29,8 @@ PAGES.home = view => {
     standings.map(t => [t.seed || '–', tchip(cur, t.id), rec(t.w, t.l, t.t), f2(t.pf)]), {sort: false}))}
   ${sec(`Power rankings${regWeeks.length ? ' · week ' + regWeeks[regWeeks.length - 1] : ''} <a class="more" href="#/power/${cur.year}">All weeks →</a>`, table(
     [{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}],
-    pw.map(([tid, sc, tag], i) => [i + 1, tchip(cur, tid, tag ? ' · ' + hotcold(tag) : ''), f1(sc)]), {sort: false}),
-    'Our formula: all-play record, win %, and the last three weeks of scoring.')}
+    pw.map(([tid, sc, tag], i) => [i + 1, pwChip(cur, tid, regWeeks[regWeeks.length - 1], tag), f1(sc)]), {sort: false}),
+    'Tap the i for commentary. Our formula: all-play record, win %, and the last three weeks of scoring.')}
   </div>
   ${X.feed.length ? sec(`League activity <a class="more" href="#/activity/${X.feed[0].y}">All weeks →</a>`, feedList(act)) : ''}
   ${sec('Milestone watch', `<div class="list">${X.milestones.watch.slice(0, 8).map(w => `<div class="li">${mchip(w.m)}<span>${f0(w.left)} ${X.milestones.labels[w.kind]} away from ${f0(w.next)}</span></div>`).join('')}</div>`)}
@@ -160,8 +160,8 @@ function seasonOverview(s, mockTid) {
   ${sec('All-play standings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Record'}, {t: '%'}], ap.map((t, i) => [i + 1, tchip(s, t), rec(T(t).apW, T(t).apL, T(t).apT), p3(T(t).apPct)])), 'Your record if you played every team every week.')}
   ${sec('Strength of schedule', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Opp PPG'}, {t: 'Luck'}], sos.map(t => [T(t).sosRank, tchip(s, t), f2(T(t).sos), sgn(T(t).luck)])), '1 = faced the highest-scoring opponents.')}
   </div>
-  ${sec(`Power rankings <a class="more" href="#/power/${y}">Other weeks →</a>`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, sc, tag], i) => [i + 1, tchip(s, t, tag ? ' · ' + hotcold(tag) : ''), f1(sc)]), {sort: false}),
-    pwWeeks.length ? `After week ${pwWeeks[pwWeeks.length - 1]}.` : '')}
+  ${sec(`Power rankings <a class="more" href="#/power/${y}">Other weeks →</a>`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, sc, tag], i) => [i + 1, pwChip(s, t, pwWeeks[pwWeeks.length - 1], tag), f1(sc)]), {sort: false}),
+    pwWeeks.length ? `After week ${pwWeeks[pwWeeks.length - 1]}. Tap the i for commentary.` : '')}
   ${pwWeeks.length > 1 ? sec('Power rank by week', pwHist) : ''}
   ${!s.champ ? tradeBlock(s) : ''}
   ${sec('What if: schedule swap', select('Team', tids.map(t => [`#/season/${y}/overview/${t}`, team(s, t).name]), `#/season/${y}/overview/${mt}`) + swapLede +

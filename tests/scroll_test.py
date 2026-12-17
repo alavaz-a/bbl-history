@@ -101,6 +101,15 @@ HARNESS = r"""
   const cg = G[G.length - 1]; openChat(cg.y, cg.p); const c0 = document.getElementById('chattext').textContent; spinChat();
   check('chat recap opens and a spin changes it', document.body.classList.contains('chatting') && c0.length > 200 && document.getElementById('chattext').textContent !== c0, c0.slice(0, 40));
   closeChat();
+  // 12b. roast card and power-rankings commentary
+  await Promise.race([shareRoast(cg.y, cg.p).catch(e => { window.__shareErr = String(e); }), wait(8000)]); await wait(100);
+  check('roast card opens', document.body.classList.contains('sharing'), window.__shareErr || '');
+  closeShare();
+  let pwBad = ''; S.forEach(s => Object.keys(XS(s.year).power).forEach(w => powerLines(s, +w).forEach(z => { if (!z.line || /undefined|NaN|null|\{\w+\}/.test(z.line)) pwBad = pwBad || `${s.year}/${w}: ${z.line}`; })));
+  check('power commentary is clean for every week', !pwBad, pwBad);
+  await nav('#/power'); const ib = document.querySelector('#main .ibtn'); ib.click(); await wait(30);
+  const px = ib.closest('tr').nextElementSibling, pOpen = px && px.classList.contains('pwx') && px.textContent.length > 15; ib.click(); await wait(30);
+  check('the i opens and closes the commentary', pOpen && !document.querySelector('#main tr.pwx'), px ? px.textContent.slice(0, 40) : 'no row');
   // 13. Season Wrapped: the arrow moves to the next card
   await nav('#/wrapped/' + cg.y + '/' + cg.hm); const wr = document.getElementById('wrap');
   wr.scrollTo({left: wr.clientWidth, behavior: 'instant'}); await wait(300); wr.dispatchEvent(new Event('scroll')); await wait(50);   // headless Chrome draws no frames, so it sends no scroll event itself

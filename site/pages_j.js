@@ -71,8 +71,17 @@ function powerLines(s, w) {
     return {tid, rk, d, line};
   });
 }
-function powerCommentary(s, w) {
-  const L = powerLines(s, w); if (!L.length) return '';
-  const mv = d => d > 0 ? `<span class="pos">▲ ${d}</span>` : d < 0 ? `<span class="negc">▼ ${-d}</span>` : '';
-  return sec('The rankings, with commentary', `<div class="list">${L.map(z => `<div class="li blk pwc"><div class="pwh"><b class="pwr">${z.rk}</b>${tchip(s, z.tid)}<span class="pwm">${mv(z.d)}</span></div><div class="pwl">${esc(z.line)}</div></div>`).join('')}</div>`, 'Not safe for work. Written by the site from the numbers, not by a person.');
+const _pwl = {};
+function powerLine(s, w, tid) { const k = s.year + '/' + w; _pwl[k] = _pwl[k] || powerLines(s, w); const z = _pwl[k].find(q => q.tid === tid); return z ? z.line : ''; }
+// A power-rankings team cell with a small "i" button. Tapping it opens that team's one-line
+// commentary under its row; tapping again closes it. Kept behind the button so the table stays clean.
+function pwChip(s, tid, w, tag) {
+  const line = w ? powerLine(s, +w, tid) : '';
+  return `<span class="pwt">${tchip(s, tid, tag ? ' · ' + hotcold(tag) : '')}${line ? `<button type="button" class="ibtn" aria-label="Commentary on ${esc(team(s, tid).name)}" aria-expanded="false" data-t="${esc(line)}" onclick="pwTip(this)">${ic('info')}</button>` : ''}</span>`;
+}
+function pwTip(b) {
+  const tr = b.closest('tr'), nx = tr.nextElementSibling, open = !!nx && nx.classList.contains('pwx');
+  if (open) nx.remove();
+  else { const r = document.createElement('tr'), td = document.createElement('td'), d = document.createElement('div'); r.className = 'pwx'; td.colSpan = tr.cells.length; d.textContent = b.dataset.t; td.appendChild(d); r.appendChild(td); tr.after(r); }
+  b.setAttribute('aria-expanded', String(!open)); b.classList.toggle('on', !open);
 }
