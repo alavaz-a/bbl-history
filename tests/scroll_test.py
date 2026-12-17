@@ -72,7 +72,7 @@ HARNESS = r"""
   await nav(from);
   // 10. picking "my team" shows the Your week card; home hides the back button
   await nav('#/'); setMe(mids.find(m => latest.teams.some(t => t.owner === m))); await wait(30);
-  check('your-week card appears', [...document.querySelectorAll('#main h2')].some(h => h.textContent.trim() === 'Your week'), '');
+  check('your-week card appears', [...document.querySelectorAll('#main h2')].some(h => h.textContent.trim().startsWith('Your week') && h.querySelector('a[href^="#/recap/"]')), '');   // the heading also carries the Weekly recap link
   check('back button hidden on home', getComputedStyle(document.getElementById('backbtn')).display === 'none', '');
   setMe('');
   // 12. a menu link to the page you are already on still closes the menu
