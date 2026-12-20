@@ -333,6 +333,25 @@ function liveNone() {
   return `<div class="ph"><h1>Live</h1></div><p class="lede">No games are in play right now${latest.champ ? `: the ${latest.year} season is over` : ''}. Live scores show here from kickoff of the next week.</p>
   <div class="row">${last ? `<a class="btn" href="#/recap/${latest.year}/${last}">Latest recap →</a>` : ''}<a class="btn" href="#/games">Gamecenter →</a></div>`;
 }
+// Your sweat list (Live page, for the manager picked in Settings): your starters still to play, playing
+// now and done, and what you need from them to catch the other side's live projection
+function sweatList(s, games) {
+  const m = render.me;
+  if (!m) return `<div class="sweat none"><span>${ic('user')}</span><span><b>Your sweat list</b><span class="sub">Pick your name in <a href="#/settings">Settings</a> to see your players still to play and what you need from them.</span></span></div>`;
+  const g = games.find(z => mgrOf(s, z.H.tid) === m || mgrOf(s, z.A.tid) === m);
+  if (!g) return `<div class="sweat none"><span>${ic('user')}</span><span><b>Your sweat list</b><span class="sub">${esc(mname(m))} has no game this week.</span></span></div>`;
+  const me = mgrOf(s, g.H.tid) === m ? g.H : g.A, op = me === g.H ? g.A : g.H, wc = liveChance(g), mine = wc == null ? null : me === g.H ? wc : 1 - wc;
+  const st = starters(me), group = k => st.filter(p => (pState(p) === 'none' ? (p.pts ? 'in' : 'pre') : pState(p)) === k);
+  const pre = group('pre').sort((a, b) => String((pGame(a) || {}).at).localeCompare(String((pGame(b) || {}).at))), now = group('in'), done = group('post').concat(group('bye'));
+  const left = st.reduce((q, p) => q + pLeft(p), 0), opFinal = op.proj != null ? op.proj : op.pts, need = opFinal - me.pts;
+  const row = p => `<div class="sw-p"><span class="slot">${SLOTN[p.slot] || '?'}</span><span class="sw-n"><b>${esc(shortName(p.name))}</b><span class="sub">${pStatus(p, true) || esc(p.pos)}</span></span><span class="sw-v"><b>${f2(p.pts)}</b>${p.proj != null ? `<small>proj ${f2(p.proj)}</small>` : ''}</span></div>`;
+  const col = (title, list) => list.length ? `<div class="sw-c"><h3>${title} <span class="sub">${list.length}</span></h3>${list.map(row).join('')}</div>` : '';
+  const verdict = liveOver(g) ? (me.pts > op.pts ? 'You won.' : me.pts < op.pts ? 'You lost.' : 'A tie.')
+    : need <= 0 ? `You are on pace to win by ${f2(-need)}.` : `You need ${f2(need)} more to catch ${esc(mname(mgrOf(s, op.tid)))}'s projection; your players left are projected for ${f2(left)}.`;
+  return `<div class="sweat"><div class="sw-h"><span><span class="k">Your sweat list</span><b>${esc(team(s, me.tid).name)} ${f2(me.pts)} – ${f2(op.pts)} ${esc(team(s, op.tid).name)}</b><span class="sub">${verdict}</span></span>${mine != null && !liveOver(g) ? `<span class="sw-pct${mine >= 0.5 ? ' pos' : ''}">${Math.round(mine * 100)}%<small>to win</small></span>` : ''}</div>
+    <div class="sw-cols">${col('Playing now', now)}${col('Still to play', pre)}${col('Done', done)}</div>
+    <a class="pvgo" href="#/live/game/${g.H.tid}">Full box score →</a></div>`;
+}
 function livePage() {
   const s = liveSeason(), games = liveGames(); if (!s || !games.length) return liveNone();
   const wkTitle = periodLabel(s, games[0].p, games[0].tier);
@@ -342,6 +361,7 @@ function livePage() {
   return `<div class="ph"><h1>Live · ${esc(wkTitle)}</h1><div class="row"><button type="button" class="btn go" onclick="syncNow()">${ic('sync')} Sync now</button><a class="btn wide-only" href="#/live/tv">${ic('live')} TV mode</a><a class="btn wide-only" href="#/games">Gamecenter →</a><a class="btn" href="#/settings" aria-label="Settings">${ic('gear')}<span class="wide-only"> Settings</span></a></div></div>
   <p class="note" id="liveat">${liveUpdated()}</p>
   ${nflStrip}
+  ${sweatList(s, games)}
   ${rzBanner()}
   <div class="lgames">${games.map(g => liveCard(s, g)).join('')}</div>
   ${plays ? sec('Latest scoring', plays, 'Points jumps for starters since the page opened, newest first.') : ''}
