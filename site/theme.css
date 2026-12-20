@@ -338,3 +338,4 @@ html[data-vt] #main.in{animation:none}
 .sw-n{display:flex;flex-direction:column;min-width:0}.sw-n b,.sw-n .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sw-v{font:700 18px/1 var(--disp);text-align:right}.sw-j{grid-column:3;text-align:right;font-size:11px}
 .sw-p{padding:5px 0}.sw-v{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.sw-v b{font:700 18px/1 var(--disp)}.sw-v small{font:500 11px var(--body);color:var(--mut)}
 @media (max-width:640px){.sw-c h3{margin-top:8px}}
+.sweat{margin:22px 0 12px}

@@ -2,6 +2,7 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'Your sweat list at the bottom of the Live page (pick your name in Settings): your score and win chance, what you need from your players left, and who is playing now, still to play and done.',
     'Live box scores show each player\'s stat line (yards, catches, touchdowns; field goals for kickers; sacks and takeaways for defenses).',
     'Pages slide in as you move around (from the right going forward, from the left going back), like an app.',
     'Charts are taller on a computer, with bigger labels and hover tooltips.',

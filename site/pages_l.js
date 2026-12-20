@@ -361,7 +361,6 @@ function livePage() {
   return `<div class="ph"><h1>Live · ${esc(wkTitle)}</h1><div class="row"><button type="button" class="btn go" onclick="syncNow()">${ic('sync')} Sync now</button><a class="btn wide-only" href="#/live/tv">${ic('live')} TV mode</a><a class="btn wide-only" href="#/games">Gamecenter →</a><a class="btn" href="#/settings" aria-label="Settings">${ic('gear')}<span class="wide-only"> Settings</span></a></div></div>
   <p class="note" id="liveat">${liveUpdated()}</p>
   ${nflStrip}
-  ${sweatList(s, games)}
   ${rzBanner()}
   <div class="lgames">${games.map(g => liveCard(s, g)).join('')}</div>
   ${plays ? sec('Latest scoring', plays, 'Points jumps for starters since the page opened, newest first.') : ''}
@@ -370,7 +369,8 @@ function livePage() {
     `${keys.map(([, l]) => l).join(' and ')} chances as the scores stand, from our season simulation: every combination of this week's results, weighed by the live win chances (teams on a bye move too, since today decides who they meet next). ▲▼ = change in points since the last site build.`) : ''}
   ${top.length ? sec('Top performers right now', topList(s, top)) : ''}
   </div>
-  <p class="note">Live points and projections are ESPN's. Win chance is ours: the live projection gap against how far real scores usually land from ESPN's projection (±${Math.round((X.projSpread || {}).sd || 0)} points a team), shrinking as games finish.</p>`;
+  <p class="note">Live points and projections are ESPN's. Win chance is ours: the live projection gap against how far real scores usually land from ESPN's projection (±${Math.round((X.projSpread || {}).sd || 0)} points a team), shrinking as games finish.</p>
+  ${sweatList(s, games)}`;
 }
 // "What it means": the season simulation stored every team's odds for each combination of this
 // week's results (oddsLive, analytics.py); each combination is weighed by the live win chances.
