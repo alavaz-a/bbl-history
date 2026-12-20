@@ -2,6 +2,7 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'Phone: the bottom tab bar and the header are frosted again (they had turned see-through and hard to read after the page slide change).',
     'The bottom bar on the Live tab is now about what just happened: red zone trips, scoring plays, lead changes, upset watch, 30-point games, finals and the NFL scores of games with our players. On a phone it shows one item at a time (new plays jump to the front); on a computer and in TV mode it scrolls. Tap an item to open its game.',
     'Your sweat list at the bottom of the Live page (pick your name in Settings): your score and win chance, what you need from your players left, and who is playing now, still to play and done.',
     'Live box scores show each player\'s stat line (yards, catches, touchdowns; field goals for kickers; sacks and takeaways for defenses).',
