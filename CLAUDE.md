@@ -123,7 +123,9 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    3 min at best. Opening Live refreshes at once if the data is over a minute old. Only over https.
    Alerts: at most 3 a refresh, one lead change per game per 10 min, plus red zone trips. The
    owner asked (2026-12-20) to drop trash talk from Live for RedZone-style alerts and a moving
-   bottom bar (`updateTicker`, `#ticker`): only on the Live tab and TV mode. Home shows a "Live now" banner (`liveBanner`) during games.
+   bottom bar (`updateTicker`, `#ticker`): only on the Live tab and TV mode. It shows what the
+   cards do not (`tickerItems`: red zone, scoring plays, `LIVE.swings` from liveAlerts, NFL scores
+   of games with our starters); phones flip one item every 5 s (`tkShow`), computers/TV scroll. Home shows a "Live now" banner (`liveBanner`) during games.
    While games are on, the phone bar's Games tab turns into Live with a red dot. Saved data is
    the fallback. tests/live_fixture.json (one trimmed live Sunday, no account ids) is loaded
    by route_test.py ('@live') to test the live state; tests/live_test.py runs the download logic

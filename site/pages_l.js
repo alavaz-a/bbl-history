@@ -16,7 +16,7 @@ function lineOf(st, pos) {
   return LINE.filter(([k]) => st[k]).map(([k, l]) => `${Number.isInteger(+st[k]) ? +st[k] : (+st[k]).toFixed(1)} ${l}`).join(', ');
 }
 const PLX = {}; PL.forEach((p, i) => { if (p[3]) PLX[p[3]] = i; });
-const LIVE = {games: null, nfl: null, events: [], at: 0, err: '', busy: false, timer: 0, snap: null, said: {}, plays: [], ptsPrev: null, rzPrev: null};
+const LIVE = {games: null, nfl: null, events: [], at: 0, err: '', busy: false, timer: 0, snap: null, said: {}, plays: [], swings: [], ptsPrev: null, rzPrev: null, tkI: 0, tkSeen: null, tkTimer: 0};
 // the season whose games can be live: the newest one, while it is not finished
 const liveSeason = () => latest.champ || !latest.leagueId ? null : latest;
 // ESPN's projections as the site was built, before any live update: "before kickoff" numbers and upset alerts
@@ -168,22 +168,26 @@ function liveAlerts() {
   games.forEach(g => {
     const k = g.p + ':' + g.H.tid, lead = g.H.pts > g.A.pts ? 'h' : g.A.pts > g.H.pts ? 'a' : '', wc = liveChance(g);
     snap[k] = {lead, big: new Set(g.H.ros.concat(g.A.ros).filter(p => !isBench(p.slot) && p.pts >= 30).map(p => p.id)), over: liveOver(g)};
-    const was = LIVE.snap && LIVE.snap[k]; if (!was || !alertsOn()) return;
+    const was = LIVE.snap && LIVE.snap[k]; if (!was) return;
     const nm = t => esc(mname(mgrOf(s, t.tid))), sc = `${f2(g.H.pts)}–${f2(g.A.pts)}`, W = lead === 'h' ? g.H : g.A, L = lead === 'h' ? g.A : g.H;
-    const say = (id, html, kind) => { if (LIVE.said[id] || sent >= 3) return; LIVE.said[id] = 1; sent++; toast(`<a href="#/live/game/${g.H.tid}">${html}</a>`, kind); };
-    if (snap[k].over && !was.over) say('f' + k, `${ic('trophy')}<span><b>Final:</b> ${nm(W)} beats ${nm(L)}, ${sc}</span>`, 'win');
-    else if (lead && was.lead && lead !== was.lead && Math.min(g.H.pts, g.A.pts) > 10) say('l' + k + Math.floor(Date.now() / 600e3), `${ic('swap')}<span><b>Lead change:</b> ${nm(W)} goes ahead of ${nm(L)}, ${sc}</span>`);
-    g.H.ros.concat(g.A.ros).forEach(p => { if (!isBench(p.slot) && p.pts >= 30 && !was.big.has(p.id)) say('b' + p.id + g.wk, `${ic('flame')}<span><b>${esc(p.name)}</b> has ${f2(p.pts)} points for ${nm(g.H.ros.includes(p) ? g.H : g.A)}</span>`, 'hot'); });
+    // each event goes to the bottom bar (always) and to a pop-up (alerts on, 3 a refresh at most)
+    const say = (id, html, kind, tk) => { if (LIVE.said[id]) return; LIVE.said[id] = 1;
+      if (tk) LIVE.swings.unshift({at: Date.now(), id, href: `#/live/game/${g.H.tid}`, html: tk});
+      if (alertsOn() && sent < 3) { sent++; toast(`<a href="#/live/game/${g.H.tid}">${html}</a>`, kind); } };
+    if (snap[k].over && !was.over) say('f' + k, `${ic('trophy')}<span><b>Final:</b> ${nm(W)} beats ${nm(L)}, ${sc}</span>`, 'win', `<b class="gold">FINAL</b> ${nm(W)} beats ${nm(L)}, ${sc}`);
+    else if (lead && was.lead && lead !== was.lead && Math.min(g.H.pts, g.A.pts) > 10) say('l' + k + Math.floor(Date.now() / 600e3), `${ic('swap')}<span><b>Lead change:</b> ${nm(W)} goes ahead of ${nm(L)}, ${sc}</span>`, '', `<b>LEAD CHANGE</b> ${nm(W)} ahead of ${nm(L)}, ${sc}`);
+    g.H.ros.concat(g.A.ros).forEach(p => { if (!isBench(p.slot) && p.pts >= 30 && !was.big.has(p.id)) say('b' + p.id + g.wk, `${ic('flame')}<span><b>${esc(p.name)}</b> has ${f2(p.pts)} points for ${nm(g.H.ros.includes(p) ? g.H : g.A)}</span>`, 'hot', `<b class="pos">30+</b> ${esc(shortName(p.name))} has ${f2(p.pts)} for ${nm(g.H.ros.includes(p) ? g.H : g.A)}`); });
     const pre = PRE[k];
     if (pre != null && wc != null && !snap[k].over) {
-      if (pre < 0.3 && wc > 0.65) say('u' + k, `${ic('alert')}<span><b>Upset brewing:</b> ${nm(g.H)} (${Math.round(pre * 100)}% before kickoff) now ${Math.round(wc * 100)}% to beat ${nm(g.A)}</span>`, 'hot');
-      if (pre > 0.7 && wc < 0.35) say('u' + k, `${ic('alert')}<span><b>Upset brewing:</b> ${nm(g.A)} (${Math.round((1 - pre) * 100)}% before kickoff) now ${Math.round((1 - wc) * 100)}% to beat ${nm(g.H)}</span>`, 'hot');
+      if (pre < 0.3 && wc > 0.65) say('u' + k, `${ic('alert')}<span><b>Upset brewing:</b> ${nm(g.H)} (${Math.round(pre * 100)}% before kickoff) now ${Math.round(wc * 100)}% to beat ${nm(g.A)}</span>`, 'hot', `<b class="negc">UPSET WATCH</b> ${nm(g.H)} ${Math.round(pre * 100)}% → ${Math.round(wc * 100)}% vs ${nm(g.A)}`);
+      if (pre > 0.7 && wc < 0.35) say('u' + k, `${ic('alert')}<span><b>Upset brewing:</b> ${nm(g.A)} (${Math.round((1 - pre) * 100)}% before kickoff) now ${Math.round((1 - wc) * 100)}% to beat ${nm(g.H)}</span>`, 'hot', `<b class="negc">UPSET WATCH</b> ${nm(g.A)} ${Math.round((1 - pre) * 100)}% → ${Math.round((1 - wc) * 100)}% vs ${nm(g.H)}`);
     }
   });
   const rz = redZone(), rzNow = new Set(rz.map(r => r.pro));
   if (LIVE.rzPrev && alertsOn()) rz.filter(r => !LIVE.rzPrev.has(r.pro)).forEach(r => { if (sent >= 3) return; sent++;
     toast(`<a href="#/live">${ic('alert')}<span><b>RED ZONE:</b> ${esc(r.ab)} ball${r.dd ? ', ' + esc(r.dd) : ''}. ${r.who.map(w => `${esc(w.p.name)} (${esc(w.m)})`).join(', ')}</span></a>`, 'rz'); });
   LIVE.rzPrev = rzNow;
+  LIVE.swings = LIVE.swings.filter(x => Date.now() - x.at < 40 * 60e3).slice(0, 10);
   LIVE.snap = snap;
 }
 
@@ -266,21 +270,52 @@ function rzBanner() {
   return `<div class="rzone">${rz.map(r => `<div class="rzi"><span class="rzt">Red zone</span><span><b>${esc(r.ab)} ball${r.dd ? ' · ' + esc(r.dd) : ''}</b> <span class="sub">${esc(r.ab)} ${esc(r.sc)}–${esc(r.osc)} ${esc(r.opp)} · ${esc(r.detail)}</span><br>${r.who.map(w => `${esc(w.p.name)} <span class="sub">(${esc(w.m)})</span>`).join(', ')}</span></div>`).join('')}</div>`;
 }
 const playsList = () => LIVE.plays.length ? `<div class="list">${LIVE.plays.slice(0, 8).map(x => `<a class="li gl" href="#/live/game/${x.tid}"><span><b class="pos">+${f2(x.d)}</b> ${esc(x.name)} <span class="sub">${esc(x.pos)} · ${esc(x.m)} · ${f2(x.pts)} total</span></span><span class="sub">${new Date(x.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}</span></a>`).join('')}</div>` : '';
-// the moving bar at the bottom of the Live tab (and TV mode): scores, red zone, scoring plays, like a TV ticker
+// The bar at the bottom of the Live tab, ESPN BottomLine-style, about our league only (the game cards
+// already show the fantasy scores): red zone trips, scoring plays (15 min), swings (lead changes, upsets,
+// 30-point games, finals; 30 min) and the real NFL scores of games with our starters in them.
+// Phones: one item at a time, changing every 5 s; a new red zone trip or score jumps to the front and
+// flashes. Computers and TV mode: the scrolling crawl. Every item opens its game.
+function tickerItems(s, games) {
+  const now = Date.now(), out = [];
+  redZone().forEach(r => out.push({key: 'rz' + r.pro + r.dd, hot: 1, href: '#/live', html: `<b class="rzb">RED ZONE</b> ${esc(r.ab)}${r.dd ? ' · ' + esc(r.dd) : ''} · ${r.who.map(w => `${esc(shortName(w.p.name))} (${esc(w.m)})`).join(', ')}`}));
+  LIVE.plays.filter(x => now - x.at < 15 * 60e3).slice(0, 6).forEach(x => out.push({key: 'p' + x.at + x.name, hot: 1, href: '#/live/game/' + x.tid, html: `<b class="pos">+${f2(x.d)}</b> ${esc(shortName(x.name))} (${esc(x.m)}) · ${f2(x.pts)} total`}));
+  LIVE.swings.filter(x => now - x.at < 30 * 60e3).forEach(x => out.push({key: x.id, href: x.href, html: x.html}));
+  // NFL scores for games with our starters (in play first, then finals); before kickoff, the next games
+  const ours = new Set(games.flatMap(g => [g.H, g.A].flatMap(t => starters(t).map(p => LIVE.nfl && LIVE.nfl[p.pro] && LIVE.nfl[p.pro].ab))).filter(Boolean));
+  const ev = LIVE.events.filter(e => ours.has(e.h) || ours.has(e.a)), on = ev.filter(e => e.state !== 'pre').sort((a, b) => (a.state === 'in' ? 0 : 1) - (b.state === 'in' ? 0 : 1));
+  on.forEach(e => out.push({key: 'n' + e.a + e.h, href: '#/live', html: `<span class="nfls">${esc(e.a)} <b>${esc(e.as)}</b> · ${esc(e.h)} <b>${esc(e.hs)}</b></span> <span class="sub">${e.state === 'post' ? 'Final' : esc(clockShort(e.detail))}</span>`}));
+  if (!out.length) ev.filter(e => e.state === 'pre').slice(0, 4).forEach(e => out.push({key: 'k' + e.a + e.h, href: '#/live', html: `<span class="sub">Kickoff ${new Date(e.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'})}</span> ${esc(e.a)} @ ${esc(e.h)}`}));
+  if (!out.length) games.forEach(g => out.push({key: 'g' + g.H.tid, href: '#/live/game/' + g.H.tid, html: `${esc(mname(mgrOf(s, g.H.tid)))} <b>${f2(g.H.pts)}</b> · ${esc(mname(mgrOf(s, g.A.tid)))} <b>${f2(g.A.pts)}</b>`}));
+  return out;
+}
+const flipMode = () => innerWidth < 1100 && !document.body.classList.contains('tv');
+function tkShow(flash) {
+  const el = $('#ticker'), items = LIVE.tk || []; if (!el || el.hidden || !items.length || !flipMode()) return;
+  const it = items[LIVE.tkI % items.length], win = el.querySelector('.tkwin');
+  win.innerHTML = `<a class="tk one${flash ? ' flash' : ''}" href="${it.href}">${it.html}</a>${items.length > 1 ? `<span class="tkn">${LIVE.tkI % items.length + 1}/${items.length}</span>` : ''}`;
+  win.dataset.h = '';
+}
 function updateTicker(key) {
   let el = $('#ticker');
   const s = liveSeason(), games = key === 'live' && s ? liveGames() : [];
-  if (!games.length) { if (el) el.hidden = true; document.body.classList.remove('ticking'); return; }
-  const nm = t => esc(mname(mgrOf(s, t.tid)));
-  const items = [
-    ...redZone().map(r => `<span class="tk rz"><b>RED ZONE</b> ${esc(r.ab)}${r.dd ? ' · ' + esc(r.dd) : ''} · ${r.who.map(w => `${esc(shortName(w.p.name))} (${esc(w.m)})`).join(', ')}</span>`),
-    ...LIVE.plays.slice(0, 6).map(x => `<span class="tk"><b class="pos">+${f2(x.d)}</b> ${esc(shortName(x.name))} (${esc(x.m)})</span>`),
-    ...games.map(g => `<span class="tk">${liveOver(g) ? '<b>FINAL</b>' : liveStarted(g) ? '<i class="ldot"></i>' : ''} ${nm(g.H)} <b>${f2(g.H.pts)}</b> · ${nm(g.A)} <b>${f2(g.A.pts)}</b></span>`)];
-  const html = `<div class="tkrun" style="--dur:${Math.max(25, items.length * 7)}s">${items.join('')}${items.join('')}</div>`;
-  if (!el) { el = document.createElement('div'); el.id = 'ticker'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<span class="tklab">BBL LIVE</span><div class="tkwin"></div>'; document.body.appendChild(el); }
-  const win = el.querySelector('.tkwin'); if (win.dataset.h !== html) { win.innerHTML = html; win.dataset.h = html; }   // unchanged: keep scrolling where it is
+  const items = games.length ? tickerItems(s, games) : [];
+  if (!items.length) { if (el) el.hidden = true; document.body.classList.remove('ticking'); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'ticker'; el.innerHTML = '<span class="tklab">BBL LIVE</span><div class="tkwin"></div>'; document.body.appendChild(el); }
   el.hidden = false; document.body.classList.add('ticking');
+  // a new red zone trip or scoring play goes to the front (phones), and flashes
+  const seen = LIVE.tkSeen, fresh = seen ? items.findIndex(x => x.hot && !seen.has(x.key)) : -1;
+  LIVE.tkSeen = new Set(items.map(x => x.key)); LIVE.tk = items;
+  el.classList.toggle('flip', flipMode());
+  if (flipMode()) {
+    if (fresh >= 0) LIVE.tkI = fresh;
+    tkShow(fresh >= 0);
+    if (!LIVE.tkTimer) LIVE.tkTimer = setInterval(() => { if (document.visibilityState === 'visible' && LIVE.tk && LIVE.tk.length > 1) { LIVE.tkI++; tkShow(false); } }, 5000);
+    return;
+  }
+  const html = `<div class="tkrun" style="--dur:${Math.max(25, items.length * 7)}s">${[0, 1].map(() => items.map(x => `<a class="tk${x.hot ? ' hot' : ''}" href="${x.href}">${x.html}</a>`).join('')).join('')}</div>`;
+  const win = el.querySelector('.tkwin'); if (win.dataset.h !== html) { win.innerHTML = html; win.dataset.h = html; }   // unchanged: keep scrolling where it is
 }
+let _tkRz = 0; addEventListener('resize', () => { clearTimeout(_tkRz); _tkRz = setTimeout(() => updateTicker(render.key), 200); });
 
 // ---- pieces
 function lhead(p, size = 30) {
