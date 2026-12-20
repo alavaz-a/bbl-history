@@ -246,6 +246,8 @@ function xLabels(labels, xOf, yText, top, bottom, pw, group) {
 }
 const yGrid = (ticks, Y_, x1, x2, fmt) => ticks.map(v => `<line x1="${x1}" x2="${x2}" y1="${Y_(v).toFixed(1)}" y2="${Y_(v).toFixed(1)}" class="gl"/><text x="${x1 - 6}" y="${(Y_(v) + 3.5).toFixed(1)}" class="ax" text-anchor="end">${fmt(v)}</text>`).join('');
 
+// chart height: 190 on a phone, growing with the width on a computer (up to 340)
+const chartH = w => Math.round(Math.min(340, Math.max(190, w * 0.3)));
 DRAW.line = (w, {series, xs, o}) => {
   const n = xs.length, multi = series.length > 1, rank = !!o.rank, inv = rank || !!o.invert;
   const vals = series.flatMap(s => s.pts.map(p => p[1])).concat(o.ref != null ? [o.ref] : []);
@@ -253,7 +255,7 @@ DRAW.line = (w, {series, xs, o}) => {
   const fmt = o.yfmt || tickFmt(ticks), tfmt = rank ? ord : (o.tfmt || (v => Number.isInteger(v) ? v.toLocaleString() : f2(v)));
   const lo = ticks[0], hi = ticks[ticks.length - 1], names = series.map(s => s.short || s.label);
   const pl = Math.max(...ticks.map(t => textW(fmt(t)))) + 12, pr = multi ? Math.min(104, Math.max(...names.map(textW)) + 24) : 14, pt = 10, pb = 26;
-  const H = o.h || (rank ? pt + pb + (ticks.length - 1) * 22 : 190), pw = Math.max(40, w - pl - pr), ph = H - pt - pb;
+  const H = o.h || (rank ? pt + pb + (ticks.length - 1) * (w > 700 ? 28 : 22) : chartH(w)), pw = Math.max(40, w - pl - pr), ph = H - pt - pb;
   const X_ = i => pl + (n < 2 ? pw / 2 : i * pw / (n - 1)), Y_ = v => inv ? pt + (v - lo) * ph / (hi - lo) : pt + ph - (v - lo) * ph / (hi - lo);
   const dots = n <= 6;
   const body = series.map((s, k) => {
@@ -298,7 +300,7 @@ DRAW.bar = (w, {labels, series, o}) => {
   const ticks = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals), 3, vals.every(Number.isInteger));
   const fmt = o.yfmt || tickFmt(ticks), tfmt = o.tfmt || (v => Number.isInteger(v) ? v.toLocaleString() : f2(v));
   const lo = ticks[0], hi = ticks[ticks.length - 1];
-  const pl = Math.max(...ticks.map(t => textW(fmt(t)))) + 12, pr = 6, pt = 16, pb = 26, H = o.h || 190, pw = Math.max(40, w - pl - pr), ph = H - pt - pb;
+  const pl = Math.max(...ticks.map(t => textW(fmt(t)))) + 12, pr = 6, pt = 16, pb = 26, H = o.h || chartH(w), pw = Math.max(40, w - pl - pr), ph = H - pt - pb;
   const Y_ = v => pt + ph - (v - lo) * ph / (hi - lo);
   const gw = pw / n, gap = k > 1 ? 2 : 0, bw = Math.max(1.5, Math.min(24, (gw * (gw > 10 ? 0.7 : 0.82) - gap * (k - 1)) / k)), grp = k * bw + gap * (k - 1);
   const X_ = i => pl + i * gw + gw / 2, showV = n * k <= 12 && bw >= 16;
@@ -330,7 +332,7 @@ DRAW.scatter = (w, {points, o}) => {
   const tx = niceTicks(x0, x1, 4, xs.every(Number.isInteger)).filter(v => v >= x0 - xpad && v <= x1 + xpad);
   const ty = o.invertY ? niceTicks(Math.min(1, ...ys), Math.max(...ys), 5, true) : niceTicks(Math.min(...ys), Math.max(...ys), 4, ys.every(Number.isInteger));
   const fx = tickFmt(tx), fy = tickFmt(ty);
-  const pl = Math.max(...ty.map(t => textW(fy(t)))) + 12, pr = 14, pt = o.yl ? 26 : 10, pb = 40, H = o.h || 240, pw = Math.max(40, w - pl - pr), ph = H - pt - pb;
+  const pl = Math.max(...ty.map(t => textW(fy(t)))) + 12, pr = 14, pt = o.yl ? 26 : 10, pb = 40, H = o.h || Math.round(Math.min(420, Math.max(240, w * 0.42))), pw = Math.max(40, w - pl - pr), ph = H - pt - pb;
   const X_ = v => pl + (v - (x0 - xpad)) * pw / ((x1 - x0 || 1) + 2 * xpad);
   const Y_ = v => o.invertY ? pt + (v - ty[0]) * ph / (ty[ty.length - 1] - ty[0]) : pt + ph - (v - ty[0]) * ph / (ty[ty.length - 1] - ty[0]);
   const zero = (x0 < 0 && x1 > 0 ? `<line x1="${X_(0)}" x2="${X_(0)}" y1="${pt}" y2="${pt + ph}" class="bl"/>` : '') + (!o.invertY && ty[0] < 0 && ty[ty.length - 1] > 0 ? `<line x1="${pl}" x2="${pl + pw}" y1="${Y_(0)}" y2="${Y_(0)}" class="bl"/>` : '');
@@ -519,7 +521,17 @@ addEventListener('resize', markScroll);
 const SIDE_KEY = {team: 'season', game: 'games', player: 'players', manager: 'managers', record: 'records', preview: 'games', redraft: 'draft'};
 function closeMenu() { document.body.classList.remove('menu'); }
 // remember where the page being left was scrolled to, then draw the new one
-addEventListener('hashchange', e => { if (e.oldURL) SCROLL[new URL(e.oldURL).hash] = scrollY; render.depth = Math.max(0, (render.depth || 0) + (render.nav ? 1 : -1)); render(); });
+// A new page slides in (from the right going forward, from the left going back) where the browser
+// supports view transitions; a choice on the same page (render.keep) just redraws. Off for reduced
+// motion and in the headless test browser, whose checks read the page straight after a change.
+const VT = !!document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && !/HeadlessChrome/.test(navigator.userAgent);
+addEventListener('hashchange', e => {
+  if (e.oldURL) SCROLL[new URL(e.oldURL).hash] = scrollY;
+  const fwd = !!render.nav; render.depth = Math.max(0, (render.depth || 0) + (fwd ? 1 : -1));
+  if (!VT || render.keep) { render(); return; }
+  document.documentElement.dataset.vt = fwd ? 'fwd' : 'back';
+  document.startViewTransition(() => render()).finished.finally(() => { delete document.documentElement.dataset.vt; });
+});
 // header back button: back through this visit's pages, or home when there is nowhere to go back to
 // scroll to a named part of the page (below the sticky header), or to the top
 function scrollToPart(id, instant) {

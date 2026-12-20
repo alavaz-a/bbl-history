@@ -2,6 +2,9 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'Live box scores show each player\'s stat line (yards, catches, touchdowns; field goals for kickers; sacks and takeaways for defenses).',
+    'Pages slide in as you move around (from the right going forward, from the left going back), like an app.',
+    'Charts are taller on a computer, with bigger labels and hover tooltips.',
     'Math check across the site: win and all-play percentages are exact (8-20 now shows .286, not .290), playoff trip rates can no longer pass 100%, career playoff points count two-week rounds per week, 2026 draft values use the right share of the season, and luck counts all-play ties.',
     'Two-week playoff rounds are called rounds on the weekly recap, the home page and previews show the same live win chance as the Live page, and the beef meter parts add up to the total.',
     'Red zone alerts like NFL RedZone: when a team with one of our starters is inside the 20, a red banner on the Live page and a pop-up on any page.',

@@ -6,6 +6,15 @@
 const NFL_AB = {1: 'ATL', 2: 'BUF', 3: 'CHI', 4: 'CIN', 5: 'CLE', 6: 'DAL', 7: 'DEN', 8: 'DET', 9: 'GB', 10: 'TEN', 11: 'IND', 12: 'KC', 13: 'LV', 14: 'LAR', 15: 'MIA', 16: 'MIN', 17: 'NE',
   18: 'NO', 19: 'NYG', 20: 'NYJ', 21: 'PHI', 22: 'ARI', 23: 'PIT', 24: 'LAC', 25: 'SF', 26: 'SEA', 27: 'TB', 28: 'WSH', 29: 'CAR', 30: 'JAX', 33: 'BAL', 34: 'HOU'};
 const POS_ID = {1: 'QB', 2: 'RB', 3: 'WR', 4: 'TE', 5: 'K', 16: 'D/ST'};
+// a player's stat line from ESPN's stat ids (same as line_of in build_data.py)
+const LINE = [['3', 'PaYd'], ['4', 'PaTD'], ['20', 'Int'], ['24', 'RuYd'], ['25', 'RuTD'], ['53', 'Rec'], ['42', 'ReYd'], ['43', 'ReTD'], ['72', 'FumL']];
+function lineOf(st, pos) {
+  st = st || {}; const n = k => Math.round(+st[k] || 0);
+  if (pos === 'K' && (st['84'] || st['87'])) return `${n('83')}/${n('84')} FG, ${n('86')}/${n('87')} XP`;
+  if (pos === 'D/ST') { const parts = [['99', 'Sack'], ['95', 'Int'], ['96', 'FR'], ['105', 'TD']].filter(([k]) => st[k]).map(([k, l]) => `${n(k)} ${l}`);
+    if ('120' in st || '127' in st) parts.push(`${n('120')} PA`, `${n('127')} YdA`); return parts.join(', '); }
+  return LINE.filter(([k]) => st[k]).map(([k, l]) => `${Number.isInteger(+st[k]) ? +st[k] : (+st[k]).toFixed(1)} ${l}`).join(', ');
+}
 const PLX = {}; PL.forEach((p, i) => { if (p[3]) PLX[p[3]] = i; });
 const LIVE = {games: null, nfl: null, events: [], at: 0, err: '', busy: false, timer: 0, snap: null, said: {}, plays: [], ptsPrev: null, rzPrev: null};
 // the season whose games can be live: the newest one, while it is not finished
@@ -79,7 +88,7 @@ function liveApply(lg, nfl) {
       const pe = e.playerPoolEntry || {}, pl = pe.player || {}, st = pl.stats || [];
       const f = src => st.find(z => z.scoringPeriodId === sp && z.statSourceId === src && z.statSplitTypeId === 1), a = f(0), pr = f(1);
       return {id: pl.id, pi: PLX[pl.id], name: pl.fullName || '?', pos: POS_ID[pl.defaultPositionId] || '', pro: pl.proTeamId, slot: e.lineupSlotId,
-        pts: a ? a.appliedTotal : pe.appliedStatTotal || 0, proj: pr ? pr.appliedTotal : null, inj: pl.injuryStatus};
+        pts: a ? a.appliedTotal : pe.appliedStatTotal || 0, proj: pr ? pr.appliedTotal : null, inj: pl.injuryStatus, line: a ? lineOf(a.stats, POS_ID[pl.defaultPositionId]) : ''};
     });
     return {tid: x.teamId, proj0: x.totalProjectedPoints, pts: x.totalPointsLive != null ? x.totalPointsLive : x.totalPoints || 0, proj: x.totalProjectedPointsLive != null ? x.totalProjectedPointsLive : x.totalProjectedPoints, ros};
   };
@@ -380,12 +389,12 @@ function liveGame(h) {
   const cmp = [g.H.proj != null && !over ? cmpRow('Live projection', f2(g.H.proj), f2(g.A.proj), 'hi') : '', hp != null && !over ? cmpRow('Win chance', hp + '%', (100 - hp) + '%', 'hi', hp, 100 - hp) : '',
     LIVE.nfl ? cmpRow('Yet to play', cH.pre, cA.pre) + cmpRow('Playing now', cH.in, cA.in) + cmpRow('Done', cH.post, cA.post) : ''].join('');
   const cell = (p, o, side) => { if (!p) return `<div class="pc ${side}"></div>`; const tag = p.pi != null ? 'a' : 'div';
-    return `<${tag} class="pc ${side}${o && p.pts > o.pts ? ' up' : ''}${pState(p) === 'in' ? ' on' : ''}"${p.pi != null ? ` href="#/player/${p.pi}"` : ''}>${lhead(p, 30)}<span class="pcn"><b>${esc(shortName(p.name))}</b><span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · '}${pStatus(p, true)}</span></span><span class="pcv">${f2(p.pts)}${p.proj != null ? `<small>${f2(p.proj)}</small>` : ''}</span></${tag}>`; };
+    return `<${tag} class="pc ${side}${o && p.pts > o.pts ? ' up' : ''}${pState(p) === 'in' ? ' on' : ''}"${p.pi != null ? ` href="#/player/${p.pi}"` : ''}>${lhead(p, 30)}<span class="pcn"><b>${esc(shortName(p.name))}</b><span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · '}${pStatus(p, true)}</span>${p.line ? `<span class="pcl">${esc(p.line)}</span>` : ''}</span><span class="pcv">${f2(p.pts)}${p.proj != null ? `<small>${f2(p.proj)}</small>` : ''}</span></${tag}>`; };
   // pair the two lineups slot by slot, so an empty slot on one side leaves a gap instead of shifting every row
   const slots = [...new Set(starters(g.H).concat(starters(g.A)).map(p => p.slot))].sort((a, b) => slotRank(a) - slotRank(b));
   const duel = slots.flatMap(sl => { const hs = starters(g.H).filter(p => p.slot === sl), as = starters(g.A).filter(p => p.slot === sl);
     return Array.from({length: Math.max(hs.length, as.length)}, (_, k) => `<div class="pr">${cell(hs[k], as[k], 'l')}<span class="slot">${SLOTN[sl] || '?'}</span>${cell(as[k], hs[k], 'r')}</div>`); }).join('');
-  const bench = t => `<div><h3>${esc(team(s, t.tid).name)} bench</h3><div class="list">${t.ros.filter(p => isBench(p.slot)).sort((a, b) => b.pts - a.pts).map(p => `<div class="li bnp">${lhead(p, 26)}<span class="bnn">${esc(p.name)} <span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · ' + pStatus(p)}</span></span><b>${f2(p.pts)}</b></div>`).join('') || '<div class="li"><span class="sub">Nobody on the bench.</span></div>'}</div></div>`;
+  const bench = t => `<div><h3>${esc(team(s, t.tid).name)} bench</h3><div class="list">${t.ros.filter(p => isBench(p.slot)).sort((a, b) => b.pts - a.pts).map(p => `<div class="li bnp">${lhead(p, 26)}<span class="bnn">${esc(p.name)} <span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · ' + pStatus(p)}${p.line ? ' · ' + esc(p.line) : ''}</span></span><b>${f2(p.pts)}</b></div>`).join('') || '<div class="li"><span class="sub">Nobody on the bench.</span></div>'}</div></div>`;
   const others = liveGames().filter(z => z.H.tid !== g.H.tid);
   const prev = (s.upcoming || []).some(u => u.p === g.p && u.h === g.H.tid);
   return `<div class="tagline">${s.year} · ${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}</div>

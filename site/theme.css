@@ -313,3 +313,17 @@ body.tv #ticker{left:0;bottom:0;height:50px}body.tv .tk{font-size:17px}body.tv .
 .rzt{flex:none;font:700 15px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:#e5372a;padding:6px 9px;border-radius:8px}
 @keyframes rzp{50%{box-shadow:0 0 34px rgba(255,60,40,.35)}}
 .toast.rz{border-color:rgba(255,90,70,.8);background:rgba(60,14,10,.92)}.toast.rz .ic{color:#ff6b5a}
+/* live box score: the stat line under each player */
+.pcl{display:block;font-size:11px;line-height:1.3;color:#a9c2ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* charts on a computer: bigger labels and tooltips to go with the taller charts */
+@media (min-width:1100px){.ax{font-size:12.5px}.vl,.el{font-size:12.5px}.tip{font-size:13.5px;max-width:300px}.legend{font-size:13px}}
+/* page changes: the content slides, the header, sidebar and bottom bar stay put */
+#main{view-transition-name:main}.top{view-transition-name:top}.bnav{view-transition-name:bnav}.side{view-transition-name:side}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-group(main){animation-duration:.24s}
+::view-transition-old(main){animation:vtOut .16s ease-in both}::view-transition-new(main){animation:vtIn .24s cubic-bezier(.2,.8,.2,1) both}
+html[data-vt=back]::view-transition-old(main){animation-name:vtOutB}html[data-vt=back]::view-transition-new(main){animation-name:vtInB}
+@keyframes vtIn{from{opacity:0;transform:translateX(22px)}}@keyframes vtOut{to{opacity:0;transform:translateX(-14px)}}
+@keyframes vtInB{from{opacity:0;transform:translateX(-22px)}}@keyframes vtOutB{to{opacity:0;transform:translateX(14px)}}
+html[data-vt] #main.in{animation:none}
+.pcl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
