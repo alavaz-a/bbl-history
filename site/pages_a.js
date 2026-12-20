@@ -16,7 +16,7 @@ PAGES.home = view => {
   const nextP = Math.min(...(cur.upcoming || []).map(u => u.p)), ups = (cur.upcoming || []).filter(u => u.p === nextP);
   const act = X.feed.filter(f => f.y === X.feed[0].y && f.wk === X.feed[0].wk);   // newest week only
   return `
-  ${a2hsTip()}<div class="champs">${champs}</div>
+  ${a2hsTip()}${typeof liveBanner === 'function' ? liveBanner() : ''}<div class="champs">${champs}</div>
   ${myWeek(cur)}
   <div class="dk2">
   ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v, false)) : ''}

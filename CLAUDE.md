@@ -105,6 +105,30 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    league average), strengths, weaknesses, and suggested moves for the season in progress
    (injured starters, bench players outscoring starters, bench players on other teams). It
    cannot suggest free agents: the data only holds players who were on a league roster.
+   site/pages_l.js (added 2026-12-20): Live. The league is public and ESPN's API answers CORS
+   for https://bblflhistory.com (and site.api.espn.com's NFL scoreboard allows any origin), so the
+   browser reads ESPN itself: `liveFetch()` (mStatus, then mMatchupScore+mBoxscore+mScoreboard for
+   the current matchup period via an x-fantasy-filter header, plus the NFL scoreboard for game
+   clocks), `liveMerge()` writes the numbers into s.upcoming/s.preview so every page shows them.
+   Pages: `#/live` (cards, NFL strip, trash talk `TALK`, "what it means" = odds blended by live
+   win chance over every combination of this week's results, from analytics' `oddsLive`, so
+   bye teams move too; top performers), `#/live/game/homeTeamId`
+   (live box score), `#/live/tv` (TV mode: body.tv hides the chrome). Header Sync button
+   `syncNow()` (reloads on a newer version.txt, else refetches). Alerts (`liveAlerts`, toasts:
+   lead change, 30-point player, upset brewing, final; off switch in localStorage `bbl-alerts`).
+   Data use: NFL scoreboard (~22 KB compressed) first; the league (~85 KB) only when a score can
+   have changed (a game in progress, or one started/ended since). Pace while games are on: TV 30 s,
+   Live 60 s, elsewhere 3 min; otherwise 5/15 min; data saver (`bbl-saver` or the phone's own)
+   3 min at best. Opening Live refreshes at once if the data is over a minute old. Only over https.
+   Alerts: at most 3 a refresh, one lead change per game per 10 min. Trash talk can be hidden on
+   a device (`bbl-talk`). Home shows a "Live now" banner (`liveBanner`) during games.
+   While games are on, the phone bar's Games tab turns into Live with a red dot. Saved data is
+   the fallback. tests/live_fixture.json (one trimmed live Sunday, no account ids) is loaded
+   by route_test.py ('@live') to test the live state.
+   Settings (`#/settings`, end of pages_l.js; sidebar, menu and footer): this device's choices in
+   localStorage: your name (`bbl-me`), data saver, live alerts, trash talk, Sync, reset, lock.
+   site/pages_m.js (added 2026-12-20): Rivalries (`#/rivalry`, `#/rivalry/a/b`): beef meter
+   (weights in the comment there), a name per pair from `rivName`, series chart, every meeting.
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
    LOSERS_CONSOLATION_LADDER); never "consolation" in anything shown on the site.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each

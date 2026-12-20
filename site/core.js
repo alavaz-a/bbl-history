@@ -76,6 +76,9 @@ const ICONS = {
   alert: '<path d="M10.300 4.300 2.600 17.500A2 2 0 0 0 4.300 20.500h15.400a2 2 0 0 0 1.700-3L13.700 4.300a2 2 0 0 0-3.400 0z"/><path d="M12 10v4M12 17.500h.01"/>',
   star: '<path d="m12 3 2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/>',
   up: '<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>',
+  live: '<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/><circle cx="12" cy="12" r="6.5"/>',
+  sync: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/>',
 };
 const ic = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 // podium marks: trophy for a title, numbered medals for 2nd and 3rd
@@ -84,8 +87,8 @@ const medal = place => `<span class="md md${place}" title="${['Champion', 'Runne
 const skull = () => `<span class="md md4" title="Fantasy loser (last place)">${ic('skull')}</span>`;
 const medals = (t, s, b, last) => medal(1).repeat(t || 0) + medal(2).repeat(s || 0) + medal(3).repeat(b || 0) + skull().repeat(last || 0);
 // every section of the site: [link, icon, name] (menu sheet and the home page tiles)
-const SECTIONS = [['#/history', 'clock', 'History'], ['#/season', 'calendar', 'Seasons'], ['#/games', 'football', 'Gamecenter'], ['#/recap', 'news', 'Weekly recap'], ['#/wrapped', 'star', 'Season Wrapped'], ['#/playoffs', 'trophy', 'Playoffs'], ['#/draft', 'list', 'Draft'],
-  ['#/moves', 'swap', 'Transactions'], ['#/players', 'user', 'Players'], ['#/versus', 'versus', 'Versus'], ['#/compare', 'users', 'Compare'], ['#/records', 'chart', 'Record book'], ['#/belt', 'award', 'Championship belt'], ['#/report', 'target', 'Scouting report'], ['#/badges', 'award', 'Achievements'], ['#/managers', 'users', 'Managers'], ['#/power', 'flame', 'Power rankings'], ['#/activity', 'star', 'League activity'], ['#/league', 'shield', 'League info'], ['#/about', 'info', 'How stats work']];
+const SECTIONS = [['#/live', 'live', 'Live'], ['#/history', 'clock', 'History'], ['#/season', 'calendar', 'Seasons'], ['#/games', 'football', 'Gamecenter'], ['#/recap', 'news', 'Weekly recap'], ['#/wrapped', 'star', 'Season Wrapped'], ['#/playoffs', 'trophy', 'Playoffs'], ['#/draft', 'list', 'Draft'],
+  ['#/moves', 'swap', 'Transactions'], ['#/players', 'user', 'Players'], ['#/versus', 'versus', 'Versus'], ['#/rivalry', 'flame', 'Rivalries'], ['#/compare', 'users', 'Compare'], ['#/records', 'chart', 'Record book'], ['#/belt', 'award', 'Championship belt'], ['#/report', 'target', 'Scouting report'], ['#/badges', 'award', 'Achievements'], ['#/managers', 'users', 'Managers'], ['#/power', 'flame', 'Power rankings'], ['#/activity', 'star', 'League activity'], ['#/league', 'shield', 'League info'], ['#/about', 'info', 'How stats work'], ['#/settings', 'gear', 'Settings']];
 const hotcold = tag => pill(ic(tag === 'hot' ? 'flame' : 'snow') + ' ' + tag, tag);
 const bicon = kind => ic(kind === 'good' ? 'award' : 'alert', kind === 'good' ? 'good' : 'bad');
 
@@ -478,6 +481,7 @@ function render() {
   main.dataset.route = render.route || location.hash;
   main.classList.remove('in'); void main.offsetWidth; main.classList.add('in');   // quick fade-in
   $('#backbtn').hidden = key === 'home';
+  document.body.classList.toggle('tv', key === 'live' && parts[1] === 'tv');   // TV mode: the live board alone on the screen
   closeSearch();
   try { drawCharts(); drawBrackets(); markScroll(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   document.querySelectorAll('.bnav a').forEach(a => a.classList.toggle('on', (a.dataset.k || '').split(' ').includes(key)));

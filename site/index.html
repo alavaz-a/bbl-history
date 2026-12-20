@@ -219,6 +219,7 @@ body.locked>:not(#gate):not(#splash):not(script){display:none!important}body.loc
   <button type="button" id="backbtn" aria-label="Back" hidden onclick="goBack()"><i data-ic="back"></i></button>
   <a href="#/" class="home"><img src="logo.jpg" alt="BBL logo"></a>
   <div class="tt" onclick="window.scrollTo({top: 0, behavior: 'smooth'})"><div class="lg" id="sitename">BBL Fantasy Football</div><div class="pt" id="ptitle"></div></div>
+  <button type="button" id="syncbtn" aria-label="Sync with ESPN" title="Sync: newest scores from ESPN" onclick="syncNow()"><i data-ic="sync"></i></button>
   <button type="button" aria-label="Search" onclick="openSearch()"><i data-ic="search"></i></button>
 </header>
 <nav class="side" id="side" aria-label="All sections"></nav>
@@ -227,7 +228,7 @@ body.locked>:not(#gate):not(#splash):not(script){display:none!important}body.loc
 <nav class="bnav" aria-label="Main">
   <a href="#/" data-k="home"><i data-ic="home"></i>Home</a>
   <a href="#/season" data-k="season team"><i data-ic="calendar"></i>Seasons</a>
-  <a href="#/games" data-k="games game recap"><i data-ic="football"></i>Games</a>
+  <a href="#/games" data-k="games game recap" id="bngames"><i data-ic="football"></i>Games</a>
   <a href="#/players" data-k="players player"><i data-ic="user"></i>Players</a>
   <button type="button" onclick="document.body.classList.toggle('menu')" data-k="more"><i data-ic="menu"></i>More</button>
 </nav>
@@ -261,6 +262,7 @@ body.locked>:not(#gate):not(#splash):not(script){display:none!important}body.loc
 __PLAIN__
 __VAULT__
 <script>
+window.__BUILD = '__BUILD__';   // this build's id, for the Sync button's newer-version check
 // Start-up. An unlocked build carries the data and app as plain text. A locked build carries one
 // encrypted blob: the password page derives the key, checks it, decrypts, and only then loads the app.
 (() => {

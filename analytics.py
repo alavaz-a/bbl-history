@@ -977,6 +977,7 @@ def compute(D, starter_stats):
             continue
         if not s["champ"]:
             x["odds"] = simulate_odds(s, None, 10000)
+            if "_live" in x["odds"]: x["oddsLive"] = x["odds"].pop("_live")   # odds for each combination of this week's results
         hist = {w: simulate_odds(s, w, 1500) for w in weeks}
         x["oddsWeeks"] = dict(weeks=weeks, po={str(t["id"]): [hist[w][str(t["id"])]["po"] for w in weeks] for t in s["teams"]},
                               title={str(t["id"]): [hist[w][str(t["id"])]["title"] for w in weeks] for t in s["teams"]})
@@ -1034,13 +1035,22 @@ def simulate_odds(s, upto, n_sims):
             if u.get("tier") == "WINNERS_BRACKET" and u.get("hp") and u.get("ap"):
                 proj[(u["p"], frozenset((u["h"], u["a"])))] = {u["h"]: u["hp"], u["a"]: u["ap"]}
     cnt = {t: dict(po=0, bye=0, final=0, title=0, wins=0.0) for t in tids}
+    # The week in play: odds are also counted for every combination of its results ("what it means"
+    # on the live page weighs each combination by the live win chances, so every team's odds move).
+    cur_p = min((u["p"] for u in s.get("upcoming", [])), default=None) if upto is None else None
+    joint = defaultdict(lambda: dict(n=0, o=defaultdict(lambda: [0, 0, 0, 0])))
+    MET = ("po", "bye", "final", "title")
     for _ in range(n_sims):
         w, pf = dict(w0), dict(pf0)
-        for _, h, a in rest:
+        res = {}
+        for p_, h, a in rest:
             hs, as_ = rng.gauss(mu[h], sd), rng.gauss(mu[a], sd)
             pf[h] = pf.get(h, 0) + hs; pf[a] = pf.get(a, 0) + as_
             if hs > as_: w[h] = w.get(h, 0) + 1
             else: w[a] = w.get(a, 0) + 1
+            if p_ == cur_p:
+                res[f"{h}-{a}"] = 1 if hs > as_ else 0
+        got = {t: set() for t in tids}
         if fixed_seeds:
             by_seed = {t["seed"]: t["id"] for t in s["teams"]}
         else:
@@ -1050,15 +1060,16 @@ def simulate_odds(s, upto, n_sims):
             cnt[t]["wins"] += w.get(t, 0)
         slots = [by_seed.get(sd_) if sd_ <= n_po else None for sd_ in order]
         for sd_ in range(1, n_po + 1):
-            cnt[by_seed[sd_]]["po"] += 1
+            cnt[by_seed[sd_]]["po"] += 1; got[by_seed[sd_]].add("po")
         for i in range(0, B, 2):
             if (slots[i] is None) != (slots[i + 1] is None):
-                cnt[slots[i] if slots[i] is not None else slots[i + 1]]["bye"] += 1
+                t_ = slots[i] if slots[i] is not None else slots[i + 1]
+                cnt[t_]["bye"] += 1; got[t_].add("bye")
         for r in range(R):
             p, nxt = first + r, []
             if len(slots) == 2:
                 for t in slots:
-                    if t is not None: cnt[t]["final"] += 1
+                    if t is not None: cnt[t]["final"] += 1; got[t].add("final")
             for i in range(0, len(slots), 2):
                 a, b = slots[i], slots[i + 1]
                 if a is None or b is None:
@@ -1068,13 +1079,25 @@ def simulate_odds(s, upto, n_sims):
                     nxt.append(actual[key]); continue
                 k = wks(p)
                 ma, mb = (proj[key][a], proj[key][b]) if key in proj else (mu[a] * k, mu[b] * k)
-                nxt.append(a if rng.gauss(ma, sd * k ** .5) > rng.gauss(mb, sd * k ** .5) else b)
+                win_ = a if rng.gauss(ma, sd * k ** .5) > rng.gauss(mb, sd * k ** .5) else b
+                nxt.append(win_)
+                if p == cur_p:
+                    res[f"{a}-{b}"] = 1 if win_ == a else 0   # a = the upper slot; the page matches either order
             slots = nxt
         if slots and slots[0] is not None:
-            cnt[slots[0]]["title"] += 1
-    return {str(t): dict(po=round(100 * c["po"] / n_sims, 1), bye=round(100 * c["bye"] / n_sims, 1),
-                         final=round(100 * c["final"] / n_sims, 1), title=round(100 * c["title"] / n_sims, 1),
-                         wins=round(c["wins"] / n_sims, 1)) for t, c in cnt.items()}
+            cnt[slots[0]]["title"] += 1; got[slots[0]].add("title")
+        if res:
+            c = joint[tuple(sorted(res.items()))]; c["n"] += 1
+            for t in tids:
+                for k_ in got[t]: c["o"][t][MET.index(k_)] += 1
+    out = {str(t): dict(po=round(100 * c["po"] / n_sims, 1), bye=round(100 * c["bye"] / n_sims, 1),
+                        final=round(100 * c["final"] / n_sims, 1), title=round(100 * c["title"] / n_sims, 1),
+                        wins=round(c["wins"] / n_sims, 1)) for t, c in cnt.items()}
+    if joint:
+        games = sorted({g for key in joint for g, _ in key})
+        out["_live"] = dict(p=cur_p, games=games, m=[dict(r={g: v for g, v in key}, n=c["n"],
+            o={str(t): [round(100 * v / c["n"], 1) for v in c["o"][t]] for t in tids if any(c["o"][t])}) for key, c in joint.items()])
+    return out
 
 
 # ---------------------------------------------------------------------------- helpers

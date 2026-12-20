@@ -403,7 +403,7 @@ def load_season(folder):
         created=stat_.get("activatedDate"), firstWeek=stat_.get("firstScoringPeriod"),
         finalWeek=stat_.get("finalScoringPeriod"),
         creator=next((m["id"] for m in d.get("members", []) if m.get("isLeagueCreator")), None))
-    return dict(year=year, league=d["settings"]["name"], info=info, members=members,
+    return dict(year=year, league=d["settings"]["name"], leagueId=d.get("id"), info=info, members=members,
                 teams=list(teams.values()), regPeriods=reg_periods, playoffTeams=playoff_teams,
                 periodWeeks={str(k): v for k, v in period_weeks.items()},
                 games=games, picks=picks, champ=champ, finalPeriod=final_period, regDone=reg_done,

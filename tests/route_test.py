@@ -51,12 +51,17 @@ setTimeout(() => {
   X.records.forEach(r => { routes.push('#/record/' + r.id); if (r.bottom) routes.push(`#/record/${r.id}/bottom`); S.forEach(s => routes.push(`#/record/${r.id}/top/${s.year}`)); });
   routes.push('#/badges//bad', '#/players/total/D/ST', '#/versus/zz/all/1999', '#/league/1999');
   Object.keys(X.playersAll).slice(0, __PLIMIT__).forEach(pi => { routes.push('#/player/' + pi); (X.playersAll[pi].seasons || []).forEach(y => routes.push(`#/player/${pi}/${y}`)); });
+  // live page (saved data), rivalries; then the same live pages again with ESPN's live data from the fixture ('@live')
+  const liveR = () => { const r = ['#/live', '#/live/tv', '#/live/game/9999', '#/']; (liveGames() || []).forEach(g => r.push('#/live/game/' + g.H.tid, '#/live/game/' + g.A.tid)); (latest.upcoming || []).forEach(u => r.push(`#/preview/${latest.year}/${u.p}/${u.h}`)); return r; };
+  routes.push(...liveR(), '#/rivalry', '#/rivalry/zz/yy', '#/rivalry/' + mids[0] + '/' + mids[0]); mids.forEach(a => mids.forEach(b => { if (a !== b) routes.push(`#/rivalry/${a}/${b}`); }));
+  routes.push('#/settings', '@live', '#/settings', '#/live', '#/live/tv', '#/live/game/9999', '#/');
   routes.push('#/nonexistent', '#/team/1999/1', '#/game/2025/9999', '#/player/999999', '#/record/nope', '#/manager/zz');
   if (__WIDE__) document.head.insertAdjacentHTML('beforeend', '<style>*{font-family:Verdana,"DejaVu Sans",sans-serif!important}</style>');   // --wide-font: as if the web font failed
   document.body.style.width = '375px';   // lay every page out at iPhone width
   const bad = [], sizes = {}, links = new Set(), issues0 = [];
   const t0 = performance.now();
   for (const r of routes) {
+    if (r === '@live') { if (window.__LIVE_FIX) { liveApply(__LIVE_FIX.league, __LIVE_FIX.nfl); liveR().forEach(x => routes.push(x)); } continue; }
     window.__err = [];
     // Not history.replaceState: Chrome ignores those after ~200 in a row, which silently re-tests one page.
     render.route = r;
@@ -104,6 +109,7 @@ setTimeout(() => {
     else if (/not found\.|Something went wrong|\bNaN\b|\bundefined\b/.test(txt)) bad.push(r + ' :: linked page is broken: ' + (txt.match(/.{0,30}(not found\.|Something went wrong|NaN|undefined).{0,10}/) || [''])[0].replace(/\s+/g, ' '));
   }
   if (window.__xss || document.querySelector('#main img[src=x]')) bad.push('markup from the address bar reached the page');
+  if (window.__LIVE_FIX && !(LIVE.games || []).length && liveSeason() && latest.year === 2026) bad.push('TEST BROKEN: the live fixture did not load');
   if (issues0.length) bad.push('TEST BROKEN: ' + issues0.length + ' routes were not actually drawn, e.g. ' + issues0[0]);
   const out = {routes: routes.length + followed, bad, jsErr: __jsErr, totalMs: Math.round(performance.now() - t0),
     biggest: Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 5)};
@@ -116,7 +122,8 @@ def main():
     limit = 100000
     if "--limit-players" in sys.argv:
         limit = int(sys.argv[sys.argv.index("--limit-players") + 1])
-    page = site.read_text().replace("</body>", HARNESS.replace("__PLIMIT__", str(limit)).replace("__WIDE__", "true" if "--wide-font" in sys.argv else "false") + "</body>")
+    fix = here / "tests" / "live_fixture.json"   # ESPN's live data for one Sunday (2026 week 15), trimmed: no account ids
+    page = site.read_text().replace("</body>", (f"<script>window.__LIVE_FIX = {fix.read_text()};</script>" if fix.exists() else "") + HARNESS.replace("__PLIMIT__", str(limit)).replace("__WIDE__", "true" if "--wide-font" in sys.argv else "false") + "</body>")
     tmpdir = Path(tempfile.mkdtemp(prefix="bbltest"))
     for f in site.parent.iterdir():
         if f.name != "index.html" and f.is_file():
