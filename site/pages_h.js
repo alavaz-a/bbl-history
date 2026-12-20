@@ -152,7 +152,7 @@ PAGES.wrapped = (y, m) => {
   return head + `<div class="row">${pickS}${pickM}</div>
   <div class="wrap" id="wrap">${out.join('')}</div>
   <div class="wnav"><button type="button" class="btn" onclick="wrapGo(-1)" aria-label="Previous card">←</button><span><span class="wdots" id="wdots">${out.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</span><span class="sub" id="wcount">1 of ${out.length}</span></span><button type="button" class="btn" onclick="wrapGo(1)" aria-label="Next card">→</button></div>
-  <p class="note">Swipe sideways or use the arrows. ${done ? '' : 'The season is not over, so these numbers will keep changing. '}Regular-season numbers unless a card says otherwise.</p>
+  <p class="note">Swipe sideways or use the arrows (on a computer, the arrow keys work too). ${done ? '' : 'The season is not over, so these numbers will keep changing. '}Regular-season numbers unless a card says otherwise.</p>
   ${sec(`Everyone's ${y} Wrapped`, grid)}`;
 };
 

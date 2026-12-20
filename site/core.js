@@ -446,7 +446,10 @@ const CATS = [['reigns', 'Reigns'], ['career', 'All-time'], ['season', 'Season']
 // ---------------------------------------------------------------- router
 // Big screens zoom the whole page (theme.css). Mouse positions and getBoundingClientRect() then come
 // in screen pixels, page layout in CSS pixels: divide the first by this to get the second.
-function zoomOf() { return parseFloat(getComputedStyle(document.documentElement).zoom) || 1; }
+function zoomOf() {   // measured, not read from the CSS: browsers differ in whether getBoundingClientRect() includes zoom
+  const b = document.body, w = b && b.offsetWidth; if (!w) return 1;
+  const z = b.getBoundingClientRect().width / w; return z > 0.5 && z < 4 ? z : 1;
+}
 const PAGES = {};
 const TITLES = {};
 // Scroll: a new page starts at the top; a dropdown or tab on the same page keeps your place;

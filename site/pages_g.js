@@ -219,7 +219,7 @@ PAGES.preview = (y, p, h) => {
     L ? `The lineups as set right now for week ${wk}, with ESPN's projection for each player${live ? ' (points so far once a player\'s game starts)' : ''}. The higher number in each slot is in green.` : 'Projections appear once ESPN opens the week. These are the current rosters.')}
   <div class="two">${benchList(u.h, H)}${benchList(u.a, A)}</div>
   ${sec('Rivalry', hh ? `${stats([card(`${esc(mname(hm))} vs ${esc(mname(am))}`, rec(hh.w, hh.l, hh.t), 'all-time'), card('Points', f2(hh.pf) + '–' + f2(hh.pa)), card('Streak', hh.streak || '–', esc(mname(hm)) + "'s view")])}` : empty('First meeting.'))}
-  <div class="row"><a class="btn" href="#/versus/${hm}/${am}" data-to="rivalry">Full rivalry →</a><a class="btn" href="#/compare/${hm}/${am}/${s.year}">Compare the managers →</a></div>
+  <div class="row"><a class="btn" href="#/rivalry/${hm}/${am}">Rivalry page →</a><a class="btn" href="#/versus/${hm}/${am}" data-to="rivalry">Head to head →</a><a class="btn" href="#/compare/${hm}/${am}/${s.year}">Compare the managers →</a></div>
   ${others.length ? sec('Other games this round', `<div class="games">${others.map(([o]) => matchupPreview(s, o)).join('')}</div>`) : ''}
   ${u.hp != null ? `<p class="note">${oddsNote()}</p>` : ''}`;
 };

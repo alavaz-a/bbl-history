@@ -124,7 +124,8 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    a device (`bbl-talk`). Home shows a "Live now" banner (`liveBanner`) during games.
    While games are on, the phone bar's Games tab turns into Live with a red dot. Saved data is
    the fallback. tests/live_fixture.json (one trimmed live Sunday, no account ids) is loaded
-   by route_test.py ('@live') to test the live state.
+   by route_test.py ('@live') to test the live state; tests/live_test.py runs the download logic
+   (skip, settle, shared refresh, new week, ESPN down) against a stand-in for ESPN made from it.
    Settings (`#/settings`, end of pages_l.js; sidebar, menu and footer): this device's choices in
    localStorage: your name (`bbl-me`), data saver, live alerts, trash talk, Sync, reset, lock.
    site/pages_m.js (added 2026-12-20): Rivalries (`#/rivalry`, `#/rivalry/a/b`): beef meter
@@ -150,7 +151,7 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
 
 ## GitHub Action (.github/workflows/rebuild.yml)
 
-Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/data_test.py, tests/route_test.py, tests/scroll_test.py and tests/gate_test.py before deploying. It checks out the private repo with a
+Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/data_test.py, tests/route_test.py, tests/scroll_test.py, tests/live_test.py and tests/gate_test.py before deploying. It checks out the private repo with a
 read-only deploy key (secret BACKUP_DEPLOY_KEY) and downloads the new league from ESPN with no
 cookies (the league is meant to be "viewable to public"), or with secrets ESPN_S2 / ESPN_SWID if
 set. If the download fails it still deploys from the saved copy, then a "check" job fails the run

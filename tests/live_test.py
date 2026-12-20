@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Checks the live-score download logic (site/pages_l.js) against a stand-in for ESPN built from
+tests/live_fixture.json: the league is downloaded when scores can change and skipped when they
+cannot, a refresh in progress is shared, a new week is picked up, and an unreachable ESPN falls
+back to the saved data. Usage: python3 tests/live_test.py (needs _test/ from build_site.py)."""
+import json, re, subprocess, sys, tempfile, html as H
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from route_test import CHROME, site, here   # same Chrome and built site as the page test
+
+HARNESS = r"""
+<script>
+(() => {   // own scope: the site's code already has globals such as done and out
+window.__LIVE_NET = true;
+const FIX = __FIX__, calls = {status: 0, nfl: 0, league: 0}, out = [];
+let mode = 'live', week = FIX.league.status.currentMatchupPeriod;
+const nflAll = st => ({events: FIX.nfl.events.map(e => { const c = JSON.parse(JSON.stringify(e)); c.competitions[0].status.type.state = st; return c; })});
+window.fetch = async (url, opt) => {
+  await new Promise(r => setTimeout(r, 30));
+  if (mode === 'down') throw new TypeError('Failed to fetch');
+  const u = String(url), ok = body => ({ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(body)), text: async () => ''});
+  if (/version\.txt/.test(u)) return {ok: false, status: 404, text: async () => ''};
+  if (/view=mStatus/.test(u)) { calls.status++; return ok({status: {currentMatchupPeriod: week}, scoringPeriodId: week}); }
+  if (/nfl\/scoreboard/.test(u)) { calls.nfl++; return ok(mode === 'quiet' ? nflAll('post') : FIX.nfl); }
+  if (/leagues\//.test(u)) { calls.league++; const f = JSON.parse(opt.headers['x-fantasy-filter']).schedule.filterMatchupPeriodIds.value[0];
+    const lg = JSON.parse(JSON.stringify(FIX.league)); lg.schedule = lg.schedule.map(m => Object.assign(m, {matchupPeriodId: f})); return ok(lg); }   // the same games, as the week asked for
+  throw new Error('unexpected ' + u);
+};
+const check = (name, cond) => out.push((cond ? 'ok   ' : 'FAIL ') + name);
+addEventListener('error', e => out.push('FAIL page error: ' + e.message));
+setTimeout(async () => { try {
+  await (LIVE.pend || Promise.resolve());   // the start-up refresh (real network, refused here) finishes first
+  LIVE.games = null; LIVE.sig = null; LIVE.settle = 0;
+  if (!liveSeason()) { out.push('ok   no season in play: nothing to test'); return done(); }
+  clearTimeout(LIVE.timer);
+  let ok = await liveFetch();
+  check('first refresh downloads the league', ok && calls.league === 1 && (LIVE.games || []).length > 0);
+  const [a, b] = [liveFetch(), liveFetch()]; await Promise.all([a, b]);
+  check('two refreshes at once share one download', calls.league === 2);
+  mode = 'quiet'; for (let i = 0; i < 5; i++) await liveFetch();
+  const settled = calls.league;
+  check('after games end it keeps downloading a few times so finals settle', settled >= 4 && settled <= 6);
+  await liveFetch(); await liveFetch();
+  check('then no league download while nothing can change', calls.league === settled);
+  await liveFetch(true);
+  check('Sync always downloads', calls.league === settled + 1);
+  week++; await liveFetch();
+  check('a new week is picked up', calls.league === settled + 2 && LIVE.games.length > 0 && LIVE.games.every(g => g.p === week));
+  mode = 'down'; ok = await liveFetch(true);
+  check('ESPN down: reported, saved data kept', !ok && /could not be reached/.test(LIVE.err) && LIVE.games.length > 0);
+  render.route = '#/live'; render(); check('Live page draws after a failed refresh', /Live/.test(document.getElementById('main').innerText) && !(window.__err || []).length);
+  done(); } catch (e) { out.push('FAIL test crashed: ' + e.message); done(); }
+}, 300);
+function done() { const pre = document.createElement('pre'); pre.id = 'RESULT'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre); }
+})();
+</script>
+"""
+
+def main():
+    fix = (here / "tests" / "live_fixture.json").read_text()
+    page = site.read_text().replace("</body>", HARNESS.replace("__FIX__", fix) + "</body>")
+    tmp = Path(tempfile.mkdtemp(prefix="bbllive")); (tmp / "index.html").write_text(page)
+    extra = ["--no-sandbox"] if sys.platform.startswith("linux") else []
+    dom = subprocess.run([CHROME, *extra, "--headless=new", "--disable-gpu", "--blink-settings=imagesEnabled=false", "--virtual-time-budget=60000",
+                          "--dump-dom", f"file://{tmp}/index.html"], capture_output=True, text=True, timeout=300).stdout
+    m = re.search(r'<pre id="RESULT">(.*?)</pre>', dom, re.S)
+    if not m: print("NO RESULT (page crashed?)"); sys.exit(2)
+    res = json.loads(H.unescape(m.group(1)))
+    print("\n".join(res))
+    sys.exit(1 if any(r.startswith("FAIL") for r in res) else 0)
+
+if __name__ == "__main__":
+    main()

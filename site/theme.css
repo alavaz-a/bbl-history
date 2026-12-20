@@ -277,3 +277,7 @@ body.tv main{max-width:none;margin:0;padding:18px 22px 70px}
 .sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#cfe5d3;transition:transform .15s}
 .sw.on{background:var(--acc);border-color:var(--acc);box-shadow:0 0 14px rgba(57,255,90,.35)}.sw.on i{transform:translateX(20px);background:#04130a}
 .side a:last-child{margin-top:auto}
+/* sidebar: tighter on screens that are not tall, so every section fits without scrolling */
+@media (min-width:1100px) and (max-height:1080px){.side{gap:0;padding-top:10px}.side a{padding:6.5px 12px;font-size:14px}.side a .ic{width:18px;height:18px}.side a:first-child{margin-bottom:2px}}
+@media (min-width:1100px) and (max-height:860px){.side a{padding:4.5px 12px;font-size:13.5px}}
+@media (min-width:1900px){.side{gap:0}.side a{padding:6.5px 12px}}
