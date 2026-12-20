@@ -391,8 +391,11 @@ function livePage() {
   const s = liveSeason(), games = liveGames(); if (!s || !games.length) return liveNone();
   const wkTitle = periodLabel(s, games[0].p, games[0].tier);
   const {keys, mean} = liveMean(s, games), top = liveTop(games, 8), plays = playsList();
+  // NFL strip: scores on the right in the scoreboard font, the leader in green; games with our starters stand out
+  const ours = new Set(games.flatMap(g => [g.H, g.A].flatMap(t => starters(t).map(p => LIVE.nfl && LIVE.nfl[p.pro] && LIVE.nfl[p.pro].ab))).filter(Boolean));
+  const ngRow = (ab, sc, osc, st) => { const lead = st !== 'pre' && +sc > +osc; return `<span class="ngr${lead ? ' lead' : st !== 'pre' && +sc < +osc ? ' trail' : ''}"><span>${esc(ab)}</span><b>${st === 'pre' ? '' : esc(sc)}</b></span>`; };
   const nflStrip = LIVE.events.length ? `<div class="nfl">${LIVE.events.slice().sort((a, b) => ({in: 0, pre: 1, post: 2}[a.state] - {in: 0, pre: 1, post: 2}[b.state]) || a.at.localeCompare(b.at)).map(e =>
-    `<span class="ng ${esc(e.state)}"><span>${esc(e.a)} ${e.state === 'pre' ? '' : esc(e.as)}</span><span>${esc(e.h)} ${e.state === 'pre' ? '' : esc(e.hs)}</span><small>${e.state === 'pre' ? new Date(e.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'}) : esc(e.detail)}</small></span>`).join('')}</div>` : '';
+    `<span class="ng ${esc(e.state)}${ours.has(e.a) || ours.has(e.h) ? ' ours' : ''}">${ngRow(e.a, e.as, e.hs, e.state)}${ngRow(e.h, e.hs, e.as, e.state)}<small>${e.state === 'pre' ? new Date(e.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'}) : e.state === 'post' ? 'Final' : esc(e.detail)}</small></span>`).join('')}</div>` : '';
   return `<div class="ph"><h1>Live · ${esc(wkTitle)}</h1><div class="row"><button type="button" class="btn go" onclick="syncNow()">${ic('sync')} Sync now</button><a class="btn wide-only" href="#/live/tv">${ic('live')} TV mode</a><a class="btn wide-only" href="#/games">Gamecenter →</a><a class="btn" href="#/settings" aria-label="Settings">${ic('gear')}<span class="wide-only"> Settings</span></a></div></div>
   <p class="note" id="liveat">${liveUpdated()}</p>
   ${nflStrip}

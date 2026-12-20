@@ -353,3 +353,10 @@ html[data-vt] #main.in{animation:none}
 @keyframes tkIn{from{opacity:0;transform:translateY(8px)}}
 @keyframes tkFlash{0%,40%{background:rgba(255,80,60,.35)}100%{background:transparent}}
 @media (prefers-reduced-motion:reduce){#ticker.flip .tk.one{animation:none}}
+/* NFL strip: team left, score right in the scoreboard font; leader green, trailer gray */
+.ng{min-width:104px;gap:2px}
+.ngr{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--ink)}.ngr>span{font:600 12.5px/1.2 var(--body)}
+.ngr b{font:700 17px/1.05 var(--disp);color:var(--ink)}
+.ngr.lead b{color:var(--acc)}.ngr.trail>span,.ngr.trail b{color:var(--mut)}
+.ng.post .ngr.lead>span{color:var(--ink)}.ng.post small{color:var(--mut)}.ng.post{opacity:.75}
+.ng.ours{border-color:rgba(57,255,90,.5)}.ng.ours.in{border-color:rgba(255,116,102,.7);box-shadow:0 0 12px rgba(255,116,102,.15)}
