@@ -7,7 +7,7 @@ const NFL_AB = {1: 'ATL', 2: 'BUF', 3: 'CHI', 4: 'CIN', 5: 'CLE', 6: 'DAL', 7: '
   18: 'NO', 19: 'NYG', 20: 'NYJ', 21: 'PHI', 22: 'ARI', 23: 'PIT', 24: 'LAC', 25: 'SF', 26: 'SEA', 27: 'TB', 28: 'WSH', 29: 'CAR', 30: 'JAX', 33: 'BAL', 34: 'HOU'};
 const POS_ID = {1: 'QB', 2: 'RB', 3: 'WR', 4: 'TE', 5: 'K', 16: 'D/ST'};
 const PLX = {}; PL.forEach((p, i) => { if (p[3]) PLX[p[3]] = i; });
-const LIVE = {games: null, nfl: null, events: [], at: 0, err: '', busy: false, timer: 0, snap: null, said: {}, spin: 0};
+const LIVE = {games: null, nfl: null, events: [], at: 0, err: '', busy: false, timer: 0, snap: null, said: {}, plays: [], ptsPrev: null, rzPrev: null};
 // the season whose games can be live: the newest one, while it is not finished
 const liveSeason = () => latest.champ || !latest.leagueId ? null : latest;
 // ESPN's projections as the site was built, before any live update: "before kickoff" numbers and upset alerts
@@ -50,6 +50,13 @@ async function liveFetch1(force) {
     liveApply(lg, nfl); LIVE.err = ''; return true;
   } catch (e) { LIVE.err = 'ESPN could not be reached'; return false; }
 }
+// ESPN's red zone flag can lag the ball: when the field position is given ("MIA 14"), it must be
+// the other team's side, 20 yards or closer
+function inRedZone(sit, ab) {
+  if (!sit.isRedZone) return false;
+  const m = /^([A-Z]{2,3})\s+(\d+)$/.exec(String(sit.possessionText || '').trim());
+  return !m || (m[1] !== ab && +m[2] <= 20);
+}
 function parseNfl(d) {
   const out = {}, events = [];
   (d && d.events || []).forEach(e => {
@@ -58,7 +65,7 @@ function parseNfl(d) {
     const frac = ty.state === 'post' ? 1 : ty.state === 'in' ? Math.min(1, Math.max(0, ((Math.min(q, 4) - 1) * 900 + (900 - Math.min(900, clk))) / 3600)) : 0;
     const cs = c.competitors || [], sit = c.situation || {};
     cs.forEach(t => { const o = cs.find(z => z !== t) || {team: {}};
-      out[+t.team.id] = {state: ty.state, detail: ty.shortDetail || '', frac, ab: t.team.abbreviation, opp: o.team.abbreviation, home: t.homeAway === 'home', sc: t.score, osc: o.score, at: e.date, poss: sit.possession === t.team.id, rz: !!sit.isRedZone}; });
+      out[+t.team.id] = {state: ty.state, detail: ty.shortDetail || '', frac, ab: t.team.abbreviation, opp: o.team.abbreviation, home: t.homeAway === 'home', sc: t.score, osc: o.score, at: e.date, poss: sit.possession === t.team.id, rz: inRedZone(sit, t.team.abbreviation), dd: sit.possession === t.team.id ? sit.downDistanceText || sit.shortDownDistanceText || '' : ''}; });
     const hm = cs.find(t => t.homeAway === 'home') || cs[0], aw = cs.find(t => t !== hm);
     if (hm && aw) events.push({state: ty.state, detail: ty.shortDetail || '', at: e.date, h: hm.team.abbreviation, a: aw.team.abbreviation, hs: hm.score, as: aw.score});
   });
@@ -79,6 +86,7 @@ function liveApply(lg, nfl) {
   const games = lg.schedule.filter(m => m.matchupPeriodId === per && m.home && m.away && s.teams.some(t => t.id === m.home.teamId))
     .map(m => ({p: per, wk: sp, tier: m.playoffTierType || 'NONE', win: m.winner, H: side(m.home), A: side(m.away)}));
   games.forEach(g => { const k = g.p + ':' + g.H.tid, c = winChance(g.H.proj0, g.A.proj0); if (c != null) PRE[k] = c; });   // ESPN's pre-game projection
+  logPlays(games);
   LIVE.games = games;
   if (nfl) { const n = parseNfl(nfl); LIVE.nfl = n.by; LIVE.events = n.events; }
   LIVE.at = Date.now();
@@ -163,6 +171,10 @@ function liveAlerts() {
       if (pre > 0.7 && wc < 0.35) say('u' + k, `${ic('alert')}<span><b>Upset brewing:</b> ${nm(g.A)} (${Math.round((1 - pre) * 100)}% before kickoff) now ${Math.round((1 - wc) * 100)}% to beat ${nm(g.H)}</span>`, 'hot');
     }
   });
+  const rz = redZone(), rzNow = new Set(rz.map(r => r.pro));
+  if (LIVE.rzPrev && alertsOn()) rz.filter(r => !LIVE.rzPrev.has(r.pro)).forEach(r => { if (sent >= 3) return; sent++;
+    toast(`<a href="#/live">${ic('alert')}<span><b>RED ZONE:</b> ${esc(r.ab)} ball${r.dd ? ', ' + esc(r.dd) : ''}. ${r.who.map(w => `${esc(w.p.name)} (${esc(w.m)})`).join(', ')}</span></a>`, 'rz'); });
+  LIVE.rzPrev = rzNow;
   LIVE.snap = snap;
 }
 
@@ -219,51 +231,46 @@ async function syncNow() {
     : liveSeason() ? `${ic('alert')}<span>${LIVE.err || 'ESPN could not be reached'}. Showing the data saved at the last site build.</span>` : `${ic('sync')}<span>The site is up to date. No games are in play.</span>`, ok ? 'win' : '');
 }
 
-// ---- trash talk while the games are on (same voice as the group-chat recap: about fantasy results only)
-const TALK = {
-  blowout: ['{L} is getting absolutely cooked by {W}, {S}. Somebody turn the TV off at {L}\'s house.',
-    '{W} is up {M} on {L}. This is not a game anymore, it is a hostage situation.',
-    '{L} down {M} to {W}. Start drafting the apology to your bloodline, {L}.',
-    '{S}. {W} is treating {L} like a practice squad. Mercy rule when?'],
-  close: ['{W} {S} {L}. Separated by {M}. Somebody\'s kicker is about to ruin a weekend.',
-    '{W} and {L} are {M} apart. Hearts racing, sphincters clenched. {S}.',
-    'Coin flip alert: {W} leads {L} by {M}. Nobody breathe.'],
-  comeback: ['{L} trails {W} {S} but the projections say {L} is coming back. {W}, start sweating.',
-    '{W} is ahead of {L} for now. The math says enjoy it while it lasts, {W}.'],
-  normal: ['{W} leads {L}, {S}. {L} has {left} players left and a prayer.',
-    '{W} is up {M} on {L}. Not over, but {L} is checking the waiver wire already.',
-    '{S}: {W} over {L} for now. {L}\'s lineup is doing community service out there.'],
-  final: ['FINAL: {W} {S} {L}. Put it in the books, {L}, and then burn the books.',
-    '{W} closes it out over {L}, {S}. {L}, the group chat is waiting for you.',
-    'That is a wrap: {W} beats {L} by {M}. {S}. Somebody hold {L} accountable.'],
-  goose: ['{P} put up {pts} for {T}. Absolutely nothing. Cut the cord.', '{P}: {pts} points for {T}. A cardboard cutout would have outscored that.'],
-  bench: ['{T} benched {P} ({b}) to start {Q} ({q}). Coaching malpractice in real time.', '{P} has {b} on {T}\'s bench while {Q} started and put up {q}. Lineup by dartboard.'],
-  top: ['{T} is the top score in the league right now with {S}. Everybody else, take notes.', '{T} is cooking: {S}, best in the league so far.'],
-};
-// trash talk can be hidden on a device (a watch party with company), remembered in localStorage
-const talkOn = () => { try { return localStorage.getItem('bbl-talk') !== 'off'; } catch (e) { return true; } };
-function toggleTalk() { try { localStorage.setItem('bbl-talk', talkOn() ? 'off' : 'on'); } catch (e) {} render.keep = true; render(); }
-const hashStr = str => [...String(str)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] != null ? `<b>${esc(v[k])}</b>` : '');
-function liveTalk(games) {
-  const s = liveSeason() || latest, out = [], pick = (k, seed) => TALK[k][(hashStr(seed) + LIVE.spin) % TALK[k].length];
-  const nm = t => mname(mgrOf(s, t.tid));
-  games.filter(liveStarted).forEach(g => {
-    const hW = g.H.pts >= g.A.pts, W = hW ? g.H : g.A, L = hW ? g.A : g.H, M = W.pts - L.pts, wc = liveChance(g), wWin = wc == null ? null : hW ? wc : 1 - wc;
-    const v = {W: nm(W), L: nm(L), S: `${f2(W.pts)}–${f2(L.pts)}`, M: f2(M), left: counts(L).pre + counts(L).in};
-    const k = liveOver(g) ? 'final' : M > 35 && wWin > 0.9 ? 'blowout' : wWin != null && wWin < 0.45 ? 'comeback' : M < 8 ? 'close' : 'normal';
-    out.push(fill(pick(k, g.H.tid), v));
+// ---- RedZone-style feed: rostered starters inside the 20, and scoring plays (points jumps between refreshes)
+// NFL teams with the ball inside the 20 right now, with the league's starters on them
+function redZone() {
+  if (!LIVE.nfl || !LIVE.games) return [];
+  const s = liveSeason() || latest, out = [];
+  Object.entries(LIVE.nfl).forEach(([pro, g]) => {
+    if (g.state !== 'in' || !g.poss || !g.rz) return;
+    const who = LIVE.games.flatMap(x => [x.H, x.A].flatMap(t => starters(t).filter(p => String(p.pro) === pro && p.pos !== 'D/ST').map(p => ({p, m: mname(mgrOf(s, t.tid))}))));
+    if (who.length) out.push({pro, ab: g.ab, opp: g.opp, dd: g.dd, sc: g.sc, osc: g.osc, detail: g.detail, who});
   });
-  games.forEach(g => [g.H, g.A].forEach(t => {
-    const st = starters(t), done = st.filter(p => pState(p) === 'post');
-    const egg = done.filter(p => p.pts <= 2).sort((a, b) => a.pts - b.pts)[0];
-    if (egg) out.push(fill(pick('goose', egg.id), {P: egg.name, pts: f2(egg.pts), T: nm(t)}));
-    const low = done.sort((a, b) => a.pts - b.pts)[0], bn = t.ros.filter(p => isBench(p.slot) && pState(p) === 'post').sort((a, b) => b.pts - a.pts)[0];
-    if (low && bn && bn.pts - low.pts >= 10) out.push(fill(pick('bench', bn.id), {T: nm(t), P: bn.name, b: f2(bn.pts), Q: low.name, q: f2(low.pts)}));
-  }));
-  const top = games.flatMap(g => [g.H, g.A]).filter(t => t.pts > 0).sort((a, b) => b.pts - a.pts)[0];
-  if (top) out.push(fill(pick('top', top.tid), {T: nm(top), S: f2(top.pts)}));
   return out;
+}
+// remember how many points each starter had, and log the jumps as scoring plays (newest first)
+function logPlays(games) {
+  const s = liveSeason() || latest, prev = LIVE.ptsPrev, now = {};
+  games.forEach(g => [g.H, g.A].forEach(t => starters(t).forEach(p => {
+    const k = g.wk + ':' + p.id; now[k] = p.pts;
+    if (prev && prev[k] != null && p.pts - prev[k] >= 1.5) LIVE.plays.unshift({at: Date.now(), name: p.name, pos: p.pos, d: p.pts - prev[k], pts: p.pts, m: mname(mgrOf(s, t.tid)), tid: g.H.tid});
+  })));
+  LIVE.ptsPrev = now; LIVE.plays = LIVE.plays.filter(x => Date.now() - x.at < 45 * 60e3).slice(0, 20);
+}
+function rzBanner() {
+  const rz = redZone(); if (!rz.length) return '';
+  return `<div class="rzone">${rz.map(r => `<div class="rzi"><span class="rzt">Red zone</span><span><b>${esc(r.ab)} ball${r.dd ? ' · ' + esc(r.dd) : ''}</b> <span class="sub">${esc(r.ab)} ${esc(r.sc)}–${esc(r.osc)} ${esc(r.opp)} · ${esc(r.detail)}</span><br>${r.who.map(w => `${esc(w.p.name)} <span class="sub">(${esc(w.m)})</span>`).join(', ')}</span></div>`).join('')}</div>`;
+}
+const playsList = () => LIVE.plays.length ? `<div class="list">${LIVE.plays.slice(0, 8).map(x => `<a class="li gl" href="#/live/game/${x.tid}"><span><b class="pos">+${f2(x.d)}</b> ${esc(x.name)} <span class="sub">${esc(x.pos)} · ${esc(x.m)} · ${f2(x.pts)} total</span></span><span class="sub">${new Date(x.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}</span></a>`).join('')}</div>` : '';
+// the moving bar at the bottom of the Live tab (and TV mode): scores, red zone, scoring plays, like a TV ticker
+function updateTicker(key) {
+  let el = $('#ticker');
+  const s = liveSeason(), games = key === 'live' && s ? liveGames() : [];
+  if (!games.length) { if (el) el.hidden = true; document.body.classList.remove('ticking'); return; }
+  const nm = t => esc(mname(mgrOf(s, t.tid)));
+  const items = [
+    ...redZone().map(r => `<span class="tk rz"><b>RED ZONE</b> ${esc(r.ab)}${r.dd ? ' · ' + esc(r.dd) : ''} · ${r.who.map(w => `${esc(shortName(w.p.name))} (${esc(w.m)})`).join(', ')}</span>`),
+    ...LIVE.plays.slice(0, 6).map(x => `<span class="tk"><b class="pos">+${f2(x.d)}</b> ${esc(shortName(x.name))} (${esc(x.m)})</span>`),
+    ...games.map(g => `<span class="tk">${liveOver(g) ? '<b>FINAL</b>' : liveStarted(g) ? '<i class="ldot"></i>' : ''} ${nm(g.H)} <b>${f2(g.H.pts)}</b> · ${nm(g.A)} <b>${f2(g.A.pts)}</b></span>`)];
+  const html = `<div class="tkrun" style="--dur:${Math.max(25, items.length * 7)}s">${items.join('')}${items.join('')}</div>`;
+  if (!el) { el = document.createElement('div'); el.id = 'ticker'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<span class="tklab">BBL LIVE</span><div class="tkwin"></div>'; document.body.appendChild(el); }
+  const win = el.querySelector('.tkwin'); if (win.dataset.h !== html) { win.innerHTML = html; win.dataset.h = html; }   // unchanged: keep scrolling where it is
+  el.hidden = false; document.body.classList.add('ticking');
 }
 
 // ---- pieces
@@ -272,14 +279,16 @@ function lhead(p, size = 30) {
   const ini = String(p.name).split(' ').map(w => w[0]).join('').slice(0, 2), src = p.id > 0 ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${p.id}.png&w=96&h=70&scale=crop&cb=1` : '';
   return `<span class="av ${p.id > 0 ? 'hs' : 'tl'}" style="--s:${size}px"><b>${esc(ini)}</b>${src ? `<img loading="lazy" alt="" src="${src}" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ''}</span>`;
 }
-function pStatus(p) {
+// short: for the narrow player-by-player cells on a phone (no team names, a compact clock)
+const clockShort = d => String(d).replace(/^(\d+:\d+)\s*-\s*(\d)(st|nd|rd|th)$/, 'Q$2 $1').replace(/\s*-\s*/, ' ');
+function pStatus(p, short) {
   const st = pState(p), g = pGame(p);
   if (st === 'none') return p.proj != null ? `proj ${f2(p.proj)}` : '';
   if (st === 'bye') return 'No game';
   const vs = `${g.home ? 'vs' : '@'} ${esc(g.opp)}`;
-  if (st === 'pre') return `${vs} · ${new Date(g.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'})}`;
-  if (st === 'in') return `<span class="lv">${esc(g.ab)} ${esc(g.sc)}–${esc(g.osc)} · ${esc(g.detail)}</span>${g.poss ? ` · ball${g.rz ? ' (red zone)' : ''}` : ''}`;
-  return `Final ${esc(g.sc)}–${esc(g.osc)} ${vs}`;
+  if (st === 'pre') return `${vs} · ${(short ? new Date(g.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}).replace(/\s?[AP]M$/, '') : new Date(g.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'}))}`;
+  if (st === 'in') return short ? `<span class="lv">${esc(g.sc)}–${esc(g.osc)} · ${esc(clockShort(g.detail))}</span>` : `<span class="lv">${esc(g.ab)} ${esc(g.sc)}–${esc(g.osc)} · ${esc(g.detail)}</span>${g.poss ? ` · ball${g.rz ? ' (red zone)' : ''}` : ''}`;
+  return short ? `Final ${esc(g.sc)}–${esc(g.osc)}` : `Final ${esc(g.sc)}–${esc(g.osc)} ${vs}`;
 }
 const liveTag = g => liveOver(g) ? 'Final' : liveStarted(g) ? '<span class="lv"><i class="ldot"></i>Live</span>' : 'Not started';
 function liveUpdated() {
@@ -304,7 +313,7 @@ function liveCard(s, g, big) {
 function liveBanner() {
   const s = liveSeason(), games = s && LIVE.games ? LIVE.games.filter(g => liveStarted(g) && !liveOver(g)) : [];
   if (!games.length || !nflLive()) return '';
-  return `<a class="award win livebn" href="#/live">${ic('live')}<div><div class="k"><i class="ldot"></i>Live now</div><b>${plural(games.length, 'game')} in play</b><div class="sub">Live scores, win chances and trash talk →</div></div></a>`;
+  return `<a class="award win livebn" href="#/live">${ic('live')}<div><div class="k"><i class="ldot"></i>Live now</div><b>${plural(games.length, 'game')} in play</b><div class="sub">Live scores, win chances and red zone alerts →</div></div></a>`;
 }
 
 // ---- pages
@@ -318,17 +327,18 @@ function liveNone() {
 function livePage() {
   const s = liveSeason(), games = liveGames(); if (!s || !games.length) return liveNone();
   const wkTitle = periodLabel(s, games[0].p, games[0].tier);
-  const talk = liveTalk(games), {keys, mean} = liveMean(s, games), top = liveTop(games, 8);
+  const {keys, mean} = liveMean(s, games), top = liveTop(games, 8), plays = playsList();
   const nflStrip = LIVE.events.length ? `<div class="nfl">${LIVE.events.slice().sort((a, b) => ({in: 0, pre: 1, post: 2}[a.state] - {in: 0, pre: 1, post: 2}[b.state]) || a.at.localeCompare(b.at)).map(e =>
     `<span class="ng ${esc(e.state)}"><span>${esc(e.a)} ${e.state === 'pre' ? '' : esc(e.as)}</span><span>${esc(e.h)} ${e.state === 'pre' ? '' : esc(e.hs)}</span><small>${e.state === 'pre' ? new Date(e.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'}) : esc(e.detail)}</small></span>`).join('')}</div>` : '';
-  return `<div class="ph"><h1>Live · ${esc(wkTitle)}</h1><div class="row"><button type="button" class="btn go" onclick="syncNow()">${ic('sync')} Sync now</button><a class="btn" href="#/live/tv">${ic('live')} TV mode</a><a class="btn" href="#/games">Gamecenter →</a><a class="btn" href="#/settings" aria-label="Settings">${ic('gear')} Settings</a></div></div>
+  return `<div class="ph"><h1>Live · ${esc(wkTitle)}</h1><div class="row"><button type="button" class="btn go" onclick="syncNow()">${ic('sync')} Sync now</button><a class="btn wide-only" href="#/live/tv">${ic('live')} TV mode</a><a class="btn wide-only" href="#/games">Gamecenter →</a><a class="btn" href="#/settings" aria-label="Settings">${ic('gear')}<span class="wide-only"> Settings</span></a></div></div>
   <p class="note" id="liveat">${liveUpdated()}</p>
   ${nflStrip}
+  ${rzBanner()}
   <div class="lgames">${games.map(g => liveCard(s, g)).join('')}</div>
-  ${talk.length ? sec(`Trash talk <button type="button" class="linkbtn" onclick="toggleTalk()">${talkOn() ? 'Hide' : 'Show'}</button>${talkOn() ? `<button type="button" class="linkbtn" onclick="LIVE.spin++; render.keep = true; render()">Spin again</button>` : ''}`, talkOn() ? `<div class="feed talk">${talk.map(t => `<div class="fi"><span class="fe">${ic('flame')}</span><span>${t}</span></div>`).join('')}</div>` : '<p class="note">Hidden on this device.</p>') : ''}
+  ${plays ? sec('Latest scoring', plays, 'Points jumps for starters since the page opened, newest first.') : ''}
   <div class="two">
   ${mean.length ? sec('What it means', meanTable(s, keys, mean),
-    `${keys.map(([, l]) => l).join(' and ')} chances as the scores stand, from our season simulation: every combination of this week's results, weighed by the live win chances (teams on a bye move too, since today decides who they meet next). Before = the chance at the last site build.`) : ''}
+    `${keys.map(([, l]) => l).join(' and ')} chances as the scores stand, from our season simulation: every combination of this week's results, weighed by the live win chances (teams on a bye move too, since today decides who they meet next). ▲▼ = change in points since the last site build.`) : ''}
   ${top.length ? sec('Top performers right now', topList(s, top)) : ''}
   </div>
   <p class="note">Live points and projections are ESPN's. Win chance is ours: the live projection gap against how far real scores usually land from ESPN's projection (±${Math.round((X.projSpread || {}).sd || 0)} points a team), shrinking as games finish.</p>`;
@@ -356,8 +366,8 @@ function liveMean(s, games) {
 }
 function meanTable(s, keys, mean) {
   const delta = (n, w) => { const d = n - w; return Math.abs(d) < 0.5 ? '<span class="sub">–</span>' : `<span class="${d > 0 ? 'pos' : 'negc'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(0)}</span>`; };
-  return table([{t: 'Team', l: 1}, {t: 'Win now'}, ...keys.map(([, l]) => ({t: l + ' now'})), {t: 'Before'}],
-    mean.map(m => [tchip(s, m.t.tid), m.bye ? '<span class="sub">bye</span>' : m.p == null ? '–' : Math.round(m.p * 100) + '%', ...m.now.map((v, i) => i === keys.length - 1 ? `${pct0(v)} ${delta(v, m.was[i])}` : pct0(v)), pct0(m.was[keys.length - 1])]), {sort: false});
+  return table([{t: 'Team', l: 1}, {t: 'Win now'}, ...keys.map(([, l]) => ({t: l}))],
+    mean.map(m => [tchip(s, m.t.tid), m.bye ? '<span class="sub">bye</span>' : m.p == null ? '–' : Math.round(m.p * 100) + '%', ...m.now.map((v, i) => `${pct0(v)} ${delta(v, m.was[i])}`)]), {sort: false});
 }
 const liveTop = (games, n) => games.flatMap(g => [g.H, g.A].flatMap(t => starters(t).map(p => ({p, t})))).filter(z => z.p.pts > 0).sort((a, b) => b.p.pts - a.p.pts).slice(0, n);
 const topList = (s, top) => `<div class="list">${top.map(z => `<div class="li"><span class="chip">${lhead(z.p, 30)}<span class="ct"><span class="cn">${z.p.pi != null ? plink(z.p.pi) : esc(z.p.name)}</span><span class="sub">${esc(z.p.pos)} · ${esc(mname(mgrOf(s, z.t.tid)))}</span></span></span><b>${f2(z.p.pts)}</b></div>`).join('')}</div>`;
@@ -370,7 +380,7 @@ function liveGame(h) {
   const cmp = [g.H.proj != null && !over ? cmpRow('Live projection', f2(g.H.proj), f2(g.A.proj), 'hi') : '', hp != null && !over ? cmpRow('Win chance', hp + '%', (100 - hp) + '%', 'hi', hp, 100 - hp) : '',
     LIVE.nfl ? cmpRow('Yet to play', cH.pre, cA.pre) + cmpRow('Playing now', cH.in, cA.in) + cmpRow('Done', cH.post, cA.post) : ''].join('');
   const cell = (p, o, side) => { if (!p) return `<div class="pc ${side}"></div>`; const tag = p.pi != null ? 'a' : 'div';
-    return `<${tag} class="pc ${side}${o && p.pts > o.pts ? ' up' : ''}${pState(p) === 'in' ? ' on' : ''}"${p.pi != null ? ` href="#/player/${p.pi}"` : ''}>${lhead(p, 30)}<span class="pcn"><b>${esc(shortName(p.name))}</b><span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · '}${pStatus(p)}</span></span><span class="pcv">${f2(p.pts)}${p.proj != null ? `<small>${f2(p.proj)}</small>` : ''}</span></${tag}>`; };
+    return `<${tag} class="pc ${side}${o && p.pts > o.pts ? ' up' : ''}${pState(p) === 'in' ? ' on' : ''}"${p.pi != null ? ` href="#/player/${p.pi}"` : ''}>${lhead(p, 30)}<span class="pcn"><b>${esc(shortName(p.name))}</b><span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · '}${pStatus(p, true)}</span></span><span class="pcv">${f2(p.pts)}${p.proj != null ? `<small>${f2(p.proj)}</small>` : ''}</span></${tag}>`; };
   // pair the two lineups slot by slot, so an empty slot on one side leaves a gap instead of shifting every row
   const slots = [...new Set(starters(g.H).concat(starters(g.A)).map(p => p.slot))].sort((a, b) => slotRank(a) - slotRank(b));
   const duel = slots.flatMap(sl => { const hs = starters(g.H).filter(p => p.slot === sl), as = starters(g.A).filter(p => p.slot === sl);
@@ -392,21 +402,21 @@ const slotRank = sl => [0, 2, 4, 6, 23, 16, 17].indexOf(sl) < 0 ? 9 : [0, 2, 4, 
 // TV mode: the whole week on one screen for a big monitor, nothing else on it, refreshing itself
 function liveTV() {
   const s = liveSeason(), games = liveGames(); if (!s || !games.length) return liveNone();
-  const talk = talkOn() ? liveTalk(games) : [];
   return `<div class="tvbar"><img src="logo.jpg" alt=""><div><b>BBL Live</b><span>${esc(periodLabel(s, games[0].p, games[0].tier))} · ${liveUpdated()}</span></div>
-    <button type="button" class="btn" onclick="document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen()">Full screen</button><button type="button" class="btn" onclick="toggleTalk()">${talkOn() ? 'Hide' : 'Show'} trash talk</button><a class="btn" href="#/live">Exit TV mode</a></div>
+    <button type="button" class="btn" onclick="document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen()">Full screen</button><a class="btn" href="#/live">Exit TV mode</a></div>
+  ${rzBanner()}
   <div class="tvgrid" style="--cols:${games.length <= 4 ? 2 : 3}">${games.map(g => liveCard(s, g, true)).join('')}</div>
   <div class="tvlow">${liveTop(games, 1).length ? `<div class="sec"><h2>On fire</h2>${topList(s, liveTop(games, 6))}</div>` : ''}
     ${(m => m.mean.length ? `<div class="sec"><h2>What it means</h2>${meanTable(s, m.keys, m.mean)}</div>` : '')(liveMean(s, games))}
-    ${talk.length ? `<div class="sec"><h2>Trash talk</h2><div class="feed talk">${talk.slice(0, 6).map(t => `<div class="fi"><span class="fe">${ic('flame')}</span><span>${t}</span></div>`).join('')}</div></div>` : ''}</div>
-  ${talk.length ? `<div class="ticker"><div style="--n:${talk.length}">${talk.concat(talk).map(t => `<span>${ic('flame')} ${t}</span>`).join('')}</div></div>` : ''}`;
+    ${LIVE.plays.length ? `<div class="sec"><h2>Latest scoring</h2>${playsList()}</div>` : ''}</div>
+`;
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && render.key === 'live' && document.body.classList.contains('tv') && !document.fullscreenElement) go('#/live'); });
 
 // ================================================================ SETTINGS: this device's choices, in one place (all kept in localStorage)
 TITLES.settings = 'Settings';
 const swBtn = (on, fn, label) => `<button type="button" class="sw${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(label)}" onclick="${fn}"><i></i></button>`;
-function resetSettings() { try { ['bbl-me', 'bbl-alerts', 'bbl-talk', 'bbl-saver'].forEach(k => localStorage.removeItem(k)); } catch (e) {} render.keep = true; render(); livePoll(); toast(`${ic('sync')}<span>Settings on this device are back to normal.</span>`); }
+function resetSettings() { try { ['bbl-me', 'bbl-alerts', 'bbl-saver'].forEach(k => localStorage.removeItem(k)); } catch (e) {} render.keep = true; render(); livePoll(); toast(`${ic('sync')}<span>Settings on this device are back to normal.</span>`); }
 PAGES.settings = () => {
   const m = render.me;
   const row = (title, desc, ctl) => `<div class="li set"><span><b>${title}</b><span class="sub">${desc}</span></span>${ctl}</div>`;
@@ -417,13 +427,13 @@ PAGES.settings = () => {
   ${sec('You', `<div class="list">${row('Your name', 'Shows your team and matchup at the top of the home page, and highlights you in tables.', mine)}</div>`)}
   ${sec('Live games', `<div class="list">
     ${row('Data saver', `Refreshes live scores every 3 minutes at most instead of every minute.${phoneSaver() ? ' Your phone\'s own data saver is on, so this starts on; the switch overrides it.' : ''}`, swBtn(saver(), 'toggleSaver()', 'Data saver'))}
-    ${row('Live alerts', 'Pop-ups while the site is open: lead changes, 30-point players, upsets brewing and final scores.', swBtn(alertsOn(), 'toggleAlerts()', 'Live alerts'))}
-    ${row('Trash talk', 'The roast lines on the Live page and in TV mode. Turn off for a watch party with company.', swBtn(talkOn(), 'toggleTalk()', 'Trash talk'))}
+    ${row('Live alerts', 'Pop-ups while the site is open: red zone trips, lead changes, 30-point players, upsets brewing and final scores.', swBtn(alertsOn(), 'toggleAlerts()', 'Live alerts'))}
     ${row('Sync now', 'Newest scores and projections from ESPN, and the newest version of the site.', `<button type="button" class="btn go" onclick="syncNow()">${ic('sync')} Sync</button>`)}
   </div>`, live ? `About data: while NFL games are on, each refresh downloads about 25 KB, or about 110 KB when scores have changed. That is roughly 6 MB an hour with the Live page open, 2 MB on other pages, 1-2 MB with data saver on, and next to nothing when no games are on. ${liveUpdated()}` : 'No games are in play this season, so nothing is downloaded from ESPN.')}
   ${sec('This device', `<div class="list">
-    ${row('Reset settings', 'Back to normal: no name picked, alerts and trash talk on, data saver off.', `<button type="button" class="btn" onclick="resetSettings()">Reset</button>`)}
+    ${row('Reset settings', 'Back to normal: no name picked, alerts on, data saver off.', `<button type="button" class="btn" onclick="resetSettings()">Reset</button>`)}
     ${window.__LOCKED ? row('Lock this device', 'Forgets the password here. You will need it again to come back in.', `<button type="button" class="btn" onclick="lockSite()">Lock</button>`) : ''}
   </div>`)}
+  ${sec('Updates', updateLog())}
   <p class="note">Built ${D.builtAt ? new Date(D.builtAt).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : esc(D.built)}. <a href="#/about">How stats work</a> · <a href="#/league">League info</a></p>`;
 };

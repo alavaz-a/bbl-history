@@ -238,7 +238,6 @@ tr:has(+tr.pwx) td{border-bottom:0}
 .ng span{display:flex;justify-content:space-between;gap:8px}.ng small{font:500 10.5px/1.2 var(--body);color:var(--mut);white-space:nowrap}
 .ng.in{border-color:rgba(255,116,102,.55)}.ng.in small{color:var(--neg)}.ng.post{opacity:.6}
 .pc.on{background:rgba(57,255,90,.08);border-radius:10px;box-shadow:inset 0 0 0 1px rgba(57,255,90,.3)}
-.talk .fi{align-items:flex-start;line-height:1.45}.talk .fe{color:var(--neg)}
 /* alerts */
 #toasts{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .toast{pointer-events:auto;padding:11px 14px;border-radius:16px;border:1px solid var(--edge);background:rgba(14,24,17,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 12px 34px rgba(0,0,0,.55);font-size:14px;line-height:1.4;animation:tin .25s ease-out;transition:opacity .5s,transform .5s}
@@ -254,9 +253,6 @@ body.tv main{max-width:none;margin:0;padding:18px 22px 70px}
 .tvgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr))}
 .tvgrid .lcard{padding:16px 20px}.tvgrid .lname b{font:700 24px/1.1 var(--disp);text-transform:uppercase}.tvgrid .lname .sub{font-size:14px}
 .tvgrid .lsc b{font-size:46px}.tvgrid .lsc .sub{font-size:14px}.tvgrid .tag{font-size:13px}.tvgrid .onnow{font-size:15px}
-.ticker{position:fixed;left:0;right:0;bottom:0;z-index:30;overflow:hidden;white-space:nowrap;padding:11px 0;background:rgba(8,14,10,.9);border-top:1px solid var(--edge);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-.ticker>div{display:inline-block;padding-left:100%;animation:tick calc(var(--n)*14s) linear infinite}.ticker span{margin-right:60px;font-size:16px}.ticker .ic{color:var(--neg);vertical-align:-3px}
-@keyframes tick{to{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.ticker>div{padding-left:0;white-space:normal}}
 /* rivalries */
 .beef{display:inline-block;width:90px;height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;vertical-align:middle;margin-right:6px}
@@ -268,7 +264,6 @@ body.tv main{max-width:none;margin:0;padding:18px 22px 70px}
  .tvgrid{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
  .tvgrid .lname b{font-size:30px}.tvgrid .lsc b{font-size:64px}.tvgrid .lrow{padding:8px 0}.tvgrid .lname .sub,.tvgrid .lsc .sub{font-size:15px}
  .tvlow{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:18px;margin-top:6px}
- .tvlow .talk .fi{font-size:16px}
 }
 .livebn{margin:0 0 12px}.livebn>.ic{color:var(--neg)}
 /* settings: a row per choice, with an on/off switch */
@@ -281,3 +276,40 @@ body.tv main{max-width:none;margin:0;padding:18px 22px 70px}
 @media (min-width:1100px) and (max-height:1080px){.side{gap:0;padding-top:10px}.side a{padding:6.5px 12px;font-size:14px}.side a .ic{width:18px;height:18px}.side a:first-child{margin-bottom:2px}}
 @media (min-width:1100px) and (max-height:860px){.side a{padding:4.5px 12px;font-size:13.5px}}
 @media (min-width:1900px){.side{gap:0}.side a{padding:6.5px 12px}}
+/* update log on the Settings page: collapsed until opened */
+.ulog{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r);box-shadow:var(--hi);padding:0 14px}
+.ulog summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 0}.ulog summary::-webkit-details-marker{display:none}
+.ulog summary>span{flex:1;display:flex;flex-direction:column;gap:3px}
+.ulog summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);transform:rotate(45deg);transition:transform .15s;margin-right:6px}
+.ulog[open] summary::after{transform:rotate(-135deg)}
+.ulog .ud{border-top:1px solid var(--line);padding:4px 0 10px}.ulog h3{margin:10px 0 6px;color:var(--acc)}
+.ulog ul{margin:0;padding-left:18px}.ulog li{margin:4px 0;line-height:1.45;color:#d6e6d9;font-size:14px}
+@media (max-width:699px){.wide-only{display:none!important}}
+@media (max-width:1099px){.feed.talk.short .fi:nth-child(n+5){display:none}}
+/* live box score: every cell has room inside, so the glow around a player on the field never clips the numbers */
+.duel .pc{padding:4px 6px;border-radius:10px;box-shadow:inset 0 0 0 1px transparent}
+.duel .pc.on{background:rgba(57,255,90,.08);box-shadow:inset 0 0 0 1px rgba(57,255,90,.3)}
+.duel .pcv{min-width:40px}.pc.r .pcv{text-align:left}.pc:not(.r) .pcv{text-align:right}
+@media (max-width:520px){.duel .pc>.av{display:none}.duel .pc{padding:4px 5px;gap:5px}.duel .pr{gap:4px}}
+/* the Live tab's moving bar (like a TV ticker): above the phone's floating bar, along the bottom on a computer */
+#ticker{position:fixed;z-index:29;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 18px);height:38px;display:flex;align-items:stretch;overflow:hidden;
+ background:rgba(5,10,7,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid rgba(57,255,90,.35);border-bottom:1px solid rgba(57,255,90,.2)}
+#ticker[hidden]{display:none}
+.tklab{flex:none;display:flex;align-items:center;padding:0 12px;font:700 15px/1 var(--disp);letter-spacing:.06em;color:#04130a;background:var(--acc);box-shadow:6px 0 14px rgba(0,0,0,.5);z-index:1}
+.tkwin{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center}
+.tkrun{display:inline-flex;white-space:nowrap;animation:tick var(--dur,40s) linear infinite;will-change:transform}
+.tk{display:inline-flex;align-items:center;gap:6px;padding:0 22px;font:500 14px/1 var(--body);color:var(--ink);border-right:1px solid rgba(57,255,90,.18)}
+.tk b{font:700 16px/1 var(--disp)}.tk .ldot{margin-right:0}
+.tk.rz{color:#fff;background:linear-gradient(90deg,rgba(255,60,40,.35),rgba(255,60,40,.12))}.tk.rz>b:first-child{color:#ff8a7a;letter-spacing:.05em}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+body.ticking{padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 34px + 46px)}
+body.ticking #toasts{bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 66px)}
+@media (min-width:1100px){#ticker{left:var(--side);bottom:0;height:42px}body.ticking{padding-bottom:70px}body.ticking #toasts{bottom:60px}}
+body.tv #ticker{left:0;bottom:0;height:50px}body.tv .tk{font-size:17px}body.tv .tk b{font-size:20px}body.tv .tklab{font-size:18px;padding:0 16px}body.tv.ticking{padding-bottom:0}body.tv main{padding-bottom:80px}
+@media (prefers-reduced-motion:reduce){.tkrun{animation:none}.tkwin{overflow-x:auto}}
+/* red zone banner on the Live page and in TV mode */
+.rzone{display:grid;gap:8px;margin:0 0 10px}
+.rzi{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:var(--r);border:1px solid rgba(255,90,70,.6);background:linear-gradient(90deg,rgba(255,60,40,.22),rgba(255,60,40,.06));box-shadow:0 0 22px rgba(255,60,40,.18);animation:rzp 1.8s ease-in-out infinite;line-height:1.4}
+.rzt{flex:none;font:700 15px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:#e5372a;padding:6px 9px;border-radius:8px}
+@keyframes rzp{50%{box-shadow:0 0 34px rgba(255,60,40,.35)}}
+.toast.rz{border-color:rgba(255,90,70,.8);background:rgba(60,14,10,.92)}.toast.rz .ic{color:#ff6b5a}

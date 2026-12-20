@@ -1,0 +1,45 @@
+// ================================================================ UPDATE LOG (shown on the Settings page, collapsed)
+// Newest first. Add an entry for each change people would notice, in plain words.
+const UPDATES = [
+  ['2026-12-20', [
+    'Red zone alerts like NFL RedZone: when a team with one of our starters is inside the 20, a red banner on the Live page and a pop-up on any page.',
+    'A moving score bar along the bottom of the Live tab, like live TV: scores, red zone trips and scoring plays. Trash talk is gone from the Live page.',
+    'Latest scoring on the Live page: every starter\'s points jump as it happens.',
+    'Phone: the live box score fits (no numbers outside their boxes, shorter game clocks), and the Live page buttons fit on one row.',
+    'Update log (this list) on the Settings page.',
+    'Live scores now pick up a new week on their own, settle to the final numbers after games end, and follow the right NFL week.',
+    'Live box scores line players up slot by slot. Sync no longer says ESPN is down while a refresh is running.',
+    'Rivalry pages linked from Versus and every matchup preview. The computer sidebar fits every screen.',
+    'Settings page: your name, data saver, live alerts, Sync and reset, in one place.',
+    'Live page: every game this week with live scores, NFL game clocks, live win chance, what it means for the title race, and top performers. Tap a game for a live box score.',
+    'TV mode for a big screen, a Sync button in the header, and pop-up alerts for lead changes, big games, upsets and finals.',
+    'Rivalries: every pair of managers ranked by a beef meter, with a name, a series chart and every meeting.',
+    'Computer layout: a sidebar with every section, wider pages, the home page in two columns, hover effects, and bigger text on big monitors.',
+  ]],
+  ['2026-12-17', [
+    'Scouting report for every team, with a 1-99 rating per position and suggested moves.',
+    'Draft classes per manager, and a league journey on every player page.',
+    'GOAT and roast cards for the week, and power-rankings commentary behind an i button.',
+    'Championship belt, redraft board, and best possible lineups on the weekly recap.',
+    'Season Wrapped, the group-chat recap, and perfect-lineup standings.',
+  ]],
+  ['2026-12-16', [
+    'Tap any game named anywhere to open its box score. Scores show two decimals, as in the ESPN app.',
+    'Odds for the playoffs and the title, all-time record reigns, weekly awards, the Compare page and share cards.',
+    'Matchup previews for upcoming games, with projections and win chances.',
+    'Win odds for upcoming games, power rankings by week and the league activity page.',
+    'Playoff and Toilet Bowl brackets, and the Fantasy Loser\'s punishment each season.',
+    'Phone improvements: search, a back button, the Your week card and pinned tabs.',
+    'The password page, and the move to bblflhistory.com.',
+    'The neon glass design, and the League info page.',
+    'The full site: standings, history, records, achievements, drafts, transactions, players and managers.',
+  ]],
+  ['2026-12-15', [
+    'First version: every season saved from ESPN, with real weekly lineups and box scores for 2024 and 2025.',
+  ]],
+];
+function updateLog() {
+  const day = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'});
+  return `<details class="ulog"><summary><span><b>Update log</b><span class="sub">What changed on the site, newest first. Last update ${day(UPDATES[0][0])}.</span></span></summary>
+    ${UPDATES.map(([d, items]) => `<div class="ud"><h3>${day(d)}</h3><ul>${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</details>`;
+}

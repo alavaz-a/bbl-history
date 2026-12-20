@@ -488,6 +488,7 @@ function render() {
   closeSearch();
   try { drawCharts(); drawBrackets(); markScroll(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   document.querySelectorAll('.bnav a').forEach(a => a.classList.toggle('on', (a.dataset.k || '').split(' ').includes(key)));
+  if (typeof updateTicker === 'function') updateTicker(key);   // the moving bar at the bottom of the Live tab
   const sk = SIDE_KEY[key] || key; document.querySelectorAll('#side a').forEach(a => a.classList.toggle('on', a.dataset.k === sk));
   // keep the chosen tab in view when a tab row is wider than the screen
   document.querySelectorAll('.tabs').forEach(n => { const on = n.querySelector('.on'); if (on) n.scrollLeft = on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2; });

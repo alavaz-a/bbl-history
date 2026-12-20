@@ -5,6 +5,7 @@
 //   met this season 5.
 const RIV_A = ['Grudge', 'Beef', 'Bad Blood', 'Petty', 'Spite', 'Salt', 'Smoke', 'Vendetta', 'Hate', 'Feud', 'Sour Grapes', 'Trash Talk'];
 const RIV_B = ['Bowl', 'Cup', 'Classic', 'Showdown', 'Series', 'Derby', 'Brawl', 'Invitational', 'Throwdown', 'Rumble'];
+const hashStr = str => [...String(str)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);   // a fixed number from a text, for the names
 const rivKey = (a, b) => a < b ? [a, b] : [b, a];
 function rivName(a, b) { const [x, y] = rivKey(a, b), h = hashStr(x + '|' + y); return `The ${RIV_A[h % RIV_A.length]} ${RIV_B[(h >>> 5) % RIV_B.length]}`; }
 const BEEF = [[80, 'Blood feud'], [65, 'Heated'], [50, 'Simmering'], [35, 'Warm'], [0, 'Lukewarm']];

@@ -16,7 +16,7 @@ from pathlib import Path
 
 here = Path(__file__).parent
 src = here / "site"
-JS = ["core.js", "pages_a.js", "pages_b.js", "pages_c.js", "pages_d.js", "pages_e.js", "pages_f.js", "pages_g.js", "pages_h.js", "pages_i.js", "pages_j.js", "pages_k.js", "pages_l.js", "pages_m.js", "bracket.js", "boot.js"]
+JS = ["core.js", "pages_a.js", "pages_b.js", "pages_c.js", "pages_d.js", "pages_e.js", "pages_f.js", "pages_g.js", "pages_h.js", "pages_i.js", "pages_j.js", "pages_k.js", "pages_l.js", "pages_m.js", "updates.js", "bracket.js", "boot.js"]
 SALT = hashlib.sha256(b"bbl-history site lock v1").digest()[:16]   # fixed, so a remembered device stays unlocked across rebuilds
 ITER = 600_000
 
