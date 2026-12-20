@@ -125,7 +125,7 @@ function pLeft(p) {
   if (st === 'post' || st === 'bye') return 0;
   if (st === 'in') return Math.max(0, p.proj * (1 - g.frac));
   if (st === 'pre') return p.proj;
-  return p.pts ? Math.max(0, p.proj - p.pts) : p.proj;   // no NFL data: started players are counted as halfway
+  return p.pts ? Math.max(0, p.proj - p.pts) : p.proj;   // no NFL data: what is left of the projection
 }
 const liveStarted = g => [g.H, g.A].some(t => t.pts > 0 || t.ros.some(p => ['in', 'post'].includes(pState(p))));
 const liveOver = g => g.win && g.win !== 'UNDECIDED' || (LIVE.nfl && [g.H, g.A].every(t => starters(t).every(p => ['post', 'bye'].includes(pState(p)))) && liveStarted(g));

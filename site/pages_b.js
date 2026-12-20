@@ -23,7 +23,7 @@ function recordBefore(s, tid, p) {
 function matchupPreview(s, g) {   // g may be an upcoming game {p, h, a, tier, hp, ap}; hp/ap = ESPN's projected points
   const gm = {y: s.year, p: g.p, hm: mgrOf(s, g.h), am: mgrOf(s, g.a)};
   const hh = h2hBefore(gm);
-  const wc = winChance(g.hp, g.ap), hPct = wc == null ? null : Math.round(wc * 100);
+  const wc = gameChance(s, g), hPct = wc == null ? null : Math.round(wc * 100);
   const isLive = g.hl != null || g.al != null;
   const side = (tid, proj, pct, live) => `<div class="pv">${tlogo(s, tid, 30)}<div class="pvn"><b>${esc(team(s, tid).name)}</b><div class="sub">${esc(mname(mgrOf(s, tid)))} · ${recordBefore(s, tid, g.p)} · streak ${teamStreak(s, tid, g.p)}</div></div>${proj != null ? `<div class="pj${pct != null && pct >= 50 ? ' fav' : ''}"><b>${f2(live != null ? live : proj)}</b><span>${live != null ? 'proj ' + f2(proj) + ' · ' : ''}${pct != null ? pct + '% to win' : 'projected'}</span></div>` : ''}</div>`;
   // an upcoming game opens its preview; a finished one opens its box score
@@ -202,13 +202,13 @@ PAGES.recap = (y, p, bt) => {
   const pw = x.power[p] || null;
   const nextP = Math.min(...(s.upcoming || []).map(u => u.p).concat(G.filter(g => g.s === s && g.p > p).map(g => g.p)));
   const nextGames = isFinite(nextP) ? (G.filter(g => g.s === s && g.p === nextP).map(g => ({p: g.p, h: g.h, a: g.a, tier: g.tier})).concat((s.upcoming || []).filter(u => u.p === nextP))) : [];
-  const head = `${y} · ${periodLabel(s, p, wg[0].tier)}`;
+  const head = `${y} · ${periodLabel(s, p, wg[0].tier)}`, unit = weeksOf(s, p).length > 1 ? 'round' : 'week';   // two-week playoff rounds: totals for both weeks
   return `<div class="ph"><h1>Weekly recap</h1></div>
   <div class="row">${select('Season', S.slice().reverse().map(z => [`#/recap/${z.year}`, String(z.year)]), `#/recap/${y}`)}${select('Week', ps.map(q => [`#/recap/${y}/${q}`, periodLabel(s, q, (G.find(g => g.s === s && g.p === q) || {}).tier)]), `#/recap/${y}/${p}`)}</div>
   <div class="row"><button type="button" class="btn go" onclick="openChat(${y}, ${p})">Group chat recap</button><button type="button" class="btn" onclick="shareGoat(${y}, ${p})">GOAT card</button><button type="button" class="btn" onclick="shareRoast(${y}, ${p})">Roast card</button></div>
   <div class="issue"><div class="tagline">${head}</div>
-  <p class="lede">${hiT ? `${nm(hiT[0])} put up the week's best score (${f2(hiT[1])}), ` : ''}${loT ? `while ${nm(loT[0])} brought up the rear (${f2(loT[1])}). ` : ''}${wg.length > 1 ? `The closest game was ${nm(close.h)} vs ${nm(close.a)}, decided by ${f2(close.margin)}${blow !== close ? `; the biggest blowout was a ${f2(blow.margin)}-point win for ${nm(blow.win === 'HOME' ? blow.h : blow.a)}` : ''}. ` : ''}${mvp ? `Player of the week: ${esc(pn(mvp[1][0]))} (${f2(mvp[1][2])} for ${esc(team(s, mvp[0]).name)}).` : ''}</p>
-  ${mvp ? `<div class="mvp">${headshot(mvp[1][0], 64)}<div><div class="k">Player of the week</div><b>${plink(mvp[1][0])}</b><div class="sub">${f2(mvp[1][2])} pts · ${esc(team(s, mvp[0]).name)}${mvp[1][4] ? ' · ' + esc(mvp[1][4]) : ''}</div></div></div>` : ''}
+  <p class="lede">${hiT ? `${nm(hiT[0])} put up the ${unit}'s best score (${f2(hiT[1])}), ` : ''}${loT ? `while ${nm(loT[0])} brought up the rear (${f2(loT[1])}). ` : ''}${wg.length > 1 ? `The closest game was ${nm(close.h)} vs ${nm(close.a)}, decided by ${f2(close.margin)}${blow !== close ? `; the biggest blowout was a ${f2(blow.margin)}-point win for ${nm(blow.win === 'HOME' ? blow.h : blow.a)}${unit === 'round' ? ' (scores in this round cover both weeks)' : ''}` : ''}. ` : ''}${mvp ? `Player of the week: ${esc(pn(mvp[1][0]))} (${f2(mvp[1][2])} for ${esc(team(s, mvp[0]).name)}).` : ''}</p>
+  ${mvp ? `<div class="mvp">${headshot(mvp[1][0], 64)}<div><div class="k">Player of the ${unit}</div><b>${plink(mvp[1][0])}</b><div class="sub">${f2(mvp[1][2])} pts · ${esc(team(s, mvp[0]).name)}${mvp[1][4] ? ' · ' + esc(mvp[1][4]) : ''}</div></div></div>` : ''}
   ${weeklyAwards(s, p, L, wg)}
   ${sec('Matchup recaps', wg.map(story).join(''))}
   ${bestOfWeek(s, p, bt)}

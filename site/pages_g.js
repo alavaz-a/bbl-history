@@ -24,7 +24,7 @@ function weeklyAwards(s, p, L, wg) {
   const aw = (icn, cls, label, who, detail, href) => out.push(`<a class="award ${cls}" href="${href}">${who.img}<div><div class="k">${ic(icn)} ${label}</div><b>${esc(who.name)}</b><div class="sub">${detail}</div></div></a>`);
   const T = tid => ({img: tlogo(s, tid, 38), name: team(s, tid).name}), P = pi => ({img: headshot(pi, 38), name: pn(pi)});
   const sc = wg.flatMap(g => [[g.h, g.hs, g], [g.a, g.as, g]]).sort((a, b) => b[1] - a[1]);
-  if (sc.length) aw('trophy', 'win', 'Team of the week', T(sc[0][0]), `${f2(sc[0][1])} points, the week's best`, `#/team/${s.year}/${sc[0][0]}`);
+  if (sc.length) aw('trophy', 'win', single ? 'Team of the week' : 'Team of the round', T(sc[0][0]), `${f2(sc[0][1])} points, the ${single ? 'week' : 'round'}'s best${single ? '' : ' (two weeks)'}`, `#/team/${s.year}/${sc[0][0]}`);
   if (single) {
     const withProj = all.filter(z => z.r[3] != null);
     const boom = withProj.slice().sort((a, b) => (b.r[2] - b.r[3]) - (a.r[2] - a.r[3]))[0];
@@ -99,7 +99,7 @@ PAGES.compare = (a, b, y = 'all') => {
     cmpRow('Record', rec(A.w, A.l, A.t), rec(B.w, B.l, B.t), 'hi', A.winPct, B.winPct), cmpRow('Win %', p3(A.winPct), p3(B.winPct), 'hi', A.winPct, B.winPct),
     cmpRow('All-play %', p3(A.apPct), p3(B.apPct), 'hi', A.apPct, B.apPct), cmpRow('Points per game', f2(A.ppg), f2(B.ppg), 'hi'),
     cmpRow('Titles', A.titles, B.titles, 'hi'), cmpRow('Medals', A.medals, B.medals, 'hi'), cmpRow('Playoff trips', A.playoffApps, B.playoffApps, 'hi'),
-    cmpRow('Playoff record', rec(A.poW, A.poL), rec(B.poW, B.poL), 'hi', A.poW - A.poL, B.poW - B.poL),
+    cmpRow('Playoff record', rec(A.poW, A.poL), rec(B.poW, B.poL), 'hi', A.poW + A.poL ? A.poW / (A.poW + A.poL) : null, B.poW + B.poL ? B.poW / (B.poW + B.poL) : null),
     cmpRow('Weekly high scores', A.highs, B.highs, 'hi'), cmpRow('Luck', sgn(A.luck), sgn(B.luck), 'hi', A.luck, B.luck),
     cmpRow('Lineup efficiency', pc(A.coach), pc(B.coach), 'hi', A.coach, B.coach), cmpRow('Draft value', sgn(A.draftValue), sgn(B.draftValue), 'hi', A.draftValue, B.draftValue),
     cmpRow('Move value', sgn(A.txValue), sgn(B.txValue), 'hi', A.txValue, B.txValue), cmpRow('Records held', held(a), held(b), 'hi'),
@@ -193,7 +193,7 @@ PAGES.preview = (y, p, h) => {
   const wks = weeksOf(s, u.p), wk = wks.find(w => s.preview && s.preview[w]), L = wk != null ? s.preview[wk] : null;
   const rowsOf = tid => L && L[tid] ? L[tid] : (s.rosters[tid] || []).map(r => [r[0], r[1], null, null, '']);   // no projections yet: current roster
   const H = rowsOf(u.h), A = rowsOf(u.a), st = rows => rows.filter(r => !isBench(r[1])), bn = rows => rows.filter(r => isBench(r[1]));
-  const live = u.hl != null || u.al != null, wc = winChance(u.hp, u.ap), hPct = wc == null ? null : Math.round(wc * 100);
+  const live = u.hl != null || u.al != null, wc = gameChance(s, u), hPct = wc == null ? null : Math.round(wc * 100);
   const x = XS(s.year), pwW = Object.keys(x.power).map(Number).sort((a, b) => a - b), pw = tid => pwW.length ? x.power[pwW[pwW.length - 1]].findIndex(r => r[0] === tid) + 1 : null;
   const ppg = tid => { const r = x.tw[tid] || []; return r.length ? r.reduce((q, z) => q + z.pts, 0) / r.length : null; };
   const head = (tid, proj, lv, pct) => { const t = team(s, tid); return `<a class="mh${pct != null && pct >= 50 ? ' w' : ''}" href="#/team/${s.year}/${tid}">${tlogo(s, tid, 54)}<b>${esc(t.name)}</b><span class="sub">${esc(mname(t.owner))} · ${rec(t.w, t.l, t.t)}</span><span class="big">${lv != null ? f2(lv) : proj != null ? f2(proj) : '–'}</span><span class="sub">${lv != null ? `live · projected ${f2(proj)}` : proj != null ? 'projected' : 'no projection yet'}${pct != null ? ` · ${pct}% to win` : ''}</span></a>`; };

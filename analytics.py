@@ -162,12 +162,12 @@ def compute(D, starter_stats):
             rows = tw[tid]
             w = sum(r["res"] == "W" for r in rows); l = sum(r["res"] == "L" for r in rows); t_ = sum(r["res"] == "T" for r in rows)
             apw = sum(r["apW"] for r in rows); apl = sum(r["apL"] for r in rows); apt = sum(r["apT"] for r in rows)
-            exp_w = sum(r["apW"] / (n - 1) for r in rows) if n > 1 else 0
+            exp_w = sum((r["apW"] + r["apT"] / 2) / (n - 1) for r in rows) if n > 1 else 0
             pf = sum(r["pts"] for r in rows); pa = sum(r["oppPts"] for r in rows)
             opt_sum = sum(r["opt"] or r["pts"] for r in rows)
             margins = [r["pts"] - r["oppPts"] for r in rows]
             ST[tid] = dict(
-                w=w, l=l, t=t_, pf=r2(pf), pa=r2(pa), apW=apw, apL=apl, apT=apt, apPct=r2(pct(apw, apl, apt)),
+                w=w, l=l, t=t_, pf=r2(pf), pa=r2(pa), apW=apw, apL=apl, apT=apt, apPct=round(pct(apw, apl, apt), 4),
                 luck=r2(w + t_ / 2 - exp_w), expW=r2(exp_w), sos=r2(pa / len(rows)) if rows else None,
                 share=r2(sum(r["share"] for r in rows) / len(rows)) if rows else None,
                 oppShare=None, coach=r2(100 * pf / opt_sum) if opt_sum else None, optMissed=r2(opt_sum - pf),
@@ -235,8 +235,9 @@ def compute(D, starter_stats):
 
         # draft value and grades (an unfinished season compares against the share of the
         # season played so far)
-        final_wk = (s.get("status") or {}).get("final") or 17
-        frac = 1.0 if s["champ"] else min(1.0, (max(L) if L else 0) / final_wk)   # no weeks played: nothing expected yet
+        # the draft curve comes from full NFL seasons (18 weeks of points), so a season with fewer
+        # weeks in the data expects that share of them (no weeks played: nothing expected yet)
+        frac = min(1.0, (max(L) if L else 0) / 18)
         picks_v = []
         pos_value = defaultdict(lambda: defaultdict(float))
         team_dv = defaultdict(float)
@@ -476,6 +477,7 @@ def compute(D, starter_stats):
 
     # ------------------------------------------------------------------ manager careers, h2h, streaks
     M = D["managers"]
+    wk_n = {(s_["year"], int(p_)): len(w_) for s_ in S for p_, w_ in s_["periodWeeks"].items()}   # weeks in each matchup period
     games_by_m = defaultdict(list)       # chronological (y, p, tier, mine, theirs, res, opp, tid)
     for s in S:
         y = s["year"]
@@ -528,7 +530,8 @@ def compute(D, starter_stats):
             c["apTitles"] += bool(s["champ"]) and A.get("apChamp") == t["id"]
             c["playoffApps"] += bool(s["regDone"] and t["seed"] and t["seed"] <= s["playoffTeams"])
             c["completed"] += bool(s["champ"])
-            if ST["games"]:
+            c["fields"] += bool(s["regDone"])   # seasons whose playoff field is set
+            if ST["games"] and s["regDone"]:   # a hot start is not a winning season yet
                 c["winningSeasons"] += ST["w"] > ST["l"]
                 c["losingSeasons"] += ST["w"] < ST["l"]
             c["best"] = min(c["best"] or 99, fin or 99)
@@ -539,12 +542,13 @@ def compute(D, starter_stats):
         # playoff games
         for y, p, tier, ms, os_, res, om, tid in games_by_m[m]:
             if tier == "WINNERS_BRACKET":
-                c["poW"] += res == "W"; c["poL"] += res == "L"; c["poPF"] += ms; c["poPA"] += os_
+                k_ = wk_n.get((y, p), 1)   # two-week rounds: points per week, like the playoff game records
+                c["poW"] += res == "W"; c["poL"] += res == "L"; c["poPF"] += ms / k_; c["poPA"] += os_ / k_
         g_ = c["games"] or 1
         careers[m] = dict(
             seasons=int(c["seasons"]), years=c["years"], w=int(c["w"]), l=int(c["l"]), t=int(c["t"]),
-            winPct=r2(pct(c["w"], c["l"], c["t"])), pf=r2(c["pf"]), pa=r2(c["pa"]), ppg=r2(c["pf"] / g_),
-            apW=int(c["apW"]), apL=int(c["apL"]), apT=int(c["apT"]), apPct=r2(pct(c["apW"], c["apL"], c["apT"])),
+            winPct=round(pct(c["w"], c["l"], c["t"]), 4), pf=r2(c["pf"]), pa=r2(c["pa"]), ppg=r2(c["pf"] / g_),
+            apW=int(c["apW"]), apL=int(c["apL"]), apT=int(c["apT"]), apPct=round(pct(c["apW"], c["apL"], c["apT"]), 4),
             luck=r2(c["luck"]), sos=r2(c["sosSum"] / g_), share=r2(c["shareSum"] / g_), oppShare=r2(c["oppShareSum"] / g_),
             coach=r2(c["coachSum"] / g_), avgScore=r2(c["scoreSum"] / c["scored"]) if c["scored"] else None,
             highs=int(c["highs"]), lows=int(c["lows"]), top3=int(c["top3"]), topHalf=int(c["topHalf"]),
@@ -553,7 +557,7 @@ def compute(D, starter_stats):
             titles=int(c["titles"]), second=int(c["second"]), third=int(c["third"]), lastPlace=int(c["lastPlace"]),
             medals=int(c["titles"] + c["second"] + c["third"]), medalScore=int(3 * c["titles"] + 2 * c["second"] + c["third"]),
             regTitles=int(c["regTitles"]), ptsTitles=int(c["ptsTitles"]), apTitles=int(c["apTitles"]),
-            playoffApps=int(c["playoffApps"]), playoffPct=r2(100 * c["playoffApps"] / c["completed"]) if c["completed"] else None,
+            playoffApps=int(c["playoffApps"]), playoffPct=r2(100 * c["playoffApps"] / c["fields"]) if c["fields"] else None,
             poW=int(c["poW"]), poL=int(c["poL"]), poPF=r2(c["poPF"]), poPA=r2(c["poPA"]),
             winningSeasons=int(c["winningSeasons"]), losingSeasons=int(c["losingSeasons"]),
             best=int(c["best"]) if c["best"] and c["best"] < 99 else None, optMissed=r2(c["optMissed"]),
@@ -785,10 +789,10 @@ def compute(D, starter_stats):
         for pi, d in out["seasons"][str(s["year"])]["players"].items():
             for tid, a_ in d.items():
                 ps_entries.append(dict(m=owner_of[(s["year"], int(tid))], y=s["year"], tid=int(tid), pi=int(pi), v=a_["pts"]))
-    add("pl-season", "player", "Player seasons", "Best player season for a team", "Most started points one player gave one team in a season.", ps_entries, "pts")
+    add("pl-season", "player", "Player seasons", "Best player season for a team", "Most started points one player gave one team in a season (playoff and Toilet Bowl weeks included).", ps_entries, "pts")
     for pos in ("QB", "RB", "WR", "TE", "K", "D/ST"):
         add(f"pl-season-{pos.lower().replace('/', '')}", "player", "Player seasons", f"Best {pos} season for a team",
-            f"Most started points one {pos} gave one team in a season.", [e for e in ps_entries if pos_of(e["pi"]) == pos], "pts")
+            f"Most started points one {pos} gave one team in a season (playoff and Toilet Bowl weeks included).", [e for e in ps_entries if pos_of(e["pi"]) == pos], "pts")
     bench_weeks = [dict(m=owner_of[(y, tid)], y=y, wk=wk, tid=tid, pi=pi, v=pts) for pts, y, wk, tid, pi, st in player_weeks if not st]
     add("pl-benchweek", "player", "Player weeks", "Biggest bench week", "Most points scored by a benched player.", bench_weeks, "pts")
     # real NFL stats from started players
@@ -997,7 +1001,7 @@ def simulate_odds(s, upto, n_sims):
     """Chance (%) of making the playoffs, getting a bye, reaching the final and winning the title.
 
     upto = None: from where the season stands now (finished games are fixed, ESPN's projection is
-    used for the games in play). upto = w: as things stood after regular-season week w, for the
+    used for winners-bracket games in play; other games use the team's average). upto = w: as things stood after regular-season week w, for the
     odds-by-week chart. Each remaining score is drawn from a normal curve around the team's scoring
     average (pulled a little toward the league average) with the league's week-to-week spread.
     The same data always gives the same numbers (the random seed is fixed)."""
@@ -1127,6 +1131,9 @@ def rivals(d):
     if not d:
         return {}
     most = max(d.items(), key=lambda kv: (kv[1]["w"] + kv[1]["l"] + kv[1]["t"], -abs(kv[1]["w"] - kv[1]["l"])))
+    # nemesis and prey need at least two meetings when there are any (one 1-0 game says little)
+    two = {k: v for k, v in d.items() if v["w"] + v["l"] + v["t"] >= 2}
+    d = two or d
     nem = min(d.items(), key=lambda kv: (pct(kv[1]["w"], kv[1]["l"], kv[1]["t"]), -(kv[1]["l"])))
     prey = max(d.items(), key=lambda kv: (pct(kv[1]["w"], kv[1]["l"], kv[1]["t"]), kv[1]["w"]))
     return dict(arch=most[0], nemesis=nem[0], prey=prey[0])

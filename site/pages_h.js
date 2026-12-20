@@ -146,7 +146,7 @@ PAGES.wrapped = (y, m) => {
   const od = (x.odds || {})[t.id], last = done && A.last === t.id;
   const fin = done ? `${place[1]}${N(place[0])}` : N(`Seed ${t.seed || '–'}`);
   const finD = done ? (last ? `Last of ${n}.${punishment(y) ? ` The punishment: ${esc(punishment(y))}.` : ''}` : A.champ === t.id ? `${y} league champion. Nothing more to say.` : `${ord(t.rank)} of ${n} when it was all over.`)
-    : `The season is still going.${od && od.title ? ` Title chance right now: <b>${Math.round(od.title)}%</b>.` : s.regDone && t.seed > s.playoffTeams ? ' Playing in the Toilet Bowl.' : ''}`;
+    : `The season is still going.${od && od.title ? ` Title chance right now: <b>${pct0(od.title)}</b>.` : s.regDone && t.seed > s.playoffTeams ? ' Playing in the Toilet Bowl.' : ''}`;
   out.push(slide(done ? 'The finish' : 'Where it stands', fin, `${finD}<div class="row"><button type="button" class="btn go" onclick="shareManager('${m}', ${y})">Share as a picture</button><a class="btn" href="#/team/${y}/${t.id}">Team page →</a></div>`, last ? 'lose' : done && A.champ === t.id ? 'win' : ''));
 
   return head + `<div class="row">${pickS}${pickM}</div>

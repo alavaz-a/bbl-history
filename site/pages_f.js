@@ -8,6 +8,12 @@ function winChance(a, b) {
   const erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
   return Math.min(0.99, Math.max(0.01, 0.5 * (1 + (x < 0 ? -erf : erf))));
 }
+// An upcoming or in-progress game's chance for the home team: the live chance (pages_l.js) once
+// ESPN's live data has it, so every page shows the same number as the Live page
+function gameChance(s, u) {
+  const g = s === liveSeason() && LIVE.games ? LIVE.games.find(z => z.p === u.p && z.H.tid === u.h && z.A.tid === u.a) : null, c = g && liveChance(g);
+  return c != null && g ? c : winChance(u.hp, u.ap);
+}
 const oddsNote = () => X.projSpread ? `Projected points are ESPN's for the lineups set right now. Win chance is our estimate: across ${f0(X.projSpread.n)} past team-weeks, real scores landed about ±${Math.round(X.projSpread.sd)} points from ESPN's projection.` : '';
 
 // ================================================================ POWER RANKINGS

@@ -91,6 +91,33 @@ for r in X["records"]:
     if rg and r.get("lead") and r["top"]:
         check(rg[-1]["m"] == r["top"][0]["m"] or r["top"][0]["v"] == next((e["v"] for e in r["top"] if e["m"] == rg[-1]["m"]), None),
               f"record {r['id']}: current leader {rg[-1]['m']} is not the top of the list ({r['top'][0]['m']})")
+# ranges: percentages and rates cannot leave their scale
+for m, c in X["managers"].items():
+    for k in ("winPct", "apPct"):
+        check(c.get(k) is None or 0 <= c[k] <= 1, f"manager {m}: {k} {c.get(k)} outside 0-1")
+    for k in ("playoffPct", "highPct", "top3Pct", "topHalfPct", "coach"):
+        check(c.get(k) is None or 0 <= c[k] <= 100.01, f"manager {m}: {k} {c.get(k)} outside 0-100")
+    check(c["playoffApps"] <= c["seasons"], f"manager {m}: more playoff trips than seasons")
+    check(c["winningSeasons"] + c["losingSeasons"] <= c["seasons"], f"manager {m}: more winning+losing seasons than seasons")
+    if c["w"] + c["l"] + c["t"]:
+        check(abs(c["winPct"] - (c["w"] + c["t"] / 2) / (c["w"] + c["l"] + c["t"])) < 0.0001, f"manager {m}: win % does not match the record")
+for s in D["seasons"]:
+    x = X["seasons"][str(s["year"])]
+    O = x.get("odds")
+    if O:
+        n_po = s["playoffTeams"]
+        check(near(sum(v["title"] for v in O.values()), 100, 0.6), f"{s['year']}: title odds add to {sum(v['title'] for v in O.values()):.1f}, not 100")
+        check(near(sum(v["final"] for v in O.values()), 200, 1.0), f"{s['year']}: final odds add to {sum(v['final'] for v in O.values()):.1f}, not 200")
+        check(near(sum(v["po"] for v in O.values()), 100 * n_po, 1.0), f"{s['year']}: playoff odds do not add to {100 * n_po}")
+        L = x.get("oddsLive")
+        if L:   # each result combination weighted by how often it came up gives back the overall odds
+            N = sum(m["n"] for m in L["m"])
+            for tid, v in O.items():
+                back = sum(m["n"] * (m["o"].get(tid, [0, 0, 0, 0])[3]) for m in L["m"]) / N
+                check(near(back, v["title"], 0.3), f"{s['year']}: live odds for team {tid} give {back:.1f}% title, overall says {v['title']}")
+    for tid, rows in x.get("tw", {}).items():
+        for r in rows:
+            check(r.get("opt") is None or r["pts"] <= r["opt"] + 0.01, f"{s['year']} team {tid} wk {r['wk']}: scored more than the best possible lineup")
 print(f"data checks: {len(bad)} problems")
 for b in bad[:40]:
     print("  ", b)

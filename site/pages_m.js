@@ -20,7 +20,8 @@ function rivalry(a, b) {
   const path = g.map(x => { run += x[4] === 'W' ? 1 : x[4] === 'L' ? -1 : 0; const s = Math.sign(run); if (s && lead && s !== lead) flips++; if (s) lead = s; return run; });
   const recent = g.some(x => x[0] === latest.year);
   const parts = {meet: 30 * Math.min(1, n / 8), bal: 25 * (1 - Math.abs(r.w - r.l) / n), close: 15 * Math.max(0, 1 - avgM / 40), po: 15 * Math.min(1, po / 2), flips: 10 * Math.min(1, flips / 3), now: recent ? 5 : 0};
-  const beef = Math.round(Object.values(parts).reduce((q, v) => q + v, 0));
+  Object.keys(parts).forEach(k => { parts[k] = Math.round(parts[k]); });   // whole numbers, so the parts shown add up to the total
+  const beef = Object.values(parts).reduce((q, v) => q + v, 0);
   return {a, b, r, n, avgM, po, flips, path, beef, parts, name: rivName(a, b)};
 }
 const rivGame = (a, b, x) => G.find(z => z.y === x[0] && z.p === x[1] && ((z.hm === a && z.am === b) || (z.hm === b && z.am === a)));
