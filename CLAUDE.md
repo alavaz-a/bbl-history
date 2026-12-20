@@ -61,6 +61,14 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    page tabs (`tabs(..., 'pin')`), a "Your week" card for the manager picked on the device
    (localStorage `bbl-me`), a loading screen, and a reload when `version.txt` shows a newer build.
    route_test.py also lays every page out at 375px and fails if anything sticks out.
+   Computers (added 2026-12-20, for a friend's 42" monitor): end of theme.css. From 1100px a
+   left sidebar (`#side`, filled in boot.js from SECTIONS, lit by `SIDE_KEY` in render()) replaces
+   the bottom bar, content goes up to 1480px, the home page puts sections side by side (`.dk2`,
+   from 1400px), sheets become centred windows, and a mouse gets hover states and visible
+   sideways scrollbars. From 1900px the whole page is zoomed (`html{zoom}` 1.15 to 2): code that
+   mixes getBoundingClientRect()/mouse positions with layout sizes must divide by `zoomOf()`.
+   Keys: `/` opens search, arrows page through Season Wrapped. `tests/shot.sh '#/' out.png 2560 1440`
+   screenshots a desktop size.
    Odds: `simulate_odds()` in analytics.py (seeded Monte Carlo) gives playoff, bye, final and
    title chances for the season in progress and the odds-by-week history. All-time records get
    week-by-week reigns (`lead` records; Reigns tab in the record book, `reignsPage()`).

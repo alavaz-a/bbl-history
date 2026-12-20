@@ -18,8 +18,10 @@ PAGES.home = view => {
   return `
   ${a2hsTip()}<div class="champs">${champs}</div>
   ${myWeek(cur)}
+  <div class="dk2">
   ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v, false)) : ''}
   ${oddsSection(cur)}
+  </div>
   ${ups.length ? sec(`Up next: ${periodLabel(cur, nextP, ups[0].tier)}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? oddsNote() : '') : ''}
   ${wk.length ? sec(`${periodLabel(cur, lastP, wk[0].tier)} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
     `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier, g) : '')).join('')}</div><div class="row"><button type="button" class="btn" onclick="openChat(${cur.year}, ${lastP})">Group chat recap</button></div>`) : ''}
@@ -32,8 +34,10 @@ PAGES.home = view => {
     pw.map(([tid, sc, tag], i) => [i + 1, pwChip(cur, tid, regWeeks[regWeeks.length - 1], tag), f1(sc)]), {sort: false}),
     'Tap the i for commentary. Our formula: all-play record, win %, and the last three weeks of scoring.')}
   </div>
+  <div class="dk2">
   ${X.feed.length ? sec(`League activity <a class="more" href="#/activity/${X.feed[0].y}">All weeks →</a>`, feedList(act)) : ''}
   ${sec('Milestone watch', `<div class="list">${X.milestones.watch.slice(0, 8).map(w => `<div class="li">${mchip(w.m)}<span>${f0(w.left)} ${X.milestones.labels[w.kind]} away from ${f0(w.next)}</span></div>`).join('')}</div>`)}
+  </div>
   ${sec('Explore', `<div class="tiles">${SECTIONS.map(([h, i, t]) => `<a class="tile" href="${h}">${ic(i)}${t}</a>`).join('')}</div>`)}
   `;
 };

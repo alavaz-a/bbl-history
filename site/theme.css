@@ -155,3 +155,64 @@ tr:has(+tr.pwx) td{border-bottom:0}
 .rt .k{font:600 11px/1 var(--body);letter-spacing:.06em;color:var(--mut)}.rt b{font:700 24px/1 var(--disp)}.rt .sub{font-size:11px}
 .rt.good{border-color:rgba(57,255,90,.5)}.rt.good b{color:var(--acc)}.rt.bad{border-color:rgba(255,116,102,.45)}.rt.bad b{color:var(--neg)}
 .rtn{font:700 18px/1 var(--disp)}
+/* ---------- Computers and big screens (added 2026-12-20). Phones are untouched: everything here
+   needs a mouse-type pointer or a window at least 1100px wide. ---------- */
+.side{display:none}
+@media (hover:hover) and (pointer:fine){
+ /* a mouse cannot swipe: sideways scrollers show a thin scrollbar */
+ .tw,.tabs,.champs,.wrap{scrollbar-width:thin;scrollbar-color:rgba(57,255,90,.35) transparent}
+ .tw::-webkit-scrollbar,.tabs::-webkit-scrollbar,.champs::-webkit-scrollbar,.wrap::-webkit-scrollbar{display:block;height:8px}
+ .tw::-webkit-scrollbar-thumb,.tabs::-webkit-scrollbar-thumb,.champs::-webkit-scrollbar-thumb,.wrap::-webkit-scrollbar-thumb{background:rgba(57,255,90,.35);border-radius:4px}
+ /* hover feedback on everything that opens something */
+ :is(a.game,a.preview,a.champ,a.pod,a.award,a.tcard,a.tile,a.recc,a.stat,a.bm,#sheetgrid a){transition:border-color .12s,box-shadow .12s,transform .12s}
+ :is(a.game,a.preview,a.champ,a.pod,a.award,a.tcard,a.tile,a.recc,a.stat,a.bm):hover{border-color:rgba(57,255,90,.6);box-shadow:var(--hi),0 0 22px rgba(57,255,90,.16);transform:translateY(-1px)}
+ tbody tr:not(.pwx):hover>td{background-color:#0f2014}
+ a.li:hover,a.fi:hover{background:rgba(57,255,90,.07)}
+ .tabs a:not(.on):hover,.btn:hover,.top button:hover{border-color:rgba(57,255,90,.6);color:var(--ink)}
+ td a:hover,.chip .cn a:hover,.more:hover,footer a:hover{text-decoration:underline}
+ a,button,select,th{cursor:pointer}
+}
+@media (min-width:1100px){
+ :root{--side:236px}
+ body{padding-bottom:28px}
+ .bnav{display:none}
+ .top{padding-left:18px;padding-right:22px}
+ .top .lg{font-size:20px}
+ /* sidebar: every section, always in view */
+ .side{display:flex;flex-direction:column;gap:2px;position:fixed;z-index:19;left:0;top:var(--top,58px);bottom:0;width:var(--side);padding:14px 12px 18px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(57,255,90,.25) transparent;
+  background:rgba(6,12,8,.55);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border-right:1px solid rgba(57,255,90,.12)}
+ .side a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;color:var(--mut);font:600 14.5px/1.2 var(--body);flex:none}
+ .side a .ic{width:20px;height:20px}
+ .side a:hover{color:var(--ink);background:rgba(57,255,90,.08)}
+ .side a.on{color:var(--acc);background:rgba(57,255,90,.15);box-shadow:inset 0 1px 0 rgba(160,255,180,.14);text-shadow:0 0 12px rgba(57,255,90,.6)}
+ .side a:first-child{margin-bottom:6px}
+ main,footer{max-width:calc(var(--side) + 1544px);margin-left:auto;margin-right:auto;padding-left:calc(var(--side) + 32px);padding-right:32px}
+ main{padding-top:22px}
+ footer{border-top:0}
+ h1{font-size:32px}h2{font-size:22px}.ph.player h1{font-size:36px}
+ .sec{margin:26px 0}
+ .tabs.pin{margin:0 -32px 10px;padding:10px 32px}
+ /* more room per card */
+ .games{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+ .stats{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+ .awards,.cards,.badges,.recs{gap:12px}
+ .champ{min-width:280px}.chip .cn{max-width:300px}
+ .two{gap:0 22px}
+ .lede,.story p{font-size:16px;max-width:110ch}
+ /* home page: two columns of sections */
+ /* sheets become centred windows */
+ .sheet .pn{left:50%;right:auto;width:640px;max-width:calc(100% - 48px);transform:translateX(-50%);bottom:auto;top:12vh;max-height:76vh}
+ #sharesheet .pn{top:50%;transform:translate(-50%,-50%)}
+ #search .pn{top:10vh}
+ #qres .list{max-height:60vh}
+ /* Season Wrapped: the card stays a card, not a billboard */
+ .wrap,.wnav{max-width:760px;margin-left:auto;margin-right:auto}
+ .ws{min-height:520px}
+}
+/* home page: two columns of sections once both fit */
+@media (min-width:1400px){.dk2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 22px;align-items:start}}
+/* big monitors and TVs: scale the whole page up so text is readable from a desk away */
+@media (min-width:1900px){html{zoom:1.15}}
+@media (min-width:2300px){html{zoom:1.3}}
+@media (min-width:2900px){html{zoom:1.6}}
+@media (min-width:3600px){html{zoom:2}}

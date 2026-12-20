@@ -95,7 +95,7 @@ function pwChip(s, tid, w, tag) {
 // the open line is exactly as wide as the visible part of the table, also when the table scrolls sideways
 function pwFit() { document.querySelectorAll('tr.pwx td > div').forEach(d => { const box = d.closest('.tw') || d.closest('table').parentElement; d.style.width = box.clientWidth + 'px';
   // and its text starts under the team name
-  const prev = d.closest('tr').previousElementSibling, cn = prev && prev.querySelector('.cn'); if (cn) d.style.paddingLeft = Math.max(14, Math.round(cn.getBoundingClientRect().left - box.getBoundingClientRect().left)) + 'px'; }); }
+  const prev = d.closest('tr').previousElementSibling, cn = prev && prev.querySelector('.cn'); if (cn) d.style.paddingLeft = Math.max(14, Math.round((cn.getBoundingClientRect().left - box.getBoundingClientRect().left) / zoomOf())) + 'px'; }); }
 addEventListener('resize', pwFit);
 function pwTip(b) {
   const tr = b.closest('tr'), nx = tr.nextElementSibling, open = !!nx && nx.classList.contains('pwx');

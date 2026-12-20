@@ -110,11 +110,12 @@ function bracketTabs(s, view, hrefOf, cards = true) {
 function drawBrackets() {
   document.querySelectorAll('.bkg').forEach(g => {
     g.querySelectorAll('svg.bkl').forEach(x => x.remove());
-    const G0 = g.getBoundingClientRect(), paths = [];
+    const z = zoomOf(), box = el => { const r = el.getBoundingClientRect(); return {left: r.left / z, right: r.right / z, top: r.top / z, height: r.height / z}; };   // in page pixels, also when zoomed
+    const G0 = box(g), paths = [];
     g.querySelectorAll('[data-from]').forEach(n => {
-      const b = n.getBoundingClientRect(), x2 = b.left - G0.left, y2 = b.top - G0.top + b.height / 2;
+      const b = box(n), x2 = b.left - G0.left, y2 = b.top - G0.top + b.height / 2;
       n.dataset.from.split(',').forEach(ref => { const [id, lost] = ref.split(':'), f = g.querySelector(`[data-id="${id}"]`); if (!f) return;
-        const a = f.getBoundingClientRect(), x1 = a.right - G0.left, dy = lost ? 7 : n.dataset.from.includes(':') ? -7 : 0, y1 = a.top - G0.top + a.height / 2 + dy, mx = x1 + (x2 - x1) * (lost ? 0.68 : n.dataset.from.includes(':') || g.classList.contains('cons') ? 0.32 : 0.5);
+        const a = box(f), x1 = a.right - G0.left, dy = lost ? 7 : n.dataset.from.includes(':') ? -7 : 0, y1 = a.top - G0.top + a.height / 2 + dy, mx = x1 + (x2 - x1) * (lost ? 0.68 : n.dataset.from.includes(':') || g.classList.contains('cons') ? 0.32 : 0.5);
         paths.push(`<path${lost ? ' class="lo"' : ''} d="M${x1.toFixed(1)} ${y1.toFixed(1)}H${mx.toFixed(1)}V${(y2 + dy).toFixed(1)}H${x2.toFixed(1)}"/>`); });
     });
     if (paths.length) g.insertAdjacentHTML('afterbegin', `<svg class="bkl" width="${g.scrollWidth}" height="${g.scrollHeight}" aria-hidden="true">${paths.join('')}</svg>`);

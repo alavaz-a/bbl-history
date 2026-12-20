@@ -355,7 +355,7 @@ function drawCharts() {
 }
 function chartTip(el, e) {
   const svg = el.querySelector('svg'), tip = el.querySelector('.tip'); if (!svg || !tip) return;
-  const box = svg.getBoundingClientRect(), h = e && el._hit ? el._hit(e.clientX - box.left, e.clientY - box.top) : null;
+  const box = svg.getBoundingClientRect(), z = zoomOf(), h = e && el._hit ? el._hit((e.clientX - box.left) / z, (e.clientY - box.top) / z) : null;
   const xh = svg.querySelector('.xh'), xb = svg.querySelector('.xb'), xc = svg.querySelector('.xc');
   [xh, xb, xc].forEach(z => z.setAttribute('visibility', 'hidden'));
   if (!h) { tip.hidden = true; return; }
@@ -441,6 +441,9 @@ const BADGES = Object.fromEntries(X.badges.map(b => [b.id, b]));
 const CATS = [['reigns', 'Reigns'], ['career', 'All-time'], ['season', 'Season'], ['matchup', 'Matchup'], ['player', 'Players'], ['stats', 'NFL stats'], ['draft', 'Draft & moves'], ['streaks', 'Streaks & droughts'], ['milestones', 'Milestones']];
 
 // ---------------------------------------------------------------- router
+// Big screens zoom the whole page (theme.css). Mouse positions and getBoundingClientRect() then come
+// in screen pixels, page layout in CSS pixels: divide the first by this to get the second.
+function zoomOf() { return parseFloat(getComputedStyle(document.documentElement).zoom) || 1; }
 const PAGES = {};
 const TITLES = {};
 // Scroll: a new page starts at the top; a dropdown or tab on the same page keeps your place;
@@ -478,6 +481,7 @@ function render() {
   closeSearch();
   try { drawCharts(); drawBrackets(); markScroll(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   document.querySelectorAll('.bnav a').forEach(a => a.classList.toggle('on', (a.dataset.k || '').split(' ').includes(key)));
+  const sk = SIDE_KEY[key] || key; document.querySelectorAll('#side a').forEach(a => a.classList.toggle('on', a.dataset.k === sk));
   // keep the chosen tab in view when a tab row is wider than the screen
   document.querySelectorAll('.tabs').forEach(n => { const on = n.querySelector('.on'); if (on) n.scrollLeft = on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2; });
   $('#ptitle').textContent = TITLES[key] || '';
@@ -503,13 +507,15 @@ function markScroll() {
 }
 document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('tw')) e.target.classList.toggle('mr', e.target.scrollWidth - e.target.clientWidth - e.target.scrollLeft > 4); }, true);
 addEventListener('resize', markScroll);
+// the sidebar entry to light up for pages that are not a section of their own
+const SIDE_KEY = {team: 'season', game: 'games', player: 'players', manager: 'managers', record: 'records', preview: 'games', redraft: 'draft'};
 function closeMenu() { document.body.classList.remove('menu'); }
 // remember where the page being left was scrolled to, then draw the new one
 addEventListener('hashchange', e => { if (e.oldURL) SCROLL[new URL(e.oldURL).hash] = scrollY; render.depth = Math.max(0, (render.depth || 0) + (render.nav ? 1 : -1)); render(); });
 // header back button: back through this visit's pages, or home when there is nowhere to go back to
 // scroll to a named part of the page (below the sticky header), or to the top
 function scrollToPart(id, instant) {
-  const el = id && document.getElementById(id), top = el ? Math.max(0, el.getBoundingClientRect().top + scrollY - ($('.top').offsetHeight + 10)) : 0;
+  const el = id && document.getElementById(id), top = el ? Math.max(0, el.getBoundingClientRect().top + scrollY - ($('.top').offsetHeight + 10) * zoomOf()) : 0;
   window.scrollTo({top, behavior: instant ? 'auto' : 'smooth'});
 }
 function goBack() { if (render.depth > 0) history.back(); else go('#/'); }
