@@ -101,6 +101,12 @@ async function loadNews(force) {
   finally { NEWS.busy = false; }
   if (render.key === 'news') { render.keep = true; render(); }
 }
+// league players named in a story: yours first, then the first few, then "+N more" (all of them on hover)
+function tagList(ours, me, cap = 3) {
+  const list = ours.slice().sort((a, b) => (b.m === me) - (a.m === me)), tag = o => `${esc(pn(o.pi))} (${esc(mname(o.m))})`;
+  const shown = list.slice(0, Math.max(cap, list.filter(o => o.m === me).length)), rest = list.length - shown.length;
+  return shown.map(o => `<span class="nown${o.m === me ? ' me' : ''}">${tag(o)}</span>`).join(' ') + (rest > 0 ? ` <span class="nmore" title="${list.slice(shown.length).map(tag).join(', ')}">+${rest} more</span>` : '');
+}
 const safeUrl = u => /^https:\/\//.test(u) ? u : '';
 TITLES.news = 'News';
 PAGES.news = (f = 'all') => {
@@ -115,7 +121,7 @@ PAGES.news = (f = 'all') => {
     .filter(a => f === 'all' || (f === 'league' ? a.ours.length : a.ours.some(o => o.m === me)));
   const card = a => { const u = safeUrl(a.url), tag = u ? 'a' : 'div';
     return `<${tag} class="nart"${u ? ` href="${esc(u)}" target="_blank" rel="noopener"` : ''}>${safeUrl(a.img) ? `<img loading="lazy" alt="" src="${esc(a.img)}">` : '<span></span>'}<div><b>${esc(a.h)}</b>${a.d && a.d !== a.h ? `<p>${esc(a.d)}</p>` : ''}
-      <div class="sub">${esc(ago(a.at))}${a.ours.length ? ' · ' + a.ours.map(o => `<span class="nown${o.m === me ? ' me' : ''}">${esc(pn(o.pi))} (${esc(mname(o.m))})</span>`).join(' ') : ''}</div></div></${tag}>`; };
+      <div class="sub">${esc(ago(a.at))}${a.ours.length ? ' · ' + tagList(a.ours, me) : ''}</div></div></${tag}>`; };
   return head + tb + (items.length ? `<div class="news">${items.map(card).join('')}</div>` : empty(f === 'mine' ? 'No stories about your players right now.' : 'No stories about league players right now.'))
     + `<p class="note">From ESPN's NFL news. Stories open on ESPN. League players are the players on ${latest.year} rosters.</p>`;
 };

@@ -63,8 +63,8 @@ setTimeout(() => {
   const t0 = performance.now();
   for (const r of routes) {
     if (r === '@news') {   // made-up stories about league players, to draw the News tab with items
-      const ids = Object.keys(rosterOwners()).slice(0, 3);
-      window.__NEWS_FIXTURE = {articles: [{headline: 'Test story one', description: 'About a league player.', published: new Date().toISOString(), links: {web: {href: 'https://www.espn.com/'}}, images: [], categories: ids.slice(0, 2).map(id => ({type: 'athlete', athleteId: +id}))},
+      const ids = Object.keys(rosterOwners()).slice(0, 6);
+      window.__NEWS_FIXTURE = {articles: [{headline: 'Test story one', description: 'About a league player.', published: new Date().toISOString(), links: {web: {href: 'https://www.espn.com/'}}, images: [], categories: ids.map(id => ({type: 'athlete', athleteId: +id}))},
         {headline: 'Test story two', description: '', published: new Date(Date.now() - 3 * 3600e3).toISOString(), links: {web: {href: 'javascript:alert(1)'}}, images: [{url: 'http://x/y.jpg'}], categories: []}]};
       NEWS.items = null; loadNews(true); continue; }
     if (r === '@live') { if (window.__LIVE_FIX) { liveApply(__LIVE_FIX.league, __LIVE_FIX.nfl); liveR().forEach(x => routes.push(x)); } continue; }

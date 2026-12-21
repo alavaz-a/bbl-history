@@ -2,6 +2,7 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'News: roundup stories list three league players (yours first) and then "+N more", instead of every name.',
     'News tab: ESPN\'s latest NFL stories, with league players tagged by manager and filters for league players or yours. Player pages show that player\'s own news.',
     'Game weather: the forecast (or Dome) for games not started yet, in the NFL scores strip, the live box score and your sweat list.',
     'Lines: a point spread and over/under for every matchup from ESPN\'s pre-game projections. Box scores say whether the favorite covered and if the total went over; Gamecenter tracks how the lines did all season.',
