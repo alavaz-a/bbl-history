@@ -77,7 +77,8 @@ function myWeek(s) {
   const inPlayoffs = s.regDone && t.seed <= s.playoffTeams, alive = !lostPO && !(t.x && t.x.clinch === 'ELIMINATED');
   const status = s.champ ? `Finished ${ord(t.rank)}` : !next && inPlayoffs && alive && s.upcoming.length ? 'Bye this week' : '';
   const head = `<a class="award mine" href="#/team/${s.year}/${t.id}">${tlogo(s, t.id, 44)}<div><div class="k">${esc(mname(m))} · ${s.year}</div><b>${esc(t.name)}</b><div class="sub">${rec(t.w, t.l, t.t)} · ${s.regDone ? 'seed' : 'currently'} ${t.seed || '–'}${pw ? ' · power rank ' + pw : ''}${status ? ' · ' + status : ''}</div></div></a>`;
-  return sec('Your week' + recapBtn, `${head}<div class="games">${next ? matchupPreview(s, next) : ''}${last ? gameCard(last, `Your last game · ${last.reg ? 'week ' + last.p : periodLabel(s, last.p, last.tier, last)}`) : ''}</div>${links}${change}`);
+  const lineupBtn = !s.champ && s.preview && Object.keys(s.preview).length ? `<div class="row"><a class="btn" href="#/team/${s.year}/${t.id}">Your lineup this week →</a></div>` : '';
+  return sec('Your week' + recapBtn, `${head}${lineupBtn}<div class="games">${next ? matchupPreview(s, next) : ''}${last ? gameCard(last, `Your last game · ${last.reg ? 'week ' + last.p : periodLabel(s, last.p, last.tier, last)}`) : ''}</div>${links}${change}`);
 }
 
 // ================================================================ "ADD TO HOME SCREEN" TIP

@@ -2,6 +2,7 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'Team pages show this week\'s lineup like the ESPN app: starters and bench, each with points so far and ESPN\'s projection under them (live during games). After the week closes on Tuesday it switches to next week\'s projections. The Your week card on Home links to it.',
     'Player pages say which team the player is on ("On Fat_gezus · Diego"), and the week section says "Started for" or "On the bench for".',
     'The live box score is now the same table as past box scores (bench included, starters\' totals with proj.), plus the game clock, a glow for players on the field and a fade for those done. Tap a player for their week and points breakdown.',
     'Shorter labels where space is tight: vs proj. and PPG in tables (hover or press and hold for the meaning).',

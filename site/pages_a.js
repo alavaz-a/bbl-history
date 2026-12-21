@@ -267,6 +267,7 @@ PAGES.team = (y, tid) => {
   ${hasGames(s) ? `<div class="bigrow">${big(rec(t.w, t.l, t.t), 'Record', 'Regular season')}${big(f2(t.pf), 'Points for', games ? f2(t.pf / games) + ' a week' : '')}${pwR ? big('#' + pwR, s.champ ? 'Final power rank' : 'Power rank') : ''}${big(streakTag(stk), s.champ ? 'Last streak' : 'Streak')}</div>` : ''}
   <div class="row"><button type="button" class="btn" onclick="shareManager('${t.owner}', ${y})">Share this season as a picture</button>${hasGames(s) ? `<a class="btn" href="#/wrapped/${y}/${t.owner}">Season Wrapped →</a>` : ''}</div>
   ${select('Season team', S.flatMap(z => z.teams.filter(q => q.owner === t.owner).map(q => [`#/team/${z.year}/${q.id}`, `${z.year} · ${q.name}`])), `#/team/${y}/${tid}`)}
+  ${teamWeek(s, tid)}
   ${!hasGames(s) ? `<p class="lede">The ${y} season has not started yet, so there are no results or rankings for this team. The page fills in after week 1.</p>` : stats([!s.champ && x.odds && x.odds[tid] ? card(s.regDone ? 'Title odds' : 'Playoff odds', pct0(s.regDone ? x.odds[tid].title : x.odds[tid].po), s.regDone ? `final ${pct0(x.odds[tid].final)}` : `title ${pct0(x.odds[tid].title)}`) : '', card('All-play', rec(T.apW, T.apL, T.apT), p3(T.apPct)), card('Points for rank', '#' + T.pfRank), card('Points against', f2(t.pa)), card('Season score', T.score, 'rank ' + T.scoreRank), card('Luck', sgn(T.luck), 'rank ' + T.luckRank), card('Schedule', f2(T.sos), 'rank ' + T.sosRank + ' (1 = hardest)'), card('Lineup efficiency', pc(T.coach), 'rank ' + T.coachRank), card('Draft', gr.grade || '–', sgn(gr.value) + ' pts · rank ' + (gr.rank || '–')), card('Moves value', sgn(T.txValue), 'rank ' + T.mgrRank)])}
   ${hasGames(s) ? scoutStrip(s, tid) : ''}
   ${badges ? sec('Badges', `<div class="pills">${badges}</div>`) : ''}
@@ -294,4 +295,41 @@ function lineupTable(s, rows, ptsLabel, total) {
   const cols = [{t: 'Slot', l: 1}, {t: 'Player', l: 1}, {t: ptsLabel}].concat(hasProj ? [{t: 'Proj.'}] : []);
   const html = table(cols, body.map((r, i) => Object.assign(r, {cls: isBench(rows[i][1]) ? 'bn' : ''})), {sort: false});
   return html + (total ? `<div class="tot">Starters: <b>${f2(sum)}</b>${np ? ` · proj. <b>${f2(psum)}</b>` : ''}</div>` : '');
+}
+// The team's lineup for the week in play, ESPN-app style (team page, newest season): starters then bench,
+// each with the points so far (big) and ESPN's projection (under). Live numbers when games are on; between
+// weeks (ESPN closes a week on Tuesday) s.preview already holds the next week, so it shows projections.
+function teamWeek(s, tid) {
+  if (s !== latest || s.champ) return '';
+  let rows = null, wk = null, g = null;
+  if (typeof liveGames === 'function' && s === liveSeason() && LIVE.games) {
+    g = LIVE.games.find(z => z.H.tid === tid || z.A.tid === tid);
+    if (g) { wk = g.wk; rows = (g.H.tid === tid ? g.H : g.A).ros.map(p => ({p, pi: p.pi, slot: p.slot, pts: p.pts, proj: p.proj, line: p.line, st: pState(p)})); }
+  }
+  if (!rows) {
+    const wks = Object.keys(s.preview || {}).map(Number).filter(w => s.preview[w][tid]).sort((a, b) => a - b);
+    if (!wks.length) return '';
+    wk = wks.slice().reverse().find(w => s.preview[w][tid].some(r => r[2])) || wks[0];
+    rows = s.preview[wk][tid].map(r => ({pi: r[0], slot: r[1], pts: r[2], proj: r[3], line: r[4], st: 'none'}));
+  }
+  const started = rows.some(r => r.pts || r.line);
+  const up = (s.upcoming || []).find(u => weeksOf(s, u.p).includes(wk) && (u.h === tid || u.a === tid));
+  const href = g ? `#/live/game/${g.H.tid}` : up ? (started ? null : `#/preview/${s.year}/${up.p}/${up.h}`) : null;
+  const one = r => {
+    const known = r.pi != null, tag = known ? 'a' : 'div', played = r.pts || r.line || ['in', 'post'].includes(r.st);
+    const status = r.p && r.st !== 'none' ? pStatus(r.p, true) : '';
+    const name = known ? shortName(pn(r.pi)) : shortName(r.p.name), pos = known ? ppos(r.pi) : r.p.pos;
+    return `<${tag} class="myr${isBench(r.slot) ? ' bn' : ''}${r.st === 'in' ? ' on' : ''}"${known ? ` href="#/player/${r.pi}/${s.year}/w${wk}"` : ''}>
+      <span class="slot">${SLOTN[r.slot] || '?'}</span>${known ? headshot(r.pi, 40) : lhead(r.p, 40)}
+      <span class="pcn"><b>${esc(name)}</b><span class="sub">${esc([pos, known ? pnfl(r.pi) : ''].filter(Boolean).join(' · '))}${known && s === latest ? injTag(r.pi) : ''}</span>
+      ${status ? `<span class="sub">${status}</span>` : ''}${r.line ? `<span class="sub line">${esc(r.line)}</span>` : ''}</span>
+      <span class="pts"><b>${played ? f2(r.pts || 0) : '–'}</b>${r.proj != null ? `<small>${f2(r.proj)}</small>` : ''}</span></${tag}>`;
+  };
+  const st = rows.filter(r => !isBench(r.slot)).sort((a, b) => slotRank(a.slot) - slotRank(b.slot)), bn = rows.filter(r => isBench(r.slot)).sort((a, b) => (a.slot === 21) - (b.slot === 21) || (b.pts || 0) - (a.pts || 0) || (b.proj || 0) - (a.proj || 0));
+  const sum = k => st.reduce((q, r) => q + (r[k] || 0), 0);
+  const title = `${g ? 'Live' : started ? 'This week' : 'Next up'} · Week ${wk}`;
+  return sec(title + (href ? ` <a class="more" href="${href}">The matchup →</a>` : ''),
+    `<div class="myl"><div class="myh"><span>Starters</span><span>Score</span></div>${st.map(one).join('')}${bn.length ? `<div class="myh"><span>Bench</span><span>Score</span></div>${bn.map(one).join('')}` : ''}</div>
+    <div class="tot">Starters: <b>${started ? f2(sum('pts')) : '–'}</b> · proj. <b>${f2(sum('proj'))}</b></div>`,
+    started ? "Points, with ESPN's projection under them. Tap a player for their week." : "ESPN's projections for the lineup as it is set now. Points fill in once games start.");
 }

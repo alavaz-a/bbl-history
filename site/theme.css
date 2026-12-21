@@ -448,3 +448,13 @@ body.tv #totop{display:none}
 /* player pages: which team the player is on */
 .onteam{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}.onteam .k{font:600 11px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .onnow2{font:600 14px/1.3 var(--body);color:var(--ink)}.onnow2 a{color:var(--acc)}
+/* team page: this week's lineup, ESPN-app style */
+.myl{border:1px solid var(--edge);border-radius:16px;overflow:hidden;background:rgba(255,255,255,.02)}
+.myh{display:flex;justify-content:space-between;padding:9px 12px;font:700 11px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);background:rgba(255,255,255,.04);border-bottom:1px solid var(--edge)}
+.myr{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--edge);color:var(--ink);text-decoration:none}
+.myr:last-child{border-bottom:0}.myr .slot{flex:0 0 46px;text-align:center}
+.myr .pcn{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.myr .pcn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.myr .pcn .sub{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.myr .pts{text-align:right;display:flex;flex-direction:column;flex:0 0 auto}.myr .pts b{font:700 19px/1.1 var(--disp,inherit)}.myr .pts small{color:var(--mut);font-size:12.5px}
+.myr.bn{opacity:.82}.myr.on{box-shadow:inset 3px 0 0 var(--acc);background:rgba(57,255,20,.05)}
+@media (hover:hover){a.myr:hover{background:rgba(255,255,255,.05)}}

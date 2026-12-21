@@ -154,6 +154,8 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    Design helpers (core.js): `spark()` trend lines, `streakTag()` (flame 3+ wins, snowflake 3+
    losses), `moveTag()`, `table(..., {phoneHide: [i]})` to drop a column on phones, `GLOSS` column
    meanings (dotted underline; press and hold on phones), `GOODCOLS` green/red signed numbers.
+   Team pages: `teamWeek(s, tid)` (pages_a.js) = this week's lineup ESPN-app style, starters + bench, points and
+   proj. (live from LIVE.games, else s.preview, which ESPN moves to next week on Tuesday; `myWeek` is the home card).
    Team pages: `.thead2` header in the manager's color + `.bigrow` scoreboard numbers; player pages:
    `.phead` photo header.
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
