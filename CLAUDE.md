@@ -145,6 +145,11 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    games from the saved lineups; `linesSummary` on Gamecenter) and News (`#/news/all|league|mine`
    from ESPN's NFL news, `rosterOwners()` tags league players; `fillPlayerNews` adds a player's own
    news on player pages). Weather: `wx` in parseNfl (forecast or Dome, pre-game only).
+   Design helpers (core.js): `spark()` trend lines, `streakTag()` (flame 3+ wins, snowflake 3+
+   losses), `moveTag()`, `table(..., {phoneHide: [i]})` to drop a column on phones, `GLOSS` column
+   meanings (dotted underline; press and hold on phones), `GOODCOLS` green/red signed numbers.
+   Team pages: `.thead2` header in the manager's color + `.bigrow` scoreboard numbers; player pages:
+   `.phead` photo header.
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
    LOSERS_CONSOLATION_LADDER); never "consolation" in anything shown on the site.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each

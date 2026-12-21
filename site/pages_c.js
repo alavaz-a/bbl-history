@@ -271,7 +271,11 @@ PAGES.player = (pi, y = 'all') => {
   const journey = ev.length || W.length ? sec('League journey', stats([draftCard, card('Picked up', nAdd, nAdd ? 'off waivers or free agency' : ''), card('Dropped', nDrop), card('Traded', trades.length), card('Managers', owners.size, [...owners].map(k => esc(mname(k))).join(', '))])
     + (ev.length ? table([{t: 'When'}, {t: 'What', l: 1}, {t: 'Team', l: 1}], ev.map(e => [e.when, e.what, e.team]), {sort: false, stack: false}) : ''), ev.length ? 'Oldest first. For a trade, the team shown is the one the player went to.' : '') : '';
   const espnNow = y === 'all' || +y === latest.year ? (latest.espn || {})[pi] : null;
-  return `<div class="ph player">${headshot(pi, 84)}<div><h1>${esc(pn(pi))}</h1><div class="sub">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}${y === 'all' ? (rk ? ` · #${rk} all-time in league points` : '') : sr ? ` · #${sr[0]} in ${y}${sr[1] ? ` (${esc(ppos(pi))}${sr[1]})` : ''}` : ''}</div></div></div>
+  const rankTxt = y === 'all' ? (rk ? `#${rk} all-time in league points` : '') : sr ? `#${sr[0]} in ${y}${sr[1] ? ` (${esc(ppos(pi))}${sr[1]})` : ''}` : '';
+  // photo header for players with an ESPN photo; teams' defenses keep the plain header
+  const hdr = (PL[pi][3] > 0 ? `<div class="phead"><div class="phbg">${headshot(pi, 200)}</div><div class="phtx"><div class="k">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}</div><h1>${esc(pn(pi))}</h1>${rankTxt ? `<span class="sub">${rankTxt}</span>` : ''}</div></div>`
+    : `<div class="ph player">${headshot(pi, 84)}<div><h1>${esc(pn(pi))}</h1><div class="sub">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}${rankTxt ? ' · ' + rankTxt : ''}</div></div></div>`);
+  return `${hdr}
   ${yrs.length > 1 ? `<div class="row">${select('Season', [[`#/player/${pi}/all`, 'All time']].concat(yrs.map(z => [`#/player/${pi}/${z}`, String(z)])), `#/player/${pi}/${y}`)}</div>` : ''}
   ${stats([card('Points on rosters', f2(A.total)), card('Avg started', f2(A.avg)), card('Best week', A.best ? f2(A.best[0]) : '–', A.best ? gameA(playerGame(pi, A.best[1], A.best[2]), `${A.best[1]} wk ${A.best[2]}`) : ''), card('Starts', A.st || 0), card('Bench points', f2(A.bench)), y === 'all' ? card('Seasons', (A.seasons || []).length) : card('Full-season points', f2(SY(y).seasonPts[pi]), 'on and off rosters'), card('Rings', A.rings || 0, 'title-game starts')])}
   ${journey}

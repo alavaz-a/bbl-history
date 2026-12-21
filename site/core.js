@@ -171,17 +171,28 @@ const GLOSS = {'W–L': 'Wins–losses in the regular season.', 'PF': 'Points fo
   'Playoffs': 'Chance of making the playoffs.', 'Bye': 'Chance of a first-round bye.', 'Hit rate': 'Share of picks that held up as starters.', 'Avg margin': 'Average winning or losing margin per week.'};
 // columns where a plus is good and a minus bad: their signed numbers are colored green / red everywhere
 const GOODCOLS = new Set(['Luck', 'Value', 'Waiver value', 'Trade value', 'Total value', 'Draft value', 'Pts gained', 'Margin', 'Move value', 'Avg margin', '+/–']);
+// a small trend line (e.g. points by week) for a table cell
+function spark(vals, color, w = 90, h = 26) {
+  vals = vals.filter(v => v != null); if (vals.length < 2) return '';
+  const lo = Math.min(...vals), hi = Math.max(...vals), sx = i => (i / (vals.length - 1)) * (w - 4) + 2, sy = v => h - 3 - ((v - lo) / (hi - lo || 1)) * (h - 6);
+  return `<svg class="spk" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Trend"><polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${vals.map((v, i) => sx(i).toFixed(1) + ',' + sy(v).toFixed(1)).join(' ')}"/><circle cx="${sx(vals.length - 1).toFixed(1)}" cy="${sy(vals[vals.length - 1]).toFixed(1)}" r="2.6" fill="${color}"/></svg>`;
+}
+// a team's streak with a flame (3+ wins) or a snowflake (3+ losses)
+const streakTag = st => !st || st === '–' ? '–' : `${st}${+st.slice(1) >= 3 ? ' ' + (st[0] === 'W' ? ic('flame', 'good') : ic('snow', 'cold')) : ''}`;
+// places gained or lost: ▲ green, ▼ red
+const moveTag = d => d > 0 ? `<span class="pos">▲${d}</span>` : d < 0 ? `<span class="negc">▼${-d}</span>` : '<span class="sub">–</span>';
 function table(cols, rows, opts = {}) {
   if (!rows.length) return empty(opts.empty || 'Nothing here yet.');
   const lab = cols.map(c => esc(String(c.t).replace(/<[^>]+>/g, '')));
-  const th = cols.map((c, i) => { const d = GLOSS[String(c.t).replace(/<[^>]+>/g, '').trim()]; return `<th class="${c.l ? 'l' : ''}${d ? ' hasdef' : ''}" data-i="${i}"${d ? ` title="${esc(d)}" data-def="${esc(d)}"` : ''}>${c.t}</th>`; }).join('');
+  const hide = new Set(opts.phoneHide || []);   // columns left out on phones
+  const th = cols.map((c, i) => { const d = GLOSS[String(c.t).replace(/<[^>]+>/g, '').trim()]; return `<th class="${c.l ? 'l' : ''}${d ? ' hasdef' : ''}${hide.has(i) ? ' phx' : ''}" data-i="${i}"${d ? ` title="${esc(d)}" data-def="${esc(d)}"` : ''}>${c.t}</th>`; }).join('');
   const html = c => String(c && typeof c === 'object' && 'h' in c ? c.h : c);
   // phones: a table with three or more team/manager columns reads better as one card per row
   const stack = opts.stack ?? rows[0].filter(c => html(c).includes('class="chip"')).length > 2;
   const tr = rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.map((c, i) => {
     const v = c && typeof c === 'object' && 'h' in c ? {...c} : {h: c};
     if (GOODCOLS.has(lab[i]) && typeof v.h === 'string' && /^[+-]\d[\d.,]*( pts)?$/.test(v.h)) v.h = `<span class="${v.h[0] === '+' ? 'pos' : 'negc'}">${v.h}</span>`;
-    return `<td class="${cols[i] && cols[i].l ? 'l' : ''}" data-l="${lab[i] || ''}"${v.v != null ? ` data-v="${v.v}"` : ''}>${v.h == null ? '–' : v.h}</td>`;
+    return `<td class="${cols[i] && cols[i].l ? 'l' : ''}${hide.has(i) ? ' phx' : ''}" data-l="${lab[i] || ''}"${v.v != null ? ` data-v="${v.v}"` : ''}>${v.h == null ? '–' : v.h}</td>`;
   }).join('')}</tr>`).join('');
   return `<div class="tw"><table class="${opts.sort === false ? '' : 'sortable'}${stack ? ' stack' : ''}"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>`;
 }
