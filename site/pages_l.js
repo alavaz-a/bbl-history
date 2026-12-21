@@ -142,15 +142,39 @@ function normCdf(z) { const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2), 
   const erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
   return 0.5 * (1 + (z < 0 ? -erf : erf)); }
 // home team's live win chance: the live projection gap against the spread still left to play
+// Home team's live win chance, by simulating what each starter still has to play. Fantasy points are
+// skewed: a running back or receiver can't really go below zero but can break a long one, so their
+// remaining points are drawn from a gamma curve (never negative, long upside tail); kickers and
+// defenses can lose points, so theirs are a bell curve that may dip a little below zero. Each player's
+// spread is k·√(points left), with k set so a whole lineup varies by the ±sd measured from past weeks
+// (X.projSpread). 4,000 runs with a fixed seed: the same scores always give the same number.
+const _lc = {};
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gammaDraw(k, rnd, nrm) {   // Marsaglia-Tsang, mean k, scale 1
+  if (k < 1) return gammaDraw(k + 1, rnd, nrm) * Math.pow(rnd() || 1e-9, 1 / k);
+  const d = k - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  for (;;) { let x, v; do { x = nrm(); v = 1 + c * x; } while (v <= 0); v = v * v * v; const u = rnd(); if (u < 1 - 0.0331 * x ** 4 || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v; }
+}
 function liveChance(g) {
   if (liveOver(g)) return g.H.pts > g.A.pts ? 1 : g.H.pts < g.A.pts ? 0 : 0.5;
   const sd = (X.projSpread || {}).sd; if (!sd) return null;
-  const full = [g.H, g.A].reduce((q, t) => q + starters(t).reduce((a, p) => a + (p.proj || 0), 0), 0);
-  const left = [g.H, g.A].reduce((q, t) => q + starters(t).reduce((a, p) => a + pLeft(p), 0), 0);
-  const f = full > 0 ? Math.min(1, left / full) : 1;
-  const hp = g.H.proj != null ? g.H.proj : g.H.pts, ap = g.A.proj != null ? g.A.proj : g.A.pts;
-  if (f < 0.003) return hp > ap ? 0.99 : hp < ap ? 0.01 : 0.5;
-  return Math.min(0.99, Math.max(0.01, normCdf((hp - ap) / (sd * Math.SQRT2 * Math.sqrt(f)))));
+  const left = t => starters(t).map(p => ({m: pLeft(p), neg: p.pos === 'K' || p.pos === 'D/ST'})).filter(x => x.m > 0.05);
+  const full = t => starters(t).reduce((a, p) => a + (p.proj || 0), 0);
+  const LH = left(g.H), LA = left(g.A);
+  if (!LH.length && !LA.length) return g.H.pts > g.A.pts ? 0.99 : g.H.pts < g.A.pts ? 0.01 : 0.5;
+  const key = [g.H.pts, g.A.pts, ...LH.map(x => x.m.toFixed(2)), '|', ...LA.map(x => x.m.toFixed(2))].join(',');
+  if (_lc[key] != null) return _lc[key];
+  const k = sd / Math.sqrt(Math.max(60, (full(g.H) + full(g.A)) / 2));   // per-player spread factor
+  const rnd = mulberry(hashStr(key)), nrm = () => { const u = rnd() || 1e-9, v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const draw = x => { const s = k * Math.sqrt(x.m); if (x.neg) return Math.max(-5, x.m + s * nrm()); const shape = (x.m / s) ** 2; return gammaDraw(shape, rnd, nrm) * (s * s / x.m); };
+  let win = 0; const N = 4000;
+  for (let i = 0; i < N; i++) {
+    let h = g.H.pts, a = g.A.pts;
+    for (const x of LH) h += draw(x);
+    for (const x of LA) a += draw(x);
+    win += h > a ? 1 : h === a ? 0.5 : 0;
+  }
+  return (_lc[key] = Math.min(0.99, Math.max(0.01, win / N)));
 }
 const counts = t => { const c = {pre: 0, in: 0, post: 0}; starters(t).forEach(p => { const st = pState(p); if (st in c) c[st]++; }); return c; };
 
@@ -407,7 +431,7 @@ function livePage() {
     `${keys.map(([, l]) => l).join(' and ')} chances as the scores stand, from our season simulation: every combination of this week's results, weighed by the live win chances (teams on a bye move too, since today decides who they meet next). ▲▼ = change in points since the last site build.`) : ''}
   ${top.length ? sec('Top performers right now', topList(s, top)) : ''}
   </div>
-  <p class="note">Live points and projections are ESPN's. Win chance is ours: the live projection gap against how far real scores usually land from ESPN's projection (±${Math.round((X.projSpread || {}).sd || 0)} points a team), shrinking as games finish.</p>
+  <p class="note">Live points and projections are ESPN's. Win chance is ours: 4,000 simulations of the players still to play (no negative games for running backs and receivers), with the spread real scores show around ESPN's projection (±${Math.round((X.projSpread || {}).sd || 0)} points a team).</p>
   ${sweatList(s, games)}`;
 }
 // "What it means": the season simulation stored every team's odds for each combination of this

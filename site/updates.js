@@ -2,6 +2,7 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'Sharper live win chances: each player still to play is simulated on their own, and running backs and receivers can\'t score below zero, so a team ahead with one player left now shows 99%, not 95%.',
     'Bench players in matchup previews and live box scores show their points this week with the projection under them.',
     'NFL scores on the Live page read like a scoreboard: scores on the right, the team ahead in green, the team behind in gray, and games with our players outlined.',
     'Phone: the bottom tab bar and the header are frosted again (they had turned see-through and hard to read after the page slide change).',
