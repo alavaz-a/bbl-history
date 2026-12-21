@@ -82,7 +82,7 @@ jobs:
       # Render every page in headless Chrome; a broken build never replaces the live site
       - name: Test every page
         if: steps.go.outputs.go == 'true'
-        run: python3 tests/data_test.py && python3 tests/route_test.py && python3 tests/scroll_test.py && python3 tests/live_test.py
+        run: python3 tests/data_test.py && python3 tests/route_test.py && python3 tests/scroll_test.py && python3 tests/live_test.py && python3 tests/desktop_test.py
 
       - name: Test the password page
         if: steps.go.outputs.go == 'true'

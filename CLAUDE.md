@@ -67,6 +67,10 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    from 1400px), sheets become centred windows, and a mouse gets hover states and visible
    sideways scrollbars. From 1900px the whole page is zoomed (`html{zoom}` 1.15 to 2): code that
    mixes getBoundingClientRect()/mouse positions with layout sizes must divide by `zoomOf()`.
+   tests/desktop_test.py lays one page of each kind out at 390, 1440 and 2560px (sidebar intact and
+   uncovered, nothing in the page fixed or outside it, trade cards whole). Class names must be unique to
+   their component: the sidebar is `.sidenav` (`.side` is a trade card's side; it once pinned trades
+   over the sidebar), the Wrapped strip is `.wcards` (`.wrap` is a text helper).
    Keys: `/` opens search, arrows page through Season Wrapped. `tests/shot.sh '#/' out.png 2560 1440`
    screenshots a desktop size.
    Odds: `simulate_odds()` in analytics.py (seeded Monte Carlo) gives playoff, bye, final and
@@ -157,7 +161,7 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
 
 ## GitHub Action (.github/workflows/rebuild.yml)
 
-Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/data_test.py, tests/route_test.py, tests/scroll_test.py, tests/live_test.py and tests/gate_test.py before deploying. It checks out the private repo with a
+Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/data_test.py, tests/route_test.py, tests/scroll_test.py, tests/live_test.py, tests/desktop_test.py and tests/gate_test.py before deploying. It checks out the private repo with a
 read-only deploy key (secret BACKUP_DEPLOY_KEY) and downloads the new league from ESPN with no
 cookies (the league is meant to be "viewable to public"), or with secrets ESPN_S2 / ESPN_SWID if
 set. If the download fails it still deploys from the saved copy, then a "check" job fails the run

@@ -124,8 +124,8 @@ th{background:#0d1a11}th:first-child,.tw.stick th.st{background:#0d1a11}
 a.li.gl{color:var(--ink)}a.li.gl>span:last-child::after{content:'›';margin-left:8px;color:var(--acc);font-weight:700}a.li.gl:active,a.bm:active{background:rgba(57,255,90,.1)}
 a.pill{text-decoration:none}
 /* Season Wrapped: one big card per screen, swiped sideways */
-.wrap{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-.wrap::-webkit-scrollbar{display:none}
+.wcards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.wcards::-webkit-scrollbar{display:none}
 .ws{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always;min-height:min(64vh,470px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:28px 18px;border-radius:26px;border:1px solid var(--edge);background:radial-gradient(120% 80% at 50% 0%,rgba(57,255,90,.20),rgba(57,255,90,.03) 60%),#0a140d;box-shadow:var(--hi)}
 .ws.win{border-color:rgba(230,255,87,.55);background:radial-gradient(120% 80% at 50% 0%,rgba(230,255,87,.20),rgba(57,255,90,.03) 60%),#0a140d}
 .ws.lose{border-color:rgba(255,116,102,.5);background:radial-gradient(120% 80% at 50% 0%,rgba(255,116,102,.18),rgba(57,255,90,.02) 60%),#0a140d}
@@ -157,12 +157,12 @@ tr:has(+tr.pwx) td{border-bottom:0}
 .rtn{font:700 18px/1 var(--disp)}
 /* ---------- Computers and big screens (added 2026-12-20). Phones are untouched: everything here
    needs a mouse-type pointer or a window at least 1100px wide. ---------- */
-.side{display:none}
+.sidenav{display:none}
 @media (hover:hover) and (pointer:fine){
  /* a mouse cannot swipe: sideways scrollers show a thin scrollbar */
- .tw,.tabs,.champs,.wrap{scrollbar-width:thin;scrollbar-color:rgba(57,255,90,.35) transparent}
- .tw::-webkit-scrollbar,.tabs::-webkit-scrollbar,.champs::-webkit-scrollbar,.wrap::-webkit-scrollbar{display:block;height:8px}
- .tw::-webkit-scrollbar-thumb,.tabs::-webkit-scrollbar-thumb,.champs::-webkit-scrollbar-thumb,.wrap::-webkit-scrollbar-thumb{background:rgba(57,255,90,.35);border-radius:4px}
+ .tw,.tabs,.champs,.wcards{scrollbar-width:thin;scrollbar-color:rgba(57,255,90,.35) transparent}
+ .tw::-webkit-scrollbar,.tabs::-webkit-scrollbar,.champs::-webkit-scrollbar,.wcards::-webkit-scrollbar{display:block;height:8px}
+ .tw::-webkit-scrollbar-thumb,.tabs::-webkit-scrollbar-thumb,.champs::-webkit-scrollbar-thumb,.wcards::-webkit-scrollbar-thumb{background:rgba(57,255,90,.35);border-radius:4px}
  /* hover feedback on everything that opens something */
  :is(a.game,a.preview,a.champ,a.pod,a.award,a.tcard,a.tile,a.recc,a.stat,a.bm,#sheetgrid a){transition:border-color .12s,box-shadow .12s,transform .12s}
  :is(a.game,a.preview,a.champ,a.pod,a.award,a.tcard,a.tile,a.recc,a.stat,a.bm):hover{border-color:rgba(57,255,90,.6);box-shadow:var(--hi),0 0 22px rgba(57,255,90,.16);transform:translateY(-1px)}
@@ -179,13 +179,13 @@ tr:has(+tr.pwx) td{border-bottom:0}
  .top{padding-left:18px;padding-right:22px}
  .top .lg{font-size:20px}
  /* sidebar: every section, always in view */
- .side{display:flex;flex-direction:column;gap:2px;position:fixed;z-index:19;left:0;top:var(--top,58px);bottom:0;width:var(--side);padding:14px 12px 18px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(57,255,90,.25) transparent;
+ .sidenav{display:flex;flex-direction:column;gap:2px;position:fixed;z-index:19;left:0;top:var(--top,58px);bottom:0;width:var(--side);padding:14px 12px 18px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(57,255,90,.25) transparent;
   background:rgba(6,12,8,.55);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border-right:1px solid rgba(57,255,90,.12)}
- .side a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;color:var(--mut);font:600 14.5px/1.2 var(--body);flex:none}
- .side a .ic{width:20px;height:20px}
- .side a:hover{color:var(--ink);background:rgba(57,255,90,.08)}
- .side a.on{color:var(--acc);background:rgba(57,255,90,.15);box-shadow:inset 0 1px 0 rgba(160,255,180,.14);text-shadow:0 0 12px rgba(57,255,90,.6)}
- .side a:first-child{margin-bottom:6px}
+ .sidenav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;color:var(--mut);font:600 14.5px/1.2 var(--body);flex:none}
+ .sidenav a .ic{width:20px;height:20px}
+ .sidenav a:hover{color:var(--ink);background:rgba(57,255,90,.08)}
+ .sidenav a.on{color:var(--acc);background:rgba(57,255,90,.15);box-shadow:inset 0 1px 0 rgba(160,255,180,.14);text-shadow:0 0 12px rgba(57,255,90,.6)}
+ .sidenav a:first-child{margin-bottom:6px}
  main,footer{max-width:calc(var(--side) + 1544px);margin-left:auto;margin-right:auto;padding-left:calc(var(--side) + 32px);padding-right:32px}
  main{padding-top:22px}
  footer{border-top:0}
@@ -206,7 +206,7 @@ tr:has(+tr.pwx) td{border-bottom:0}
  #search .pn{top:10vh}
  #qres .list{max-height:60vh}
  /* Season Wrapped: the card stays a card, not a billboard */
- .wrap,.wnav{max-width:760px;margin-left:auto;margin-right:auto}
+ .wcards,.wnav{max-width:760px;margin-left:auto;margin-right:auto}
  .ws{min-height:520px}
 }
 /* home page: two columns of sections once both fit */
@@ -220,7 +220,7 @@ tr:has(+tr.pwx) td{border-bottom:0}
 .ldot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--neg);margin-right:5px;vertical-align:1px;box-shadow:0 0 0 0 rgba(255,116,102,.7);animation:ldot 1.6s infinite}
 @keyframes ldot{70%{box-shadow:0 0 0 7px rgba(255,116,102,0)}100%{box-shadow:0 0 0 0 rgba(255,116,102,0)}}
 .bnav a .ldot{position:absolute;margin:0;transform:translate(13px,-14px)}.bnav a{position:relative}
-.side a.hot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--neg);margin-left:auto;animation:ldot 1.6s infinite}
+.sidenav a.hot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--neg);margin-left:auto;animation:ldot 1.6s infinite}
 #syncbtn.spin .ic{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .btn .ic{width:16px;height:16px;vertical-align:-3px;margin-right:2px}
 .lgames{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}
@@ -246,7 +246,7 @@ tr:has(+tr.pwx) td{border-bottom:0}
 .toast.out{opacity:0;transform:translateY(8px)}@keyframes tin{from{opacity:0;transform:translateY(10px)}}
 @media (min-width:1100px){#toasts{left:auto;right:24px;bottom:24px;width:380px}}
 /* TV mode: only the board on the screen */
-body.tv{padding:0}body.tv>.top,body.tv>.side,body.tv>.bnav,body.tv>footer{display:none!important}
+body.tv{padding:0}body.tv>.top,body.tv>.sidenav,body.tv>.bnav,body.tv>footer{display:none!important}
 body.tv main{max-width:none;margin:0;padding:18px 22px 70px}
 .tvbar{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}.tvbar img{width:48px;height:48px;border-radius:12px;border:1px solid var(--edge)}
 .tvbar>div{flex:1;min-width:180px;display:flex;flex-direction:column}.tvbar b{font:700 28px/1 var(--disp);text-transform:uppercase;color:var(--acc);text-shadow:0 0 16px rgba(57,255,90,.45)}.tvbar span{color:var(--mut);font-size:13px;margin-top:3px}
@@ -271,11 +271,11 @@ body.tv main{max-width:none;margin:0;padding:18px 22px 70px}
 .sw{position:relative;width:50px;height:30px;border-radius:99px;border:1px solid var(--edge);background:rgba(255,255,255,.1);padding:0;cursor:pointer;transition:background .15s}
 .sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#cfe5d3;transition:transform .15s}
 .sw.on{background:var(--acc);border-color:var(--acc);box-shadow:0 0 14px rgba(57,255,90,.35)}.sw.on i{transform:translateX(20px);background:#04130a}
-.side a:last-child{margin-top:auto}
+.sidenav a:last-child{margin-top:auto}
 /* sidebar: tighter on screens that are not tall, so every section fits without scrolling */
-@media (min-width:1100px) and (max-height:1080px){.side{gap:0;padding-top:10px}.side a{padding:6.5px 12px;font-size:14px}.side a .ic{width:18px;height:18px}.side a:first-child{margin-bottom:2px}}
-@media (min-width:1100px) and (max-height:860px){.side a{padding:4.5px 12px;font-size:13.5px}}
-@media (min-width:1900px){.side{gap:0}.side a{padding:6.5px 12px}}
+@media (min-width:1100px) and (max-height:1080px){.sidenav{gap:0;padding-top:10px}.sidenav a{padding:6.5px 12px;font-size:14px}.sidenav a .ic{width:18px;height:18px}.sidenav a:first-child{margin-bottom:2px}}
+@media (min-width:1100px) and (max-height:860px){.sidenav a{padding:4.5px 12px;font-size:13.5px}}
+@media (min-width:1900px){.sidenav{gap:0}.sidenav a{padding:6.5px 12px}}
 /* update log on the Settings page: collapsed until opened */
 .ulog{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r);box-shadow:var(--hi);padding:0 14px}
 .ulog summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 0}.ulog summary::-webkit-details-marker{display:none}
