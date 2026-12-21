@@ -35,6 +35,7 @@ setTimeout(async () => { try {
   clearTimeout(LIVE.timer);
   let ok = await liveFetch();
   check('first refresh downloads the league', ok && calls.league === 1 && (LIVE.games || []).length > 0);
+  check('weather is read for games not started', Object.values(LIVE.nfl).some(g => g.state === 'pre' && /°|Dome/.test(g.wx || '')));
   const [a, b] = [liveFetch(), liveFetch()]; await Promise.all([a, b]);
   check('two refreshes at once share one download', calls.league === 2);
   mode = 'quiet'; for (let i = 0; i < 5; i++) await liveFetch();

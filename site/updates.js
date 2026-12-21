@@ -2,6 +2,11 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'News tab: ESPN\'s latest NFL stories, with league players tagged by manager and filters for league players or yours. Player pages show that player\'s own news.',
+    'Game weather: the forecast (or Dome) for games not started yet, in the NFL scores strip, the live box score and your sweat list.',
+    'Lines: a point spread and over/under for every matchup from ESPN\'s pre-game projections. Box scores say whether the favorite covered and if the total went over; Gamecenter tracks how the lines did all season.',
+    'Hall of Champions: a banner for every champion with their record, road to the title and team MVP, plus the podium and the Fantasy Loser\'s punishment.',
+    'The Championship belt is gone.',
     'Fixed: on a computer, the Transactions pages pinned a trade over the sidebar and hid the menu.',
     'Smoother: no more jump when changing pages (the slide is gone; new pages fade in quickly), and picking a season, week or tab, or a Live refresh, updates in place without flicker.',
     'Toilet Bowl bracket drawn the way ESPN runs it, all three weeks at once: game numbers, who goes where (winners of Games 1 and 2 meet in Game 3, the losers in Game 4; then Game 5 for 7th/8th and Game 6 for 9th/10th, the Toilet Bowl), with solid lines for winners and dashed for losers.',

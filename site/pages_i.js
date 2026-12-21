@@ -1,5 +1,5 @@
 // ================================================================ pages_i.js
-// Best possible lineups for a week, the championship belt and the redraft board.
+// Best possible lineups for a week and the redraft board.
 
 // ================================================================ BEST POSSIBLE LINEUPS
 // The best lineup a pool of players could have made: best at each slot, then the best leftover
@@ -41,62 +41,6 @@ function bestOfWeek(s, p, tid) {
 }
 
 // ================================================================ CHAMPIONSHIP BELT
-// A lineal title. It starts with the top scorer of the league's first week; after that whoever
-// holds it puts it on the line in every game they play (regular season, playoffs, Toilet Bowl).
-// Lose and the winner takes it; a tie or a bye keeps it. It travels with the manager between
-// seasons; if the holder leaves the league it goes to the next season's first top scorer.
-let _belt = null;
-function beltData() {
-  if (_belt) return _belt;
-  const reigns = [], events = []; let cur = null;
-  const end = (how, g, to) => { if (cur) { cur.end = {how, g, to}; cur = null; } };
-  const start = (m, s, p, how, g, from) => { cur = {m, s, y: s.year, p, how, g, from, defs: [], ties: 0}; reigns.push(cur); };
-  S.forEach(s => {
-    const ps = [...new Set(G.filter(g => g.s === s).map(g => g.p))].sort((a, b) => a - b); if (!ps.length) return;
-    if (cur && !s.teams.some(t => t.owner === cur.m)) end('left', null, null);
-    ps.forEach(p => {
-      const pg = G.filter(g => g.s === s && g.p === p);
-      if (!cur) {   // vacant: the week's top scorer takes it
-        const top = pg.flatMap(g => [[g.hm, g.hs, g], [g.am, g.as, g]]).sort((a, b) => b[1] - a[1])[0];
-        start(top[0], s, p, reigns.length ? 'vacant' : 'first', top[2], null); events.push({y: s.year, p, type: 'start', m: top[0], g: top[2]}); return;
-      }
-      const g = pg.find(z => z.hm === cur.m || z.am === cur.m); if (!g) return;   // bye
-      const me = g.hm === cur.m, opp = me ? g.am : g.hm;
-      if (g.win === 'TIE') { cur.ties++; cur.defs.push(g); events.push({y: s.year, p, type: 'defend', m: cur.m, opp, g}); return; }
-      if ((g.win === 'HOME') === me) { cur.defs.push(g); events.push({y: s.year, p, type: 'defend', m: cur.m, opp, g}); return; }
-      const old = cur.m; end('lost', g, opp); start(opp, s, p, 'won', g, old); events.push({y: s.year, p, type: 'change', m: opp, opp: old, g});
-    });
-  });
-  return _belt = {reigns, events, cur};
-}
-TITLES.belt = 'Championship belt';
-PAGES.belt = () => {
-  const B = beltData(), head = `<div class="ph"><h1>Championship belt</h1></div>`;
-  if (!B.reigns.length) return head + empty('The belt is handed out after the first week of games.');
-  const C = B.cur, when = (s, p, g) => `${s.year} ${g ? gameWhen(s, p, g.tier, g) : 'wk ' + p}`;
-  const gscore = (g, m) => { const me = g.hm === m; return `${f2(me ? g.hs : g.as)}–${f2(me ? g.as : g.hs)}`; };
-  // per manager
-  const by = {}; const at = m => by[m] = by[m] || {reigns: 0, defs: 0, best: 0, shots: 0, won: 0};
-  B.reigns.forEach(r => { const a = at(r.m); a.reigns++; a.defs += r.defs.length; a.best = Math.max(a.best, r.defs.length); });
-  B.events.forEach(e => { if (e.type === 'defend') at(e.opp).shots++; if (e.type === 'change') { at(e.m).shots++; at(e.m).won++; } });
-  const longest = B.reigns.slice().sort((a, b) => b.defs.length - a.defs.length)[0];
-  const next = C ? S.slice().reverse().flatMap(s => (s.upcoming || []).map(u => [s, u])).filter(([s, u]) => mgrOf(s, u.h) === C.m || mgrOf(s, u.a) === C.m).sort((a, b) => a[1].p - b[1].p)[0] : null;
-  const hold = C ? `<div class="bigrec"><div class="k">Current holder</div>${mlogo(C.m, 72)}<div class="v">${esc(mname(C.m))}</div><div class="sub">${C.how === 'first' ? 'The first holder' : C.how === 'vacant' ? 'Picked up the vacant belt' : `Took it from ${esc(mname(C.from))}`}, ${gameA(C.g, when(C.s, C.p, C.g))} · ${plural(C.defs.length, 'defense')} since</div>
-    ${next ? `<a class="btn" href="#/preview/${next[0].year}/${next[1].p}/${next[1].h}">Next defense: vs ${esc(mname(mgrOf(next[0], mgrOf(next[0], next[1].h) === C.m ? next[1].a : next[1].h)))} →</a>` : ''}</div>`
-    : `<div class="bigrec"><div class="v">Vacant</div><div class="sub">The last holder left the league. The next season's first top scorer takes it.</div></div>`;
-  const row = (r, i) => { const n = B.reigns.length - i;
-    const got = r.how === 'first' ? 'Top score in the first week ever' : r.how === 'vacant' ? 'Top score with the belt vacant' : `Beat ${esc(mname(r.from))} ${gscore(r.g, r.m)}`;
-    const lost = !r.end ? '<span class="pill good">current</span>' : r.end.how === 'left' ? 'Left the league with it' : `Lost to ${esc(mname(r.end.to))}, ${gameA(r.end.g, when(r.end.g.s, r.end.g.p, r.end.g))}`;
-    return [n, mchip(r.m), `${got}<div class="sub">${gameA(r.g, when(r.s, r.p, r.g))}</div>`, {h: String(r.defs.length), v: r.defs.length}, lost]; };
-  return head + `<p class="lede">One belt. Whoever holds it defends it in every game they play, playoffs and Toilet Bowl included. Lose and it changes hands on the spot; a tie or a bye keeps it. It has changed hands <b>${plural(B.events.filter(e => e.type === 'change').length, 'time')}</b> since ${S.find(hasGames).year}.</p>
-  ${hold}
-  ${stats([card('Reigns', B.reigns.length), card('Longest reign', plural(longest.defs.length, 'defense'), esc(mname(longest.m)) + ' · from ' + when(longest.s, longest.p, longest.g)), card('Most reigns', Math.max(...Object.values(by).map(a => a.reigns)), Object.entries(by).filter(([, a]) => a.reigns === Math.max(...Object.values(by).map(q => q.reigns))).map(([m]) => esc(mname(m))).join(', ')), card('Never held it', mids.filter(m => !by[m] || !by[m].reigns).length, mids.filter(m => !by[m] || !by[m].reigns).map(m => esc(mname(m))).join(', ') || 'Everyone has')])}
-  ${sec('By manager', table([{t: 'Manager', l: 1}, {t: 'Reigns'}, {t: 'Defenses'}, {t: 'Longest reign'}, {t: 'Title shots'}, {t: 'Shots won'}],
-    mids.map(m => [m, at(m)]).sort((a, b) => b[1].reigns - a[1].reigns || b[1].defs - a[1].defs).map(([m, a]) => [mchip(m), a.reigns, a.defs, a.reigns ? a.best : '–', a.shots, a.won])),
-    'Defenses = games won (or tied) while holding the belt. Title shots = games played against the holder.')}
-  ${sec('Every reign', table([{t: '#'}, {t: 'Holder', l: 1}, {t: 'Won it', l: 1}, {t: 'Defenses'}, {t: 'Lost it', l: 1}], B.reigns.slice().reverse().map(row), {sort: false, stack: false}), 'Newest first. Tap a date for that game.')}`;
-};
-
 // ================================================================ REDRAFT BOARD
 // Each season's draft done again with hindsight. Players are ranked by value over a replacement
 // at their position (season points minus what the best freely available player at that position

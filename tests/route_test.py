@@ -43,7 +43,7 @@ setTimeout(() => {
     s.games.forEach((g, i) => routes.push(`#/game/${s.year}/${i}`));
   });
   routes.push('#/report', '#/report/1999/zz'); S.forEach(s => { routes.push('#/report/' + s.year); s.teams.forEach(t => routes.push(`#/report/${s.year}/${t.id}`)); });
-  routes.push('#/belt', '#/redraft', '#/redraft/1999/zz'); S.forEach(s => { routes.push('#/redraft/' + s.year, `#/redraft/${s.year}/${s.teams[0].id}`); [...new Set(G.filter(g => g.s === s).map(g => g.p))].slice(-3).forEach(p => routes.push(`#/recap/${s.year}/${p}/${s.teams[1].id}`)); });
+  routes.push('#/champions', '#/redraft', '#/redraft/1999/zz'); S.forEach(s => { routes.push('#/redraft/' + s.year, `#/redraft/${s.year}/${s.teams[0].id}`); [...new Set(G.filter(g => g.s === s).map(g => g.p))].slice(-3).forEach(p => routes.push(`#/recap/${s.year}/${p}/${s.teams[1].id}`)); });
   routes.push('#/wrapped', '#/wrapped/1999/zz', '#/wrapped/' + S[0].year + '/zz'); S.forEach(s => { routes.push('#/wrapped/' + s.year); mids.forEach(m => routes.push(`#/wrapped/${s.year}/${m}`)); });
   mids.forEach(m => { routes.push('#/manager/' + m, '#/versus/' + m, '#/badges/' + m, '#/draft/' + m, '#/moves/' + m);
     Object.keys(X.h2h[m] || {}).forEach(o => routes.push(`#/versus/${m}/${o}`)); });
@@ -54,6 +54,7 @@ setTimeout(() => {
   // live page (saved data), rivalries; then the same live pages again with ESPN's live data from the fixture ('@live')
   const liveR = () => { const r = ['#/live', '#/live/tv', '#/live/game/9999', '#/']; (liveGames() || []).forEach(g => r.push('#/live/game/' + g.H.tid, '#/live/game/' + g.A.tid)); (latest.upcoming || []).forEach(u => r.push(`#/preview/${latest.year}/${u.p}/${u.h}`)); return r; };
   routes.push(...liveR(), '#/rivalry', '#/rivalry/zz/yy', '#/rivalry/' + mids[0] + '/' + mids[0]); mids.forEach(a => mids.forEach(b => { if (a !== b) routes.push(`#/rivalry/${a}/${b}`); }));
+  routes.push('#/news', '#/news/league', '#/news/mine', '#/news/zz', '@news', '#/news', '#/news/league', '#/news/mine');
   routes.push('#/settings', '@live', '#/settings', '#/live', '#/live/tv', '#/live/game/9999', '#/');
   routes.push('#/nonexistent', '#/team/1999/1', '#/game/2025/9999', '#/player/999999', '#/record/nope', '#/manager/zz');
   if (__WIDE__) document.head.insertAdjacentHTML('beforeend', '<style>*{font-family:Verdana,"DejaVu Sans",sans-serif!important}</style>');   // --wide-font: as if the web font failed
@@ -61,6 +62,11 @@ setTimeout(() => {
   const bad = [], sizes = {}, links = new Set(), issues0 = [];
   const t0 = performance.now();
   for (const r of routes) {
+    if (r === '@news') {   // made-up stories about league players, to draw the News tab with items
+      const ids = Object.keys(rosterOwners()).slice(0, 3);
+      window.__NEWS_FIXTURE = {articles: [{headline: 'Test story one', description: 'About a league player.', published: new Date().toISOString(), links: {web: {href: 'https://www.espn.com/'}}, images: [], categories: ids.slice(0, 2).map(id => ({type: 'athlete', athleteId: +id}))},
+        {headline: 'Test story two', description: '', published: new Date(Date.now() - 3 * 3600e3).toISOString(), links: {web: {href: 'javascript:alert(1)'}}, images: [{url: 'http://x/y.jpg'}], categories: []}]};
+      NEWS.items = null; loadNews(true); continue; }
     if (r === '@live') { if (window.__LIVE_FIX) { liveApply(__LIVE_FIX.league, __LIVE_FIX.nfl); liveR().forEach(x => routes.push(x)); } continue; }
     window.__err = [];
     // Not history.replaceState: Chrome ignores those after ~200 in a row, which silently re-tests one page.

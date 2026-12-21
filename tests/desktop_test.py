@@ -19,8 +19,8 @@ HARNESS = r"""
 window.__jsErr2 = [];
 addEventListener('error', e => __jsErr2.push(String(e.message)));
 setTimeout(() => {
-  const R = ['#/', '#/home/toiletbowl', '#/live', '#/live/tv', '#/history', '#/history/advanced', '#/season', '#/games', '#/recap', '#/wrapped', '#/playoffs',
-    '#/draft', '#/moves', '#/players', '#/versus', '#/rivalry', '#/compare', '#/records', '#/records/reigns', '#/belt', '#/report', '#/badges', '#/managers',
+  const R = ['#/', '#/home/toiletbowl', '#/live', '#/live/tv', '#/news', '#/history', '#/history/advanced', '#/season', '#/games', '#/recap', '#/wrapped', '#/playoffs',
+    '#/draft', '#/moves', '#/players', '#/versus', '#/rivalry', '#/compare', '#/records', '#/records/reigns', '#/champions', '#/report', '#/badges', '#/managers',
     '#/power', '#/activity', '#/league', '#/about', '#/settings', '#/redraft'];
   S.forEach(s => { ['overview', 'teams', 'games', 'playoffs', 'draft', 'moves', 'players', 'badges', 'records'].forEach(t => R.push(`#/season/${s.year}/${t}`));
     R.push(`#/season/${s.year}/draft/board`, `#/season/${s.year}/moves/log`);

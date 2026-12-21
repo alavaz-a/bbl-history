@@ -96,10 +96,10 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    "Pat McAfee style" with profanity; that tone is for the recap text only. Joke lines live in
    `CHAT`; keep them about fantasy results and free of he/she (managers' pronouns are unknown).
    site/pages_i.js (added 2026-12-17): best possible lineups on the recap (`bestOfWeek`: the
-   perfect team from every roster that week, and one team's own best lineup, `#/recap/y/p/team`),
-   the Championship belt (`#/belt`, `beltData()`: a lineal title that changes hands when its
-   holder loses; rules are in the comment there) and the Redraft board (`#/redraft/year/team`,
+   perfect team from every roster that week, and one team's own best lineup, `#/recap/y/p/team`)
+   and the Redraft board (`#/redraft/year/team`,
    `redraftData()`: each draft redone in hindsight by value over a replacement at the position).
+   (The Championship belt was removed 2026-12-20 at the owner's request.)
    site/pages_j.js (added 2026-12-17): the roast and GOAT cards (`weekCard`: share pictures for the
    week's lowest and top scorer, buttons on the recap) and power-rankings commentary (`powerLines`: one
    line per team, same crude voice as the chat recap). The owner wants the commentary hidden
@@ -140,6 +140,11 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    first, for every change people would notice.
    site/pages_m.js (added 2026-12-20): Rivalries (`#/rivalry`, `#/rivalry/a/b`): beef meter
    (weights in the comment there), a name per pair from `rivName`, series chart, every meeting.
+   site/pages_n.js (added 2026-12-20): Hall of Champions (`#/champions`, `hallBanner`), lines
+   (`betLine` from pre-game projections: spread and O/U to the half point; `gameLine(g)` for played
+   games from the saved lineups; `linesSummary` on Gamecenter) and News (`#/news/all|league|mine`
+   from ESPN's NFL news, `rosterOwners()` tags league players; `fillPlayerNews` adds a player's own
+   news on player pages). Weather: `wx` in parseNfl (forecast or Dome, pre-game only).
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier
    LOSERS_CONSOLATION_LADDER); never "consolation" in anything shown on the site.
    Brackets: `site/bracket.js` draws the playoff bracket from seeds and games (home page and each
