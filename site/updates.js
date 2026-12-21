@@ -2,6 +2,7 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'Easier to read: brighter gray text and a softer glow on headings; table column titles stay at the top of the screen as you scroll; a dotted underline marks titles you can hover (or press and hold on a phone) to see what they mean; plus and minus numbers are green and red the same way everywhere; a back-to-top button on long pages; and clearer empty spots.',
     'Box scores show the starters\' projected total next to their actual total; matchup previews show points so far next to the projections once games start.',
     'Fixed: title odds during games. A game almost over was treated as if it had just started, so a team about to be knocked out still showed a real title chance. Now only the points still to play can change, and the odds table next to the bracket updates live with the scores.',
     'News: roundup stories list three league players (yours first) and then "+N more", instead of every name.',

@@ -149,21 +149,38 @@ const stats = items => `<div class="stats">${items.join('')}</div>`;
 const sec = (title, body, note = '') => `<section class="sec"><h2>${title}</h2>${body}${note ? `<p class="note">${note}</p>` : ''}</section>`;
 const box = body => `<div class="box">${body}</div>`;
 const pill = (t, cls = '') => `<span class="pill ${cls}">${t}</span>`;
-const empty = t => `<p class="empty">${t}</p>`;
+const empty = (t, href, label) => `<div class="empty">${ic('info')}<span>${t}${href ? ` <a href="${href}">${label || 'See more'} →</a>` : ''}</span></div>`;
 // a dead end (old link, mistyped address): say so and offer ways on
 const notFound = what => `<div class="ph"><h1>${what} not found</h1></div><p class="lede">That link does not lead anywhere. It may be from an older version of the site.</p><div class="row"><a class="btn" href="#/">Home →</a><a class="btn" href="#/season">Seasons →</a><a class="btn" href="#/players">Players →</a><a class="btn" href="#/managers">Managers →</a></div>`;
 // has this season played a game yet?
 const hasGames = s => s.games.length > 0;
 // table: cols = [{t: header, l: left-align, s: sort key type}], rows = [[cells]]; first column sticks
+// what the less obvious column titles mean (hover on a computer, press and hold on a phone); wording
+// follows "How stats work"
+const GLOSS = {'W–L': 'Wins–losses in the regular season.', 'PF': 'Points for: points your team scored.', 'PA': 'Points against: points scored against you.',
+  'PPG': 'Points per game.', 'All-play': 'Your record if you had played every team every week.', 'AP %': 'All-play win %: your record if you had played every team every week.',
+  'Luck': 'Actual wins minus expected wins (the share of the league you outscored each week). Plus = luckier than your scores.',
+  'Score': 'Season score (0–100): 50% all-play win %, 30% win %, 20% points.', 'Rating': 'League rating: Elo from every game, starting at 1500.',
+  'Win %': 'Wins divided by games (a tie counts as half).', 'Proj': "ESPN's projection.", 'Seed': 'Playoff seed.', 'Medals': 'Champion, runner-up and third places.',
+  'Medal score': 'Champion 3, runner-up 2, third 1.', 'Lineup eff.': 'Points scored ÷ the best possible lineup that week.', 'Waiver value': "Added players' starter points minus what the players you dropped scored elsewhere.",
+  'Trade value': 'Starter points from players you got minus what your old players gave the other team.', 'Draft value': "Full-season points minus what that draft slot usually produces.",
+  'Total value': 'Waiver value plus trade value.', 'Expected': 'Expected wins from the share of the league you outscored each week.', 'Opp PPG': "Your opponents' average score.",
+  'Beef': 'Beef meter (0–100): meetings, an even series, close games, playoff meetings and lead changes.', 'All-Pro': "Made the league's best lineup of the season at that position.",
+  'Starts': 'Weeks in a starting lineup.', 'Bench pts': 'Points scored while on the bench.', 'Left on bench': 'Points the best possible lineup had that you did not start.',
+  'Proj. wins': 'Average wins across the simulated rest of the season.', 'Final': 'Chance of reaching the championship game.', 'Title': 'Chance of winning the title.',
+  'Playoffs': 'Chance of making the playoffs.', 'Bye': 'Chance of a first-round bye.', 'Hit rate': 'Share of picks that held up as starters.', 'Avg margin': 'Average winning or losing margin per week.'};
+// columns where a plus is good and a minus bad: their signed numbers are colored green / red everywhere
+const GOODCOLS = new Set(['Luck', 'Value', 'Waiver value', 'Trade value', 'Total value', 'Draft value', 'Pts gained', 'Margin', 'Move value', 'Avg margin', '+/–']);
 function table(cols, rows, opts = {}) {
   if (!rows.length) return empty(opts.empty || 'Nothing here yet.');
   const lab = cols.map(c => esc(String(c.t).replace(/<[^>]+>/g, '')));
-  const th = cols.map((c, i) => `<th class="${c.l ? 'l' : ''}" data-i="${i}">${c.t}</th>`).join('');
+  const th = cols.map((c, i) => { const d = GLOSS[String(c.t).replace(/<[^>]+>/g, '').trim()]; return `<th class="${c.l ? 'l' : ''}${d ? ' hasdef' : ''}" data-i="${i}"${d ? ` title="${esc(d)}" data-def="${esc(d)}"` : ''}>${c.t}</th>`; }).join('');
   const html = c => String(c && typeof c === 'object' && 'h' in c ? c.h : c);
   // phones: a table with three or more team/manager columns reads better as one card per row
   const stack = opts.stack ?? rows[0].filter(c => html(c).includes('class="chip"')).length > 2;
   const tr = rows.map(r => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.map((c, i) => {
-    const v = c && typeof c === 'object' && 'h' in c ? c : {h: c};
+    const v = c && typeof c === 'object' && 'h' in c ? {...c} : {h: c};
+    if (GOODCOLS.has(lab[i]) && typeof v.h === 'string' && /^[+-]\d[\d.,]*( pts)?$/.test(v.h)) v.h = `<span class="${v.h[0] === '+' ? 'pos' : 'negc'}">${v.h}</span>`;
     return `<td class="${cols[i] && cols[i].l ? 'l' : ''}" data-l="${lab[i] || ''}"${v.v != null ? ` data-v="${v.v}"` : ''}>${v.h == null ? '–' : v.h}</td>`;
   }).join('')}</tr>`).join('');
   return `<div class="tw"><table class="${opts.sort === false ? '' : 'sortable'}${stack ? ' stack' : ''}"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>`;
@@ -491,7 +508,7 @@ function render() {
   $('#backbtn').hidden = key === 'home';
   document.body.classList.toggle('tv', key === 'live' && parts[1] === 'tv');   // TV mode: the live board alone on the screen
   closeSearch();
-  try { drawCharts(); drawBrackets(); markScroll(); if (typeof fillPlayerNews === 'function') fillPlayerNews(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
+  try { drawCharts(); drawBrackets(); markScroll(); const pin = main.querySelector('.tabs.pin'); document.documentElement.style.setProperty('--pin', pin ? pin.offsetHeight + 'px' : '0px'); if (typeof fillPlayerNews === 'function') fillPlayerNews(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   document.querySelectorAll('.bnav a').forEach(a => a.classList.toggle('on', (a.dataset.k || '').split(' ').includes(key)));
   if (typeof updateTicker === 'function') updateTicker(key);   // the moving bar at the bottom of the Live tab
   const sk = SIDE_KEY[key] || key; document.querySelectorAll('#side a').forEach(a => a.classList.toggle('on', a.dataset.k === sk));
@@ -508,7 +525,9 @@ function render() {
 // tables wider than the screen fade out on the side that has more to scroll to
 function markScroll() {
   document.querySelectorAll('.tw').forEach(t => {
-    const wide = t.scrollWidth - t.clientWidth > 4, tb = t.querySelector('table');
+    const tb = t.querySelector('table'); t.classList.remove('fit');
+    const wide = t.scrollWidth - t.clientWidth > 4;
+    t.classList.toggle('fit', !wide && !!tb && !(tb.classList.contains('stack') && innerWidth <= 640));   // fits: its header can stick to the top of the screen
     t.classList.toggle('mr', t.scrollWidth - t.clientWidth - t.scrollLeft > 4);
     // wide table: keep the name column in view while the numbers scroll
     if (tb && !tb.dataset.st && wide && !tb.classList.contains('grid')) {

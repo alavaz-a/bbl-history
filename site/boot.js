@@ -19,5 +19,18 @@ document.addEventListener('keydown', e => {
   if (e.key === '/') { e.preventDefault(); openSearch(); }
   else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && document.getElementById('wdots') && typeof wrapGo === 'function') wrapGo(e.key === 'ArrowLeft' ? -1 : 1);
 });
+// back to top: a round button once you are a screen and a half down a page
+const toTop = document.createElement('button');
+toTop.id = 'totop'; toTop.type = 'button'; toTop.setAttribute('aria-label', 'Back to top'); toTop.innerHTML = ic('back');
+toTop.onclick = () => window.scrollTo({top: 0, behavior: 'smooth'});
+document.body.appendChild(toTop);
+addEventListener('scroll', () => toTop.classList.toggle('show', scrollY > innerHeight * 1.5), {passive: true});
+// phones: press and hold a column title to see what it means (a hold does not sort the table)
+let _lp = 0;
+document.addEventListener('pointerdown', e => { const th = e.target.closest && e.target.closest('th.hasdef'); if (!th || e.pointerType === 'mouse') return;
+  clearTimeout(_lp); _lp = setTimeout(() => { _lp = -1; toast(`${ic('info')}<span><b>${esc(th.textContent.trim())}</b>: ${esc(th.dataset.def)}</span>`); }, 450); });
+['pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, () => { if (_lp !== -1) clearTimeout(_lp); }));
+addEventListener('scroll', () => { if (_lp !== -1) clearTimeout(_lp); }, {passive: true});
+document.addEventListener('click', e => { if (_lp === -1 && e.target.closest && e.target.closest('th.hasdef')) { e.preventDefault(); e.stopPropagation(); } _lp = 0; }, true);
 render();
 liveStart();   // live scores from ESPN while a season is in play (pages_l.js)

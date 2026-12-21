@@ -381,3 +381,21 @@ body.tv #ticker{left:0;bottom:0;height:50px}body.tv .tk{font-size:17px}body.tv .
 .nown{display:inline-block;margin-right:4px;color:var(--acc)}.nown.me{font-weight:700}
 .nart.sk i{display:block;height:11px;border-radius:6px;background:rgba(255,255,255,.07);margin:4px 0}.nart.sk i:nth-child(2){width:80%}.nart.sk i:nth-child(3){width:50%}
 .nmore{color:var(--mut);white-space:nowrap}
+/* ---------- Readability pass (2026-12-20) ---------- */
+/* brighter secondary text, softer heading glow */
+:root{--mut:#a2baa7}
+:is(h1,h2){text-shadow:0 0 14px rgba(57,255,90,.2)}
+/* sticky table headers: a table that fits its box keeps its column titles under the top bar (and any pinned tabs) */
+.tw.fit{overflow:visible;-webkit-mask-image:none;mask-image:none}
+.tw.fit th{top:calc(var(--top,58px) + var(--pin,0px));z-index:6;box-shadow:0 1px 0 var(--line)}
+.tw.fit thead th:first-child{border-top-left-radius:var(--r)}.tw.fit thead th:last-child{border-top-right-radius:var(--r)}
+/* column titles with a meaning: dotted underline, hover or press and hold */
+th.hasdef{text-decoration:underline dotted rgba(162,186,167,.6);text-underline-offset:3px;cursor:help}
+/* empty states */
+.empty{display:flex;gap:10px;align-items:center;line-height:1.45}.empty>.ic{flex:none;width:20px;height:20px;color:var(--mut)}.empty a{white-space:nowrap}
+/* back to top */
+#totop{position:fixed;z-index:25;right:14px;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 24px);width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);background:rgba(14,24,17,.85);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--acc);display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+#totop.show{opacity:1;pointer-events:auto}#totop .ic{width:20px;height:20px;transform:rotate(90deg)}
+body.ticking #totop{bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 72px)}
+@media (min-width:1100px){#totop{right:24px;bottom:24px}body.ticking #totop{bottom:64px}}
+body.tv #totop{display:none}
