@@ -190,7 +190,7 @@ async function shareRecord(id) {
 // ================================================================ MATCHUP PREVIEW (an upcoming game, player by player)
 TITLES.preview = 'Matchup preview';
 // a bench player's points this week with ESPN's projection under them (matchup preview and live box score)
-const benchVal = (pts, proj) => `<span class="bnv"><b>${pts != null ? f2(pts) : '–'}</b>${proj != null ? `<small>projected ${f2(proj)}</small>` : ''}</span>`;
+const benchVal = (pts, proj) => `<span class="bnv"><b>${pts != null ? f2(pts) : '–'}</b>${proj != null ? `<small>proj. ${f2(proj)}</small>` : ''}</span>`;
 const shortName = n => { const p = String(n).split(' '); return p.length > 1 && !/D\/ST$/.test(n) ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
 PAGES.preview = (y, p, h) => {
   const s = SY(y), u = s && (s.upcoming || []).find(z => z.p === +p && z.h === +h), i = u ? s.upcoming.indexOf(u) : -1;
@@ -212,7 +212,7 @@ PAGES.preview = (y, p, h) => {
     O[u.h] && O[u.a] && (O[u.h].title || O[u.a].title) ? cmpRow('Title odds', pct0(O[u.h].title), pct0(O[u.a].title), 'hi', O[u.h].title, O[u.a].title) : ''].join('');
   // starters side by side, slot by slot
   const cell = (r, other, side) => { if (!r) return `<div class="pc ${side}"></div>`; const [pi, , pts, proj] = r, val = pts != null ? pts : proj, ov = other ? (other[2] != null ? other[2] : other[3]) : null;
-    return `<a class="pc ${side}${val != null && ov != null && val > ov ? ' up' : ''}" href="#/player/${pi}/${s.year}/w${wk || weeksOf(s, u.p)[0]}">${headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(pn(pi)))}${injTag(pi)}</b><span class="sub">${esc([ppos(pi), pnfl(pi)].filter(Boolean).join(' · '))}</span></span><span class="pcv">${val != null ? f2(val) : '–'}${pts != null && proj != null ? `<small>projected ${f2(proj)}</small>` : ''}</span></a>`; };
+    return `<a class="pc ${side}${val != null && ov != null && val > ov ? ' up' : ''}" href="#/player/${pi}/${s.year}/w${wk || weeksOf(s, u.p)[0]}">${headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(pn(pi)))}${injTag(pi)}</b><span class="sub">${esc([ppos(pi), pnfl(pi)].filter(Boolean).join(' · '))}</span></span><span class="pcv">${val != null ? f2(val) : '–'}${pts != null && proj != null ? `<small>proj. ${f2(proj)}</small>` : ''}</span></a>`; };
   const sh = st(H), sa = st(A), n = Math.max(sh.length, sa.length);
   const duel = Array.from({length: n}, (_, k) => `<div class="pr">${cell(sh[k], sa[k], 'l')}<span class="slot">${SLOTN[(sh[k] || sa[k])[1]] || '?'}</span>${cell(sa[k], sh[k], 'r')}</div>`).join('');
   const sum = rows => rows.some(r => r[3] != null) ? rows.reduce((q, r) => q + (r[3] || 0), 0) : null;
@@ -223,11 +223,11 @@ PAGES.preview = (y, p, h) => {
   <div class="mhead">${head(u.h, u.hp, live ? u.hl || 0 : null, hPct)}<span class="vs">vs</span>${head(u.a, u.ap, live ? u.al || 0 : null, hPct == null ? null : 100 - hPct)}</div>
   ${hPct != null ? `<div class="wp big"${wpStyle(s, u.h, u.a)} role="img" aria-label="Win chance ${hPct}% to ${100 - hPct}%"><i style="width:${hPct}%"></i></div>` : ''}
   <div class="cmp">${cmp}</div>
-  ${sec('Player by player', `<div class="duel">${duel}</div>${sum(sh) != null ? `<div class="tot">${act(sh) != null ? `Starters so far: <b>${f2(act(sh))}</b> vs <b>${f2(act(sa))}</b> · ` : ''}Projected: <b>${f2(sum(sh))}</b> vs <b>${f2(sum(sa))}</b></div>` : ''}`,
+  ${sec('Player by player', `<div class="duel">${duel}</div>${sum(sh) != null ? `<div class="tot">${act(sh) != null ? `Starters so far: <b>${f2(act(sh))}</b> vs <b>${f2(act(sa))}</b> · ` : ''}Proj.: <b>${f2(sum(sh))}</b> vs <b>${f2(sum(sa))}</b></div>` : ''}`,
     L ? `The lineups as set right now for week ${wk}, with ESPN's projection for each player${live ? ' (points so far once a player\'s game starts)' : ''}. The higher number in each slot is in green.` : 'Projections appear once ESPN opens the week. These are the current rosters.')}
   <div class="two">${benchList(u.h, H)}${benchList(u.a, A)}</div>
   ${sec('Rivalry', hh ? `${stats([card(`${esc(mname(hm))} vs ${esc(mname(am))}`, rec(hh.w, hh.l, hh.t), 'all-time'), card('Points', f2(hh.pf) + '–' + f2(hh.pa)), card('Streak', hh.streak || '–', esc(mname(hm)) + "'s view")])}` : empty('First meeting.'))}
-  <div class="row"><a class="btn" href="#/rivalry/${hm}/${am}">Rivalry page →</a><a class="btn" href="#/versus/${hm}/${am}" data-to="rivalry">Head to head →</a><a class="btn" href="#/compare/${hm}/${am}/${s.year}">Compare the managers →</a></div>
+  <div class="row"><a class="btn" href="#/rivalry/${hm}/${am}">Rivalry page →</a><a class="btn" href="#/versus/${hm}/${am}" data-to="rivalry">H2H →</a><a class="btn" href="#/compare/${hm}/${am}/${s.year}">Compare the managers →</a></div>
   ${others.length ? sec('Other games this round', `<div class="games">${others.map(([o]) => matchupPreview(s, o)).join('')}</div>`) : ''}
   ${u.hp != null ? `<p class="note">${oddsNote()}</p>` : ''}`;
 };

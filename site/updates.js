@@ -2,11 +2,15 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'Lineups use short ESPN-style stat lines again ("257 YDS, 2 TD, INT", "7 REC, 84 YDS, TD", "1/1 FG, 1/1 XP"); the full names are in the points breakdown on each player\'s page.',
+    'The week on a player page shows a points breakdown, like ESPN: each scoring category, points per, how many, and the score, with a total.',
+    'Matchup cards say H2H instead of Head to head.',
+    'Player pages always open with a week on top: the week you tapped from, or else their most recent week on a league roster (the live week if they are playing now).',
+    'Illegal Aliens are a true green now, and projections are labeled proj.',
     'Past box scores go player by player like the live ones: starters slot against slot with stat lines, then both benches in the same table under a Bench divider (live box scores too).',
     'Players page: pick a week once you pick a season to see every rostered player\'s points that week, against the projection, with team and slot. Tap a player for their week.',
     'Live: NFL games are grouped into Live now, Up next and Final, each styled differently, and players whose game is over fade a little in the box score.',
     'Latest scoring says what happened: "rushing touchdown, 12 rushing yards" or "23-yard catch".',
-    'Illegal Aliens are now alien green.',
     'Share pictures: a team card in the team\'s colors (the league logo, name and numbers stay green), and no website address on any card. Season Wrapped glows in each manager\'s team color. Settings has a Team colors switch to go back to all green.',
     'Stats written out in full: "96 passing yards, 1 passing touchdown" instead of "96 PaYd, 1 PaTD", "projected" instead of "proj", and table titles like Points for, Points against and Points per game instead of PF, PA and PPG.',
     'Matchup cards: each team\'s color line has a gap between them, so the two colors no longer run together.',

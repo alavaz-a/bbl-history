@@ -291,7 +291,7 @@ function lineupTable(s, rows, ptsLabel, total) {
     if (hasProj) r_.push(proj != null ? `<span class="sub">${f2(proj)}</span>` : '');
     return r_;
   });
-  const cols = [{t: 'Slot', l: 1}, {t: 'Player', l: 1}, {t: ptsLabel}].concat(hasProj ? [{t: 'Projected'}] : []);
+  const cols = [{t: 'Slot', l: 1}, {t: 'Player', l: 1}, {t: ptsLabel}].concat(hasProj ? [{t: 'Proj.'}] : []);
   const html = table(cols, body.map((r, i) => Object.assign(r, {cls: isBench(rows[i][1]) ? 'bn' : ''})), {sort: false});
-  return html + (total ? `<div class="tot">Starters: <b>${f2(sum)}</b>${np ? ` · projected <b>${f2(psum)}</b>` : ''}</div>` : '');
+  return html + (total ? `<div class="tot">Starters: <b>${f2(sum)}</b>${np ? ` · proj. <b>${f2(psum)}</b>` : ''}</div>` : '');
 }

@@ -10,12 +10,13 @@ const POS_ID = {1: 'QB', 2: 'RB', 3: 'WR', 4: 'TE', 5: 'K', 16: 'D/ST'};
 const LINE = [['3', 'passing yard', 'passing yards'], ['4', 'passing touchdown', 'passing touchdowns'], ['20', 'interception', 'interceptions'], ['24', 'rushing yard', 'rushing yards'], ['25', 'rushing touchdown', 'rushing touchdowns'],
   ['53', 'catch', 'catches'], ['42', 'receiving yard', 'receiving yards'], ['43', 'receiving touchdown', 'receiving touchdowns'], ['72', 'fumble lost', 'fumbles lost']];
 const statLab = (v, one, many) => { v = Number.isInteger(+v) ? +v : +(+v).toFixed(1); return `${v} ${v === 1 ? one : many}`; };
-function lineOf(st, pos) {
-  st = st || {}; const n = k => Math.round(+st[k] || 0);
-  if (pos === 'K' && (st['84'] || st['87'])) return `${n('83')} of ${n('84')} field goals, ${n('86')} of ${n('87')} extra points`;
-  if (pos === 'D/ST') { const parts = [['99', 'sack', 'sacks'], ['95', 'interception', 'interceptions'], ['96', 'fumble recovery', 'fumble recoveries'], ['105', 'touchdown', 'touchdowns']].filter(([k]) => st[k]).map(([k, one, many]) => statLab(n(k), one, many));
-    if ('120' in st || '127' in st) parts.push(`${n('120')} points allowed`, `${n('127')} yards allowed`); return parts.join(', '); }
-  return LINE.filter(([k]) => st[k]).map(([k, one, many]) => statLab(st[k], one, many)).join(', ');
+function lineOf(st, pos) {   // short ESPN-style line, the same as build_data.py line_of
+  st = st || {}; const n = k => +st[k] || 0, c = (v, lab) => !Math.round(v) ? '' : Math.round(v) === 1 ? lab : `${Math.round(v)} ${lab}`;
+  if (pos === 'K' && (st['84'] || st['87'])) return `${n('83')}/${n('84')} FG, ${n('86')}/${n('87')} XP`;
+  if (pos === 'D/ST') return [c(n('99'), 'SACK'), c(n('95'), 'INT'), c(n('96'), 'FR'), c(n('105'), 'TD'), '120' in st ? `${n('120')} PA` : ''].filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(', ');
+  const parts = pos === 'QB' ? [n('3') ? `${Math.round(n('3'))} YDS` : '', c(n('4'), 'TD'), c(n('20'), 'INT'), Math.abs(n('24')) >= 10 ? `${Math.round(n('24'))} RUSH YDS` : '', c(n('25'), 'RUSH TD'), c(n('72'), 'FUM')]
+    : [n('53') ? `${n('53')} REC` : '', n('24') + n('42') ? `${Math.round(n('24') + n('42'))} YDS` : '', c(n('25') + n('43'), 'TD'), c(n('72'), 'FUM')];
+  return parts.filter(Boolean).map(x => x.replace(/ /g, '\u00a0')).join(', ');   // a number never splits from its label
 }
 const PLX = {}; PL.forEach((p, i) => { if (p[3]) PLX[p[3]] = i; });
 const LIVE = {games: null, nfl: null, events: [], at: 0, err: '', busy: false, timer: 0, snap: null, said: {}, plays: [], swings: [], ptsPrev: null, rzPrev: null, tkI: 0, tkSeen: null, tkTimer: 0};
@@ -92,7 +93,8 @@ function liveApply(lg, nfl) {
       const pe = e.playerPoolEntry || {}, pl = pe.player || {}, st = pl.stats || [];
       const f = src => st.find(z => z.scoringPeriodId === sp && z.statSourceId === src && z.statSplitTypeId === 1), a = f(0), pr = f(1);
       return {id: pl.id, pi: PLX[pl.id], name: pl.fullName || '?', pos: POS_ID[pl.defaultPositionId] || '', pro: pl.proTeamId, slot: e.lineupSlotId,
-        pts: a ? a.appliedTotal : pe.appliedStatTotal || 0, proj: pr ? pr.appliedTotal : null, inj: pl.injuryStatus, line: a ? lineOf(a.stats, POS_ID[pl.defaultPositionId]) : '', st: a && a.stats || null};
+        pts: a ? a.appliedTotal : pe.appliedStatTotal || 0, proj: pr ? pr.appliedTotal : null, inj: pl.injuryStatus, line: a ? lineOf(a.stats, POS_ID[pl.defaultPositionId]) : '', st: a && a.stats || null,
+        pb: a && a.appliedStats ? Object.entries(a.appliedStats).filter(([, v]) => Math.round(v * 100)).map(([k, v]) => [+k, +((a.stats || {})[k] || 0), +(+v).toFixed(2)]) : null};
     });
     return {tid: x.teamId, proj0: x.totalProjectedPoints, pts: x.totalPointsLive != null ? x.totalPointsLive : x.totalPoints || 0, proj: x.totalProjectedPointsLive != null ? x.totalProjectedPointsLive : x.totalProjectedPoints, ros};
   };
@@ -381,7 +383,7 @@ function lhead(p, size = 30) {
 const clockShort = d => String(d).replace(/^(\d+:\d+)\s*-\s*(\d)(st|nd|rd|th)$/, 'Q$2 $1').replace(/\s*-\s*/, ' ');
 function pStatus(p, short) {
   const st = pState(p), g = pGame(p);
-  if (st === 'none') return p.proj != null ? `projected ${f2(p.proj)}` : '';
+  if (st === 'none') return p.proj != null ? `proj. ${f2(p.proj)}` : '';
   if (st === 'bye') return 'No game';
   const vs = `${g.home ? 'vs' : '@'} ${esc(g.opp)}`;
   if (st === 'pre') return `${vs} · ${(short ? new Date(g.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}).replace(/\s?[AP]M$/, '') : new Date(g.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'}))}${g.wx && !short ? ' · ' + esc(g.wx) : ''}`;
@@ -399,7 +401,7 @@ function liveCard(s, g, big) {
   const wc = liveChance(g), hp = wc == null ? null : Math.round(wc * 100), over = liveOver(g);
   const row = (t, pct) => { const c = counts(t), lead = (t === g.H ? g.H.pts > g.A.pts : g.A.pts > g.H.pts);
     return `<div class="lrow${lead ? ' lead' : ''}" style="--tc:${tcolor(s, t.tid)}">${tlogo(s, t.tid, big ? 52 : 34)}<span class="lname"><b>${esc(team(s, t.tid).name)}</b><span class="sub">${esc(mname(mgrOf(s, t.tid)))}${LIVE.nfl && !over ? ` · ${c.pre} to play · ${c.in} playing` : ''}</span></span>
-      <span class="lsc"><b>${f2(t.pts)}</b><span class="sub">${over ? '' : t.proj != null ? 'projected ' + f2(t.proj) : ''}${pct != null && !over ? ` · <span class="${pct >= 50 ? 'pos' : ''}">${pct}%</span>` : ''}</span></span></div>`; };
+      <span class="lsc"><b>${f2(t.pts)}</b><span class="sub">${over ? '' : t.proj != null ? 'proj. ' + f2(t.proj) : ''}${pct != null && !over ? ` · <span class="${pct >= 50 ? 'pos' : ''}">${pct}%</span>` : ''}</span></span></div>`; };
   const onNow = big ? g.H.ros.concat(g.A.ros).filter(p => !isBench(p.slot) && pState(p) === 'in').sort((a, b) => b.pts - a.pts).slice(0, 4) : [];
   const bl = betLine(g.H.proj0, g.A.proj0);
   return `<a class="lcard${over ? ' over' : ''}" href="#/live/game/${g.H.tid}"><span class="tag">${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}${bl ? ` · <span class="bline">${lineText(s, bl, g.H.tid, g.A.tid)}</span>` : ''}</span>
@@ -434,7 +436,7 @@ function sweatList(s, games) {
   const st = starters(me), group = k => st.filter(p => (pState(p) === 'none' ? (p.pts ? 'in' : 'pre') : pState(p)) === k);
   const pre = group('pre').sort((a, b) => String((pGame(a) || {}).at).localeCompare(String((pGame(b) || {}).at))), now = group('in'), done = group('post').concat(group('bye'));
   const left = st.reduce((q, p) => q + pLeft(p), 0), opFinal = op.proj != null ? op.proj : op.pts, need = opFinal - me.pts;
-  const row = p => `<div class="sw-p"><span class="slot">${SLOTN[p.slot] || '?'}</span><span class="sw-n"><b>${esc(shortName(p.name))}</b><span class="sub">${pStatus(p, true) || esc(p.pos)}${pState(p) === 'pre' && pGame(p).wx ? ' · ' + esc(pGame(p).wx) : ''}</span></span><span class="sw-v"><b>${f2(p.pts)}</b>${p.proj != null ? `<small>projected ${f2(p.proj)}</small>` : ''}</span></div>`;
+  const row = p => `<div class="sw-p"><span class="slot">${SLOTN[p.slot] || '?'}</span><span class="sw-n"><b>${esc(shortName(p.name))}</b><span class="sub">${pStatus(p, true) || esc(p.pos)}${pState(p) === 'pre' && pGame(p).wx ? ' · ' + esc(pGame(p).wx) : ''}</span></span><span class="sw-v"><b>${f2(p.pts)}</b>${p.proj != null ? `<small>proj. ${f2(p.proj)}</small>` : ''}</span></div>`;
   const col = (title, list) => list.length ? `<div class="sw-c"><h3>${title} <span class="sub">${list.length}</span></h3>${list.map(row).join('')}</div>` : '';
   const verdict = liveOver(g) ? (me.pts > op.pts ? 'You won.' : me.pts < op.pts ? 'You lost.' : 'A tie.')
     : need <= 0 ? `You are on pace to win by ${f2(-need)}.` : `You need ${f2(need)} more to catch ${esc(mname(mgrOf(s, op.tid)))}'s projection; your players left are projected for ${f2(left)}.`;

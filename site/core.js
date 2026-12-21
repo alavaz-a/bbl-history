@@ -168,7 +168,7 @@ const hasGames = s => s.games.length > 0;
 const GLOSS = {'All-play': 'Your record if you had played every team every week.', 'All-play %': 'All-play win %: your record if you had played every team every week.',
   'Luck': 'Actual wins minus expected wins (the share of the league you outscored each week). Plus = luckier than your scores.',
   'Score': 'Season score (0–100): 50% all-play win %, 30% win %, 20% points.', 'Rating': 'League rating: Elo from every game, starting at 1500.',
-  'Win %': 'Wins divided by games (a tie counts as half).', 'Projected': "ESPN's projection.", 'Seed': 'Playoff seed.', 'Medals': 'Champion, runner-up and third places.',
+  'Win %': 'Wins divided by games (a tie counts as half).', 'Proj.': "ESPN's projection.", 'Seed': 'Playoff seed.', 'Medals': 'Champion, runner-up and third places.',
   'Medal score': 'Champion 3, runner-up 2, third 1.', 'Lineup efficiency': 'Points scored ÷ the best possible lineup that week.', 'Waiver value': "Added players' starter points minus what the players you dropped scored elsewhere.",
   'Trade value': 'Starter points from players you got minus what your old players gave the other team.', 'Draft value': "Full-season points minus what that draft slot usually produces.",
   'Total value': 'Waiver value plus trade value.', 'Expected': 'Expected wins from the share of the league you outscored each week.', 'Opponents\' points per game': "Your opponents' average score.",

@@ -68,7 +68,7 @@ LOGO_COLORS = {
     "a3cee0468198.jpg": "#4f63dc",   # Vice President Trump: blue suit and tie
     "aebdd41f858c.jpg": SILVER,      # Najeesaki Hiroshimas / Jahmyroshima: black-and-white cloud
     # ESPN stock art the owner wanted in a different color than its strongest one
-    "https://g.espncdn.com/lm-static/logo-packs/ffl/CreepShow-ToddDetwiler/CreepShow-07b.svg": "#b5dc32",   # Illegal Aliens: the alien's green (owner's pick)
+    "https://g.espncdn.com/lm-static/logo-packs/ffl/CreepShow-ToddDetwiler/CreepShow-07b.svg": "#4cc95e",   # Illegal Aliens: green (owner: "aliens"; the logo alien is too yellow)
 }
 def logo_color(logo):
     """The main color of a team logo (hex), or None. SVG stock art: its most colorful fill.
@@ -163,24 +163,35 @@ def week_stat(pl, period, year, source):
     return None
 
 def line_of(st, pos=""):
-    """Short box-score line. Kickers: field goals and extra points made/tried (83/84, 86/87).
-    D/ST: sacks 99, interceptions 95, fumbles recovered 96, touchdowns 105, points allowed 120,
-    yards allowed 127."""
+    """Short ESPN-style box-score line for lineups: "257 YDS, 2 TD, INT", "7 REC, 84 YDS, TD",
+    "1/1 FG, 1/1 XP", "2 SACK, INT, 32 PA". A count of 1 shows just the label (owner's request:
+    short lines in lineups; the full names are in the player page's points breakdown)."""
     st = st or {}
-    n = lambda k: int(st.get(k) or 0)
+    n = lambda k: float(st.get(k) or 0)
+    c = lambda v, lab: "" if not round(v) else (lab if round(v) == 1 else f"{int(round(v))} {lab}")
     if pos == "K" and (st.get("84") or st.get("87")):
-        return f"{n('83')} of {n('84')} field goals, {n('86')} of {n('87')} extra points"
+        return f"{int(n('83'))}/{int(n('84'))} FG, {int(n('86'))}/{int(n('87'))} XP"
     if pos == "D/ST" and st:
-        parts = [_lab(n(k), one, many) for k, one, many in (("99", "sack", "sacks"), ("95", "interception", "interceptions"), ("96", "fumble recovery", "fumble recoveries"), ("105", "touchdown", "touchdowns")) if st.get(k)]
-        if "120" in st or "127" in st:
-            parts += [f"{n('120')} points allowed", f"{n('127')} yards allowed"]
-        return ", ".join(parts)
-    out = []
-    for k, one, many in LINE:
-        v = st.get(k)
-        if v:
-            out.append(_lab(v, one, many))
-    return ", ".join(out)
+        parts = [c(n("99"), "SACK"), c(n("95"), "INT"), c(n("96"), "FR"), c(n("105"), "TD")]
+        if "120" in st:
+            parts.append(f"{int(n('120'))} PA")
+        return ", ".join(p.replace(" ", "\u00a0") for p in parts if p)
+    if pos == "QB":
+        parts = [f"{int(n('3'))} YDS" if n("3") else "", c(n("4"), "TD"), c(n("20"), "INT"),
+                 f"{int(n('24'))} RUSH YDS" if abs(n("24")) >= 10 else "", c(n("25"), "RUSH TD"), c(n("72"), "FUM")]
+    else:
+        yds = n("24") + n("42")
+        parts = [f"{int(n('53'))} REC" if n("53") else "", f"{int(yds)} YDS" if yds else "", c(n("25") + n("43"), "TD"), c(n("72"), "FUM")]
+    return ", ".join(p.replace(" ", "\u00a0") for p in parts if p)   # a number never splits from its label
+
+def breakdown(act):
+    """Points by scoring category for one player-week: [[stat id, how many, points], ...]
+    (ESPN's appliedStats; categories worth 0 points left out). Shown on player pages."""
+    if not act or not act.get("appliedStats"):
+        return None
+    st = act.get("stats") or {}
+    out = [[int(k), round(st.get(k, 0), 2), round(v, 2)] for k, v in act["appliedStats"].items() if round(v, 2)]
+    return out or None
 
 def slot_key(e):
     s = e[1]
@@ -293,7 +304,7 @@ def load_season(folder):
                     pl = e.get("playerPoolEntry", {}).get("player", {})
                     act, proj = week_stat(pl, wk, year, 0), week_stat(pl, wk, year, 1)
                     rows.append([P(pid), sl, pts, round(proj["appliedTotal"], 2) if proj else None,
-                                 line_of(act and act.get("stats"), names.get(pid, ("", "", ""))[1])])
+                                 line_of(act and act.get("stats"), names.get(pid, ("", "", ""))[1]), breakdown(act)])
                     if sl not in BENCH and act:
                         # also kept for records: 83 = field goals made, 105 = D/ST touchdowns
                         STARTER_STATS[(year, wk, tid, P(pid))] = {k: v for k, v in act.get("stats", {}).items()
@@ -318,7 +329,7 @@ def load_season(folder):
                     pl = e.get("playerPoolEntry", {}).get("player", {})
                     act, proj = week_stat(pl, wk, year, 0), week_stat(pl, wk, year, 1)
                     rows.append([P(pid), sl, pts, round(proj["appliedTotal"], 2) if proj else None,
-                                 line_of(act and act.get("stats"), names.get(pid, ("", "", ""))[1])])
+                                 line_of(act and act.get("stats"), names.get(pid, ("", "", ""))[1]), breakdown(act)])
                 rows.sort(key=slot_key)
                 preview[wk][tid] = rows
 

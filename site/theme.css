@@ -443,3 +443,5 @@ body.tv #totop{display:none}
 /* box scores: the bench in the same table, under a clear divider */
 .prsep{margin:10px -8px 2px;padding:8px 12px;border-top:2px solid var(--edge);border-bottom:1px solid var(--line);background:rgba(255,255,255,.035);font:700 12px/1 var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);text-align:center}
 .pr.bnr .pc{opacity:.78}.pr.bnr .slot{background:rgba(255,255,255,.05)}
+/* points breakdown on player pages: the total row stands out */
+.ptbl{margin:6px 0 10px}.ptbl tbody tr:last-child td{border-top:2px solid var(--edge);background:rgba(255,255,255,.03);font-size:15px}

@@ -72,5 +72,5 @@ function rivalryPage(a, b) {
   ${chart ? sec('Series over time', chart, `Above zero: ${esc(mname(a))} leads the series. Below: ${esc(mname(b))} does.`) : ''}
   <div class="two">${sec('Defining games', `<div class="list">${line(`${esc(mname(a))}'s biggest win`, aBig)}${line(`${esc(mname(b))}'s biggest win`, bBig)}${line('Closest game', close)}</div>`)}
   ${sec('Every meeting', `<div class="list">${timeline}</div>`)}</div>
-  <div class="row"><a class="btn" href="#/versus/${a}/${b}" data-to="rivalry">Head to head in Versus →</a><a class="btn" href="#/compare/${a}/${b}">Compare the managers →</a><a class="btn" href="#/rivalry">All rivalries →</a></div>`;
+  <div class="row"><a class="btn" href="#/versus/${a}/${b}" data-to="rivalry">H2H in Versus →</a><a class="btn" href="#/compare/${a}/${b}">Compare the managers →</a><a class="btn" href="#/rivalry">All rivalries →</a></div>`;
 }
