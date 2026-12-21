@@ -2,6 +2,7 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'Toilet Bowl bracket drawn the way ESPN runs it, all three weeks at once: game numbers, who goes where (winners of Games 1 and 2 meet in Game 3, the losers in Game 4; then Game 5 for 7th/8th and Game 6 for 9th/10th, the Toilet Bowl), with solid lines for winners and dashed for losers.',
     'Sharper live win chances: each player still to play is simulated on their own, and running backs and receivers can\'t score below zero, so a team ahead with one player left now shows 99%, not 95%.',
     'Bench players in matchup previews and live box scores show their points this week with the projection under them.',
     'NFL scores on the Live page read like a scoreboard: scores on the right, the team ahead in green, the team behind in gray, and games with our players outlined.',
