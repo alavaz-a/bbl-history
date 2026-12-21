@@ -63,12 +63,14 @@ PAGES.games = (y, p, scope = 'all') => {
 // ================================================================ MATCHUP DETAIL
 TITLES.game = 'Matchup';
 // a played week player by player, like the live box score: starters slot against slot, then both benches
-function duelOf(s, y, w, h, a, H, A) {
+// live (optional): pi -> {sub: game status html, cls: 'on' (playing now) or 'done'}; the live box score uses the same table
+function duelOf(s, y, w, h, a, H, A, live) {
   const st = rows => rows.filter(r => !isBench(r[1])), bn = rows => rows.filter(r => isBench(r[1])).sort((x, z) => (z[2] || 0) - (x[2] || 0));
   const rank = sl => [0, 2, 4, 6, 23, 16, 17].indexOf(sl) < 0 ? 9 : [0, 2, 4, 6, 23, 16, 17].indexOf(sl);
   const href = pi => `#/player/${pi}/${y}/w${w}`;
   const cell = (r, o, side) => { if (!r) return `<div class="pc ${side}"></div>`; const [pi, , pts, proj, line] = r;
-    return `<a class="pc ${side}${o && (pts || 0) > (o[2] || 0) ? ' up' : ''}" href="${href(pi)}">${headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(pn(pi)))}</b><span class="sub">${esc([ppos(pi), pnfl(pi)].filter(Boolean).join(' · '))}</span>${line ? `<span class="pcl">${esc(line)}</span>` : ''}</span><span class="pcv">${pts != null ? f2(pts) : '–'}${proj != null ? `<small>${f2(proj)}</small>` : ''}</span></a>`; };
+    const lv = live && live(pi) || {}, known = typeof pi === 'number', tag = known ? 'a' : 'div', pos = lv.pos || ppos(pi);   // live: a player not in the site's list yet comes with his own name and photo
+    return `<${tag} class="pc ${side}${o && (pts || 0) > (o[2] || 0) ? ' up' : ''}${lv.cls ? ' ' + lv.cls : ''}"${known ? ` href="${href(pi)}"` : ''}>${lv.head || headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(lv.name || pn(pi)))}</b><span class="sub">${lv.sub ? esc(pos) + ' · ' + lv.sub : esc([pos, pnfl(pi)].filter(Boolean).join(' · '))}</span>${line ? `<span class="pcl">${esc(line)}</span>` : ''}</span><span class="pcv">${pts != null ? f2(pts) : '–'}${proj != null ? `<small>${f2(proj)}</small>` : ''}</span></${tag}>`; };
   const slots = [...new Set(st(H).concat(st(A)).map(r => r[1]))].sort((x, z) => rank(x) - rank(z));
   const duel = slots.flatMap(sl => { const hs = st(H).filter(r => r[1] === sl), as = st(A).filter(r => r[1] === sl);
     return Array.from({length: Math.max(hs.length, as.length)}, (_, k) => `<div class="pr">${cell(hs[k], as[k], 'l')}<span class="slot">${SLOTN[sl] || '?'}</span>${cell(as[k], hs[k], 'r')}</div>`); }).join('');

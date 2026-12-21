@@ -445,3 +445,6 @@ body.tv #totop{display:none}
 .pr.bnr .pc{opacity:.78}.pr.bnr .slot{background:rgba(255,255,255,.05)}
 /* points breakdown on player pages: the total row stands out */
 .ptbl{margin:6px 0 10px}.ptbl tbody tr:last-child td{border-top:2px solid var(--edge);background:rgba(255,255,255,.03);font-size:15px}
+/* player pages: which team the player is on */
+.onteam{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}.onteam .k{font:600 11px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.onnow2{font:600 14px/1.3 var(--body);color:var(--ink)}.onnow2 a{color:var(--acc)}

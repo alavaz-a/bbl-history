@@ -218,7 +218,7 @@ function playersWeek(s, wk, pos, link) {
   const st = rows.filter(r => !isBench(r.slot) && r.pts != null), top = st[0], beat = st.filter(r => r.proj != null).sort((a, b) => (b.pts - b.proj) - (a.pts - a.proj))[0], bench = rows.filter(r => isBench(r.slot) && r.pts != null)[0];
   PCTX = `/${s.year}/w${wk}`;   // player links open on this week
   const cardsH = stats([top ? card('Top scorer', f2(top.pts), plink(top.pi) + ' · ' + esc(mname(mgrOf(s, top.tid)))) : '', beat ? card('Beat the projection by most', sgn(beat.pts - beat.proj, 2), plink(beat.pi)) : '', bench && bench.pts > 0 ? card('Best on a bench', f2(bench.pts), plink(bench.pi) + ' · ' + esc(mname(mgrOf(s, bench.tid)))) : ''].filter(Boolean));
-  const tbl = table([{t: '#'}, {t: 'Player', l: 1}, {t: 'Points'}, {t: 'Proj.'}, {t: 'vs projection'}, {t: 'Team', l: 1}, {t: 'Slot'}, {t: 'Stats', l: 1}],
+  const tbl = table([{t: '#'}, {t: 'Player', l: 1}, {t: 'Points'}, {t: 'Proj.'}, {t: 'vs proj.'}, {t: 'Team', l: 1}, {t: 'Slot'}, {t: 'Stats', l: 1}],
     rows.map((r, i) => [i + 1, pchip(r.pi), {h: r.pts != null ? `<b>${f2(r.pts)}</b>` : '–', v: r.pts ?? -99}, r.proj != null ? f2(r.proj) : '–',
       r.pts != null && r.proj != null ? {h: `<span class="${r.pts >= r.proj ? 'pos' : 'negc'}">${sgn(r.pts - r.proj, 2)}</span>`, v: r.pts - r.proj} : '–',
       tchip(s, r.tid), isBench(r.slot) ? '<span class="sub">Bench</span>' : SLOTN[r.slot] || '–', {h: `<span class="sub">${esc(r.line || '')}</span>`}]), {phoneHide: [4, 7]});
@@ -278,6 +278,12 @@ function liveWeekOf(pi) {
   const s = liveSeason(), id = PL[pi] && PL[pi][3]; if (!s || !LIVE.games) return null;
   const g = LIVE.games.find(z => [z.H, z.A].some(t => t.ros.some(p => p.pi === pi || (id && p.id === id)))); return g ? {s, wk: g.wk} : null;
 }
+// the week in play saved with the site (s.preview), when the player is on a roster in it
+function previewWeekOf(pi) {
+  const s = S[S.length - 1]; let wk = 0;
+  Object.entries(s.preview || {}).forEach(([w, ts]) => { if (+w > wk && Object.values(ts).some(rows => rows.some(r => r[0] === pi))) wk = +w; });
+  return wk ? {s, wk} : null;
+}
 function weekPanel(pi, yr, wk, label) {
   const s = SY(yr); wk = +String(wk || '').replace(/^w/, ''); if (!s || !wk) return '';
   const id = PL[pi][3]; let p = null, tid = null, lg = null, row = null;
@@ -292,8 +298,8 @@ function weekPanel(pi, yr, wk, label) {
   const big = (v, k, d = '') => `<div class="bign"><div class="v">${v}</div><div class="k">${k}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
   const status = p && pState(p) !== 'none' ? pStatus(p) : '';
   return `<section class="sec wkp">${head}${href ? ` <a class="more" href="${href}">${lg ? 'Live matchup' : 'The matchup'} →</a>` : ''}</h2>
-    <div class="bigrow">${big(pts != null ? f2(pts) : '–', 'Points', status)}${big(proj != null ? f2(proj) : '–', 'Proj.')}${diff != null ? big(`<span class="${diff >= 0 ? 'pos' : 'negc'}">${sgn(diff, 2)}</span>`, 'vs projection') : ''}${big(isBench(slot) ? 'Bench' : SLOTN[slot] || '–', isBench(slot) ? 'Not started' : 'Started at')}</div>
-    ${pb && pb.length ? pointsTable(pb, pts) : line ? `<p class="lede">${esc(line)}</p>` : ''}<div class="row">${tid != null ? tchip(s, tid) : ''}</div></section>`;
+    <div class="bigrow">${big(pts != null ? f2(pts) : '–', 'Points', status)}${big(proj != null ? f2(proj) : '–', 'Proj.')}${diff != null ? big(`<span class="${diff >= 0 ? 'pos' : 'negc'}">${sgn(diff, 2)}</span>`, 'vs proj.') : ''}${big(isBench(slot) ? 'Bench' : SLOTN[slot] || '–', isBench(slot) ? 'Not started' : 'Started at')}</div>
+    ${pb && pb.length ? pointsTable(pb, pts) : line ? `<p class="lede">${esc(line)}</p>` : ''}${tid != null ? `<div class="onteam"><span class="k">${isBench(slot) ? 'On the bench for' : 'Started for'}</span>${tchip(s, tid)}</div>` : ''}</section>`;
 }
 PAGES.player = (pi, y = 'all', wk) => {
   pi = +pi; if (!PL[pi]) return notFound('Player');
@@ -325,12 +331,15 @@ PAGES.player = (pi, y = 'all', wk) => {
   const journey = ev.length || W.length ? sec('League journey', stats([draftCard, card('Picked up', nAdd, nAdd ? 'off waivers or free agency' : ''), card('Dropped', nDrop), card('Traded', trades.length), card('Managers', owners.size, [...owners].map(k => esc(mname(k))).join(', '))])
     + (ev.length ? table([{t: 'When'}, {t: 'What', l: 1}, {t: 'Team', l: 1}], ev.map(e => [e.when, e.what, e.team]), {sort: false, stack: false}) : ''), ev.length ? 'Oldest first. For a trade, the team shown is the one the player went to.' : '') : '';
   const espnNow = y === 'all' || +y === latest.year ? (latest.espn || {})[pi] : null;
+  // the team the player is on now (newest season's rosters)
+  const nowTid = (() => { for (const [t, rows] of Object.entries(latest.rosters || {})) if (rows.some(r => r[0] === pi)) return +t; return null; })();
+  const onTxt = nowTid != null ? `On <a href="#/team/${latest.year}/${nowTid}">${esc(team(latest, nowTid).name)}</a> · ${esc(mname(mgrOf(latest, nowTid)))}` : '';
   const rankTxt = y === 'all' ? (rk ? `#${rk} all-time in league points` : '') : sr ? `#${sr[0]} in ${y}${sr[1] ? ` (${esc(ppos(pi))}${sr[1]})` : ''}` : '';
   // photo header for players with an ESPN photo; teams' defenses keep the plain header
-  const hdr = (PL[pi][3] > 0 ? `<div class="phead"><div class="phbg">${headshot(pi, 200)}</div><div class="phtx"><div class="k">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}</div><h1>${esc(pn(pi))}</h1>${rankTxt ? `<span class="sub">${rankTxt}</span>` : ''}</div></div>`
-    : `<div class="ph player">${headshot(pi, 84)}<div><h1>${esc(pn(pi))}</h1><div class="sub">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}${rankTxt ? ' · ' + rankTxt : ''}</div></div></div>`);
+  const hdr = (PL[pi][3] > 0 ? `<div class="phead"><div class="phbg">${headshot(pi, 200)}</div><div class="phtx"><div class="k">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}</div><h1>${esc(pn(pi))}</h1>${onTxt ? `<span class="onnow2">${onTxt}</span>` : ''}${rankTxt ? `<span class="sub">${rankTxt}</span>` : ''}</div></div>`
+    : `<div class="ph player">${headshot(pi, 84)}<div><h1>${esc(pn(pi))}</h1><div class="sub">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}${rankTxt ? ' · ' + rankTxt : ''}</div>${onTxt ? `<div class="onnow2">${onTxt}</div>` : ''}</div></div>`);
   return `${hdr}
-  ${wk ? weekPanel(pi, wy, wk) : (lw => lw ? weekPanel(pi, String(lw.s.year), lw.wk, 'Latest week') : '')(liveWeekOf(pi) || (playerWeeks()[pi] || []).slice().sort((a, b) => a.s.year - b.s.year || a.wk - b.wk).pop())}
+  ${wk ? weekPanel(pi, wy, wk) : (lw => lw ? weekPanel(pi, String(lw.s.year), lw.wk, 'Latest week') : '')(liveWeekOf(pi) || previewWeekOf(pi) || (playerWeeks()[pi] || []).slice().sort((a, b) => a.s.year - b.s.year || a.wk - b.wk).pop())}
   ${yrs.length > 1 ? `<div class="row">${select('Season', [[`#/player/${pi}/all`, 'All time']].concat(yrs.map(z => [`#/player/${pi}/${z}`, String(z)])), `#/player/${pi}/${y}`)}</div>` : ''}
   ${stats([card('Points on rosters', f2(A.total)), card('Average started', f2(A.avg)), card('Best week', A.best ? f2(A.best[0]) : '–', A.best ? gameA(playerGame(pi, A.best[1], A.best[2]), `${A.best[1]} wk ${A.best[2]}`) : ''), card('Starts', A.st || 0), card('Bench points', f2(A.bench)), y === 'all' ? card('Seasons', (A.seasons || []).length) : card('Full-season points', f2(SY(y).seasonPts[pi]), 'on and off rosters'), card('Rings', A.rings || 0, 'title-game starts')])}
   ${journey}

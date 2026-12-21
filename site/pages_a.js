@@ -70,7 +70,7 @@ PAGES.history = (tab = 'alltime', metric = 'rating', y = 'all') => {
     ms.map(m => [mchip(m), C[m].playoffApps, rec(C[m].poW, C[m].poL), p3((C[m].poW) / ((C[m].poW + C[m].poL) || 1)), C[m].medals, C[m].medalScore, C[m].titles, trophies(m)]));
   else if (tab === 'advanced') body = table([{t: 'Manager', l: 1}, {t: 'Draft value'}, {t: 'Move value'}, {t: 'Lineup efficiency'}, {t: 'Opponents\' points per game'}, {t: 'Luck'}, {t: 'Top-half %'}, {t: 'Records'}, {t: 'Badges'}, {t: 'Points share'}, {t: 'Average season score'}],
     ms.map(m => [mchip(m), sgn(C[m].draftValue), sgn(C[m].txValue), pc(C[m].coach), f2(C[m].sos), sgn(C[m].luck, 2), pc(C[m].topHalfPct), recordsHeld(m), badgeCount(m, 'good') + ' / ' + badgeCount(m, 'bad'), pc(C[m].share), f1(C[m].avgScore)]));
-  else body = table([{t: 'Manager', l: 1}, {t: 'Rating'}, {t: 'Record'}, {t: 'Win %'}, {t: 'Points per game'}, {t: 'All-play'}, {t: 'All-play %'}, {t: 'Seasons'}, {t: 'Best'}, {t: 'Trophies', l: 1}],
+  else body = table([{t: 'Manager', l: 1}, {t: 'Rating'}, {t: 'Record'}, {t: 'Win %'}, {t: 'PPG'}, {t: 'All-play'}, {t: 'All-play %'}, {t: 'Seasons'}, {t: 'Best'}, {t: 'Trophies', l: 1}],
     ms.map(m => [mchip(m, C[m].years.join(', ')), C[m].rating, rec(C[m].w, C[m].l, C[m].t), p3(C[m].winPct), f2(C[m].ppg), rec(C[m].apW, C[m].apL, C[m].apT), p3(C[m].apPct), C[m].seasons, C[m].best ? ord(C[m].best) : '–', trophies(m)]));
   const tlnk = (s, tid) => tid == null ? '–' : tchip(s, tid);
   const champRows = HS.map(s => { const A = XS(s.year).awards; return [`<a href="#/season/${s.year}">${s.year}</a>`, tlnk(s, A.champ), tlnk(s, A.second), tlnk(s, A.third), tlnk(s, A.regChamp), tlnk(s, A.pointsChamp), tlnk(s, A.apChamp)]; });

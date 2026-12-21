@@ -505,14 +505,13 @@ function liveGame(h) {
   const cH = counts(g.H), cA = counts(g.A);
   const cmp = [g.H.proj != null && !over ? cmpRow('Live projection', f2(g.H.proj), f2(g.A.proj), 'hi') : '', hp != null && !over ? cmpRow('Win chance', hp + '%', (100 - hp) + '%', 'hi', hp, 100 - hp) : '',
     LIVE.nfl ? cmpRow('Yet to play', cH.pre, cA.pre) + cmpRow('Playing now', cH.in, cA.in) + cmpRow('Done', cH.post, cA.post) : ''].join('');
-  const cell = (p, o, side) => { if (!p) return `<div class="pc ${side}"></div>`; const tag = p.pi != null ? 'a' : 'div';
-    return `<${tag} class="pc ${side}${o && p.pts > o.pts ? ' up' : ''}${pState(p) === 'in' ? ' on' : pState(p) === 'post' ? ' done' : ''}"${p.pi != null ? ` href="#/player/${p.pi}/${s.year}/w${g.wk}"` : ''}>${lhead(p, 30)}<span class="pcn"><b>${esc(shortName(p.name))}</b><span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · '}${pStatus(p, true)}</span>${p.line ? `<span class="pcl">${esc(p.line)}</span>` : pState(p) === 'pre' && pGame(p).wx ? `<span class="pcl">${esc(pGame(p).wx)}</span>` : ''}</span><span class="pcv">${f2(p.pts)}${p.proj != null ? `<small>${f2(p.proj)}</small>` : ''}</span></${tag}>`; };
-  // pair the two lineups slot by slot, so an empty slot on one side leaves a gap instead of shifting every row
-  const slots = [...new Set(starters(g.H).concat(starters(g.A)).map(p => p.slot))].sort((a, b) => slotRank(a) - slotRank(b));
-  const duel = slots.flatMap(sl => { const hs = starters(g.H).filter(p => p.slot === sl), as = starters(g.A).filter(p => p.slot === sl);
-    return Array.from({length: Math.max(hs.length, as.length)}, (_, k) => `<div class="pr">${cell(hs[k], as[k], 'l')}<span class="slot">${SLOTN[sl] || '?'}</span>${cell(as[k], hs[k], 'r')}</div>`); }).join('');
-  const bnOf = t => t.ros.filter(p => isBench(p.slot)).sort((x, z) => (z.pts || 0) - (x.pts || 0)), hb = bnOf(g.H), ab = bnOf(g.A);
-  const benchRows = Array.from({length: Math.max(hb.length, ab.length)}, (_, k) => `<div class="pr bnr">${cell(hb[k], null, 'l')}<span class="slot">${(hb[k] || ab[k]).slot === 21 ? 'IR' : 'BN'}</span>${cell(ab[k], null, 'r')}</div>`).join('');
+  // the same table as a played week's box score (duelOf, pages_b.js), with the live game status, a glow
+  // for players on the field and a fade for players whose game is over
+  const key = p => p.pi != null ? p.pi : 'e' + p.id;   // players added since the last site build: keyed by ESPN id
+  const rowsOf = t => t.ros.map(p => [key(p), p.slot, p.pts, p.proj, p.line]);
+  const byKey = {}; [g.H, g.A].forEach(t => t.ros.forEach(p => { byKey[key(p)] = p; }));
+  const liveOf = k => { const p = byKey[k]; if (!p) return null; const st = pState(p);
+    return {sub: st === 'none' ? '' : pStatus(p, true), cls: st === 'in' ? 'on' : st === 'post' ? 'done' : '', ...(p.pi == null ? {name: p.name, pos: p.pos, head: lhead(p, 30)} : {})}; };
   const others = liveGames().filter(z => z.H.tid !== g.H.tid);
   const prev = (s.upcoming || []).some(u => u.p === g.p && u.h === g.H.tid);
   return `<div class="tagline">${s.year} · ${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}</div>
@@ -520,7 +519,7 @@ function liveGame(h) {
   ${hp != null && !over ? `<div class="wp big"${wpStyle(s, g.H.tid, g.A.tid)} role="img" aria-label="Win chance ${hp}% to ${100 - hp}%"><i style="width:${hp}%"></i></div>` : ''}
   <p class="note">${liveUpdated()}</p>
   ${cmp ? `<div class="cmp">${cmp}</div>` : ''}
-  ${sec('Player by player', `<div class="duel">${duel}${benchRows ? `<div class="prsep">Bench</div>${benchRows}` : ''}</div>`, 'Points so far, with ESPN\'s projection under them. Green = the higher score in that slot; a glowing row is on the field now.')}
+  ${sec('Lineups', duelOf(s, s.year, g.wk, g.H.tid, g.A.tid, rowsOf(g.H), rowsOf(g.A), liveOf))}
   <div class="row"><a class="btn" href="#/live">All live games →</a>${prev ? `<a class="btn" href="#/preview/${s.year}/${g.p}/${g.H.tid}">Matchup preview →</a>` : ''}<a class="btn" href="#/rivalry/${mgrOf(s, g.H.tid)}/${mgrOf(s, g.A.tid)}">Rivalry →</a></div>
   ${others.length ? sec('Other games', `<div class="lgames">${others.map(z => liveCard(s, z)).join('')}</div>`) : ''}`;
 }
