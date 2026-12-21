@@ -47,7 +47,7 @@ PAGES.versus = (m = 'all', o = 'all', y = 'all') => {
     <div class="list">${note('Biggest win', ws.slice().sort((a, b) => (b[2] - b[3]) - (a[2] - a[3]))[0])}${note('Closest win', ws.slice().sort((a, b) => (a[2] - a[3]) - (b[2] - b[3]))[0])}${note('Biggest loss', ls.slice().sort((a, b) => (a[2] - a[3]) - (b[2] - b[3]))[0])}${note('Closest loss', ls.slice().sort((a, b) => (b[2] - b[3]) - (a[2] - a[3]))[0])}${note('Highest scoring', r.g.slice().sort((a, b) => (b[2] + b[3]) - (a[2] + a[3]))[0])}</div>
     <p class="note">Tap any game for the box score: every player's points, bench included.</p>
     <div class="row"><a class="btn" href="#/rivalry/${m}/${o}">${esc(rivName(m, o))}: rivalry page →</a></div>
-    ${table([{t: 'Result'}, {t: 'When', l: 1}, {t: 'Score'}, {t: 'Margin'}], gs.map(x => { const g = gm(x);
+    ${table([{t: 'Result'}, {t: 'When', l: 1}, {t: 'Score', def: false}, {t: 'Margin'}], gs.map(x => { const g = gm(x);
       return [`<span class="${x[4] === 'W' ? 'pos' : x[4] === 'L' ? 'negc' : ''}">${x[4]}</span>`, g ? `<a href="${gameLink(g)}">${x[0]} · ${g.reg ? 'wk ' + x[1] : periodLabel(g.s, g.p, g.tier, g)}</a>` : `${x[0]} wk ${x[1]}`, g ? `<a href="${gameLink(g)}">${f2(x[2])}–${f2(x[3])}</a>` : f2(x[2]) + '–' + f2(x[3]), sgn(x[2] - x[3], 2)]; }), {sort: false})}</div>`;
   const rc = (label, k, icn) => rv[k] && mine[rv[k]] ? `<a class="award" href="${link(m, rv[k], y)}">${ic(icn)}<div><div class="k">${label}</div><b>${esc(mname(rv[k]))}</b><div class="sub">${rec(mine[rv[k]].w, mine[rv[k]].l, mine[rv[k]].t)}</div></div></a>` : '';
   return head + `<p class="lede">${mlink(m)} ${y === 'all' ? 'all-time' : 'in ' + y}: <b>${rec(...tot)}</b> in ${plural(tot[0] + tot[1] + tot[2], 'game')}, playoffs included.</p>

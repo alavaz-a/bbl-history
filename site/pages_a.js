@@ -30,7 +30,7 @@ PAGES.home = view => {
     [{t: '#'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}],
     standings.map(t => [t.seed || '–', tchip(cur, t.id), rec(t.w, t.l, t.t), f2(t.pf)]), {sort: false}))}
   ${sec(`Power rankings${regWeeks.length ? ' · week ' + regWeeks[regWeeks.length - 1] : ''} <a class="more" href="#/power/${cur.year}">All weeks →</a>`, table(
-    [{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}],
+    [{t: '#'}, {t: 'Team', l: 1}, {t: 'Score', def: 'Power score: 45% all-play win %, 25% win %, 30% scoring over the last three weeks.'}],
     pw.map(([tid, sc, tag], i) => [i + 1, pwChip(cur, tid, regWeeks[regWeeks.length - 1], tag), f1(sc)]), {sort: false}),
     'Tap the i for commentary. Our formula: all-play record, win %, and the last three weeks of scoring.')}
   </div>
@@ -145,9 +145,13 @@ function seasonOverview(s, mockTid) {
   const placeAt = wk => s.teams.map(t => { const r = (x.tw[t.id] || []).filter(z => z.wk <= wk); return {id: t.id, w: r.filter(z => z.res === 'W').length + r.filter(z => z.res === 'T').length / 2, pf: r.reduce((q, z) => q + z.pts, 0)}; })
     .sort((a, b) => b.w - a.w || b.pf - a.pf).map(z => z.id);
   const lastWk = Math.max(0, ...Object.values(x.tw).flat().map(z => z.wk)), showMove = !s.regDone && lastWk >= 2;
-  const nowP = showMove ? placeAt(lastWk) : [], prevP = showMove ? placeAt(lastWk - 1) : [];
-  const lastP = Math.max(0, ...G.filter(g => g.s === s).map(g => g.p)) + 1;
-  const cols = [{t: s.champ ? 'Finish' : 'Seed'}].concat(showMove ? [{t: 'Move'}] : []).concat([{t: 'Team', l: 1}, {t: 'W–L'}, {t: 'Streak'}, {t: 'PF'}, {t: 'PA'}, {t: 'All-play'}, {t: 'Score'}, {t: 'Luck'}, {t: 'Points by week', l: 1}]).concat(s.champ ? [{t: 'Seed'}] : clinched ? [{t: 'Playoffs', l: 1}] : []);
+  // places from the weekly standings ranks (the same order the bump chart uses); wins-then-points if missing
+  const rankAt = (tid, k) => { const r = (x.standings || {})[tid]; return r && r[k - 1] != null ? r[k - 1] : null; };
+  const viaRanks = showMove && s.teams.every(t => rankAt(t.id, lastWk) != null && rankAt(t.id, lastWk - 1) != null);
+  const nowP = !showMove ? [] : viaRanks ? s.teams.slice().sort((a, b) => rankAt(a.id, lastWk) - rankAt(b.id, lastWk)).map(t => t.id) : placeAt(lastWk);
+  const prevP = !showMove ? [] : viaRanks ? s.teams.slice().sort((a, b) => rankAt(a.id, lastWk - 1) - rankAt(b.id, lastWk - 1)).map(t => t.id) : placeAt(lastWk - 1);
+  const lastP = Math.min(s.regPeriods, Math.max(0, ...G.filter(g => g.s === s && g.reg).map(g => g.p))) + 1;   // regular-season streak
+  const cols = [{t: s.champ ? 'Finish' : 'Seed'}].concat(showMove ? [{t: 'Move'}] : []).concat([{t: 'Team', l: 1}, {t: 'W–L'}, {t: 'Streak'}, {t: 'PF'}, {t: 'PA'}, {t: 'All-play'}, {t: 'Score'}, {t: 'Luck'}, {t: 'Points by week', l: 1}]).concat(s.champ ? [{t: 'Seed'}] : clinched ? [{t: 'Playoffs', l: 1, def: false}] : []);
   const standings = table(cols,
     ord_.map(t => [(s.champ ? t.rank : t.seed) || '–'].concat(showMove ? [{h: moveTag(prevP.indexOf(t.id) - nowP.indexOf(t.id)), v: prevP.indexOf(t.id) - nowP.indexOf(t.id)}] : []).concat([tchip(s, t.id), rec(t.w, t.l, t.t), {h: streakTag(teamStreak(s, t.id, lastP))}, f2(t.pf), f2(t.pa), rec(T(t.id).apW, T(t.id).apL, T(t.id).apT), T(t.id).score, {h: `<span class="${T(t.id).luck > 0 ? 'pos' : 'negc'}">${sgn(T(t.id).luck)}</span>`, v: T(t.id).luck},
       {h: spark((x.tw[t.id] || []).map(z => z.pts), mcolor(t.owner))}]).concat(s.champ ? [t.seed || '–'] : clinched ? [clinchPill(t)] : [])), {phoneHide: [cols.findIndex(c => c.t === 'Points by week')]});
@@ -172,7 +176,7 @@ function seasonOverview(s, mockTid) {
   ${sec('All-play standings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Record'}, {t: '%'}], ap.map((t, i) => [i + 1, tchip(s, t), rec(T(t).apW, T(t).apL, T(t).apT), p3(T(t).apPct)])), 'Your record if you played every team every week.')}
   ${sec('Strength of schedule', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Opp PPG'}, {t: 'Luck'}], sos.map(t => [T(t).sosRank, tchip(s, t), f2(T(t).sos), sgn(T(t).luck)])), '1 = faced the highest-scoring opponents.')}
   </div>
-  ${sec(`Power rankings <a class="more" href="#/power/${y}">Other weeks →</a>`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, sc, tag], i) => [i + 1, pwChip(s, t, pwWeeks[pwWeeks.length - 1], tag), f1(sc)]), {sort: false}),
+  ${sec(`Power rankings <a class="more" href="#/power/${y}">Other weeks →</a>`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score', def: 'Power score: 45% all-play win %, 25% win %, 30% scoring over the last three weeks.'}], pw.map(([t, sc, tag], i) => [i + 1, pwChip(s, t, pwWeeks[pwWeeks.length - 1], tag), f1(sc)]), {sort: false}),
     pwWeeks.length ? `After week ${pwWeeks[pwWeeks.length - 1]}. Tap the i for commentary.` : '')}
   ${pwWeeks.length > 1 ? sec('Power rank by week', pwHist) : ''}
   ${!s.champ ? tradeBlock(s) : ''}
@@ -255,7 +259,7 @@ PAGES.team = (y, tid) => {
   const totals = [['Passing yards', sum([3])], ['Passing touchdowns', sum([4])], ['Interceptions thrown', sum([20])], ['Rushing yards', sum([24])], ['Rushing touchdowns', sum([25])], ['Receptions', sum([53])], ['Receiving yards', sum([42])], ['Receiving touchdowns', sum([43])],
     ['Fumbles lost', sum([72])], ['Field goals made', sum([80, 77, 198, 201])], ['Extra points', sum([86])], ['Sacks (D/ST)', sum([99])], ['Takeaways (D/ST)', sum([95, 96])], ['Return and defensive touchdowns', sum([93, 101, 102, 103, 104])]];
   // header in the team's color (the manager's chart color; light ones fall back to the league green) and scoreboard numbers
-  const tc = /^#(e8|90|c9)/.test(mcolor(t.owner)) ? 'var(--acc)' : mcolor(t.owner);
+  const tc = tcolor(s, tid);
   const pwW = Object.keys(x.power).map(Number).sort((a, b) => a - b), pwR = pwW.length ? x.power[pwW[pwW.length - 1]].findIndex(r => r[0] === tid) + 1 : 0;
   const big = (v, k, d = '') => `<div class="bign"><div class="v">${v}</div><div class="k">${k}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
   const games = rows.length, stk = teamStreak(s, tid, Math.max(0, ...allGames.map(g => g.p)) + 1);
@@ -268,7 +272,7 @@ PAGES.team = (y, tid) => {
   ${badges ? sec('Badges', `<div class="pills">${badges}</div>`) : ''}
   ${!hasGames(s) ? '' : sec('Weekly points', barChart(rows.map(r => 'W' + r.wk), [{label: 'Points', color: (v, i) => rows[i].res === 'W' ? C_ACC : rows[i].res === 'L' ? C_NEG : C_DIM, vals: rows.map(r => r.pts)}],
     {legend: [[C_ACC, 'Win'], [C_NEG, 'Loss']], marks: {label: 'Opponent', vals: rows.map(r => r.oppPts)}, xtitle: i => 'Week ' + rows[i].wk, rowLabel: (s_, i) => rows[i].res === 'W' ? 'Won with' : rows[i].res === 'L' ? 'Lost with' : 'Tied with'}), 'Regular season. The white line is what the opponent scored.')}
-  ${!hasGames(s) ? '' : sec('Results', table([{t: 'Week', l: 1}, {t: 'Opponent', l: 1}, {t: 'Score', l: 1}, {t: 'Margin'}], list, {sort: false}))}
+  ${!hasGames(s) ? '' : sec('Results', table([{t: 'Week', l: 1}, {t: 'Opponent', l: 1}, {t: 'Score', l: 1, def: false}, {t: 'Margin'}], list, {sort: false}))}
   ${!hasGames(s) ? '' : sec('Position rooms', table([{t: 'Pos', l: 1}, {t: 'Starter pts'}], Object.entries(pos).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, f2(v)])), 'Regular-season points from started players at each position.')}
   ${Object.keys(ES).length ? sec('Team stat totals', table([{t: 'Stat', l: 1}, {t: 'Total'}], totals.map(([k, v]) => [k, f0(v)]), {sort: false}), "ESPN's season totals for this team's starting lineups, playoffs included.") : ''}
   ${sec('More from ESPN', espn)}

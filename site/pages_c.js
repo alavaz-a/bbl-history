@@ -242,8 +242,27 @@ PAGES.players = (list = 'total', pos = 'ALL', y = 'all', show = 'top') => {
 };
 
 TITLES.player = 'Player';
-PAGES.player = (pi, y = 'all') => {
+// the week the player page was opened for (from a matchup): points, projection, stat line, game
+function weekPanel(pi, yr, wk) {
+  const s = SY(yr); wk = +String(wk || '').replace(/^w/, ''); if (!s || !wk) return '';
+  const id = PL[pi][3]; let p = null, tid = null, lg = null, row = null;
+  if (s === liveSeason() && LIVE.games) LIVE.games.filter(g => g.wk === wk).forEach(g => [g.H, g.A].forEach(t => { const q = t.ros.find(z => z.pi === pi || (id && z.id === id)); if (q) { p = q; tid = t.tid; lg = g; } }));
+  if (!p) [s.lineups && s.lineups[wk], s.preview && s.preview[wk]].forEach(src => { if (!src || row) return; Object.entries(src).forEach(([t, rows]) => { const r = !row && rows.find(z => z[0] === pi); if (r) { row = r; tid = +t; } }); });
+  const head = `<h2>Week ${wk} · ${s.year}`;
+  if (!p && !row) return sec(`Week ${wk} · ${s.year}`, empty(`${esc(pn(pi))} was not on a league roster in week ${wk}.`));
+  const pts = p ? p.pts : row[2], proj = p ? p.proj : row[3], line = p ? p.line : row[4], slot = p ? p.slot : row[1];
+  const g = tid != null ? gameAt(s.year, wk, tid) : null, up = (s.upcoming || []).find(u => weeksOf(s, u.p).includes(wk) && (u.h === tid || u.a === tid));
+  const href = lg ? `#/live/game/${lg.H.tid}` : g ? gameLink(g) : up ? `#/preview/${s.year}/${up.p}/${up.h}` : '';
+  const diff = pts != null && proj != null ? pts - proj : null;
+  const big = (v, k, d = '') => `<div class="bign"><div class="v">${v}</div><div class="k">${k}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
+  const status = p && pState(p) !== 'none' ? pStatus(p) : '';
+  return `<section class="sec wkp">${head}${href ? ` <a class="more" href="${href}">${lg ? 'Live matchup' : 'The matchup'} →</a>` : ''}</h2>
+    <div class="bigrow">${big(pts != null ? f2(pts) : '–', 'Points', status)}${big(proj != null ? f2(proj) : '–', 'Projected')}${diff != null ? big(`<span class="${diff >= 0 ? 'pos' : 'negc'}">${sgn(diff, 2)}</span>`, 'vs projection') : ''}${big(isBench(slot) ? 'Bench' : SLOTN[slot] || '–', isBench(slot) ? 'Not started' : 'Started at')}</div>
+    ${line ? `<p class="lede">${esc(line)}</p>` : ''}<div class="row">${tid != null ? tchip(s, tid) : ''}</div></section>`;
+}
+PAGES.player = (pi, y = 'all', wk) => {
   pi = +pi; if (!PL[pi]) return notFound('Player');
+  const wy = y;   // the season asked for, kept for the week panel even when the season picker falls back to all time
   const AA = X.playersAll[pi] || {}, yrs = (AA.seasons || []).slice().sort((a, b) => b - a);
   y = yrs.includes(+y) ? String(y) : 'all';
   const A = y === 'all' ? AA : X.playersBy[y][pi] || {}, W = (playerWeeks()[pi] || []).filter(w => inYear(y, w.s.year));
@@ -276,10 +295,10 @@ PAGES.player = (pi, y = 'all') => {
   const hdr = (PL[pi][3] > 0 ? `<div class="phead"><div class="phbg">${headshot(pi, 200)}</div><div class="phtx"><div class="k">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}</div><h1>${esc(pn(pi))}</h1>${rankTxt ? `<span class="sub">${rankTxt}</span>` : ''}</div></div>`
     : `<div class="ph player">${headshot(pi, 84)}<div><h1>${esc(pn(pi))}</h1><div class="sub">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}${rankTxt ? ' · ' + rankTxt : ''}</div></div></div>`);
   return `${hdr}
+  ${wk ? weekPanel(pi, wy, wk) : ''}
   ${yrs.length > 1 ? `<div class="row">${select('Season', [[`#/player/${pi}/all`, 'All time']].concat(yrs.map(z => [`#/player/${pi}/${z}`, String(z)])), `#/player/${pi}/${y}`)}</div>` : ''}
   ${stats([card('Points on rosters', f2(A.total)), card('Avg started', f2(A.avg)), card('Best week', A.best ? f2(A.best[0]) : '–', A.best ? gameA(playerGame(pi, A.best[1], A.best[2]), `${A.best[1]} wk ${A.best[2]}`) : ''), card('Starts', A.st || 0), card('Bench points', f2(A.bench)), y === 'all' ? card('Seasons', (A.seasons || []).length) : card('Full-season points', f2(SY(y).seasonPts[pi]), 'on and off rosters'), card('Rings', A.rings || 0, 'title-game starts')])}
   ${journey}
-  ${PL[pi] && PL[pi][3] > 0 ? sec('News', `<div class="pnews" data-espn="${PL[pi][3]}"><p class="note">Loading news…</p></div>`) : ''}
   ${espnNow ? sec('On ESPN right now', `<div class="list">${fact('Status', espnNow[0] ? (INJ[espnNow[0]] || [0, espnNow[0][0] + espnNow[0].slice(1).toLowerCase()])[1] : '')}${fact('Rostered in ESPN leagues', espnNow[1] != null ? espnNow[1] + '%' : '')}${fact('Started in ESPN leagues', espnNow[2] != null ? espnNow[2] + '%' : '')}${fact("ESPN's season rank", espnNow[4] ? `${esc(ppos(pi))}${espnNow[4]}${espnNow[5] ? ' · #' + espnNow[5] + ' overall' : ''}` : '')}</div>`, `From ESPN when the site last updated. Only for players on a ${latest.year} roster.`) : ''}
   ${W.length ? sec('Fantasy points timeline', barChart(W.map(w => 'W' + w.wk), [{label: 'Points', color: (v, i) => isBench(W[i].slot) ? C_DIM : C_ACC, vals: W.map(w => w.pts)}], {legend: [[C_ACC, 'Started'], [C_DIM, 'On the bench']], xgroup: W.map(w => String(w.s.year)), xtitle: i => `${W[i].s.year} · week ${W[i].wk}`, rowLabel: (s_, i) => team(W[i].s, W[i].tid).name}), 'Every week this player was on a league roster.') : ''}
   ${seasons.length ? sec('Season by season', table([{t: 'Season'}, {t: 'Team(s)', l: 1}, {t: 'Pts'}, {t: 'Avg started'}, {t: 'Best'}, {t: 'Starts'}, {t: 'Bench'}, {t: 'Full season'}, {t: 'Rank'}, {t: 'All-Pro'}], seasons, {stack: false})) : ''}
@@ -287,5 +306,6 @@ PAGES.player = (pi, y = 'all') => {
     W.slice().reverse().map(w => [{h: gameA(gameAt(w.s.year, w.wk, w.tid), `${w.s.year} · ${w.wk}`), v: w.s.year * 100 + w.wk}, {h: `<b class="${w.proj != null && w.pts != null ? (w.pts >= w.proj ? 'up' : 'down') : ''}">${f2(w.pts)}</b>`, v: w.pts}, {h: `<span class="slot">${SLOTN[w.slot] || '?'}</span>`}, `<span class="sub">${f2(w.proj)}</span>`, `<a href="#/team/${w.s.year}/${w.tid}">${esc(team(w.s, w.tid).name)}</a>`, `<span class="line">${esc(w.line || '')}</span>`])), 'Green beat ESPN\'s projection, red fell short. BN = bench. Tap a week for that game\'s box score.') : ''}
   ${picks.length ? sec('Draft history', table([{t: 'Season'}, {t: 'Team', l: 1}, {t: 'Pick'}, {t: 'Preseason rank'}, {t: 'Value'}], picks.map(q => [q.s.year, tchip(q.s, q.p.team), pickLabel(q.s, q.p) + (q.p.keeper ? ' (keeper)' : '') + (q.p.auto ? ' (auto)' : ''), q.v.rk || '–', vv(q.v.v)]))) : ''}
   ${Object.keys(fr).length ? sec('By manager', table([{t: 'Manager', l: 1}, {t: 'Weeks'}, {t: 'Starts'}, {t: 'Pts started'}, {t: 'Best'}], Object.entries(fr).map(([m, v]) => [mchip(m), v.wk, v.st, f2(v.pts), f2(v.best)]).sort((a, b) => parseFloat(b[3]) - parseFloat(a[3])))) : ''}
-  ${trades.length ? sec('Trades', trades.map(z => tradeCard(z.s, z.t, z.v)).join('')) : ''}`;
+  ${trades.length ? sec('Trades', trades.map(z => tradeCard(z.s, z.t, z.v)).join('')) : ''}
+  ${PL[pi] && PL[pi][3] > 0 ? sec('News', `<div class="pnews" data-espn="${PL[pi][3]}"><p class="note">Loading news…</p></div>`) : ''}`;
 };

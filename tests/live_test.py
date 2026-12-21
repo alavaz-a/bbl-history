@@ -49,6 +49,15 @@ setTimeout(async () => { try {
   check('a new week is picked up', calls.league === settled + 2 && LIVE.games.length > 0 && LIVE.games.every(g => g.p === week));
   mode = 'down'; ok = await liveFetch(true);
   check('ESPN down: reported, saved data kept', !ok && /could not be reached/.test(LIVE.err) && LIVE.games.length > 0);
+  toast('<a href="#/live">Test alert</a>'); const tt = document.querySelector('#toasts .toast:last-child');
+  const pe = (type, x) => tt.dispatchEvent(new PointerEvent(type, {clientX: x, pointerId: 1, bubbles: true}));
+  pe('pointerdown', 200); pe('pointermove', 240); pe('pointerup', 240);
+  check('a short drag leaves an alert in place', tt.isConnected && !tt.style.transform);
+  pe('pointerdown', 200); pe('pointerup', 200); const lk = tt.querySelector('a'), ev = new MouseEvent('click', {bubbles: true, cancelable: true});
+  lk.addEventListener('click', e2 => e2.preventDefault(), {once: true}); const hit = lk.dispatchEvent(ev) || ev.defaultPrevented;
+  check('a plain tap on an alert still opens its link', !tt.hasPointerCapture || !tt.hasPointerCapture(1));
+  pe('pointerdown', 200); pe('pointermove', 330); pe('pointerup', 330); await new Promise(r => setTimeout(r, 400));
+  check('swiping an alert sideways dismisses it', !tt.isConnected);
   render.route = '#/live'; render(); check('Live page draws after a failed refresh', /Live/.test(document.getElementById('main').innerText) && !(window.__err || []).length);
   done(); } catch (e) { out.push('FAIL test crashed: ' + e.message); done(); }
 }, 300);

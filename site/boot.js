@@ -27,9 +27,9 @@ document.body.appendChild(toTop);
 addEventListener('scroll', () => toTop.classList.toggle('show', scrollY > innerHeight * 1.5), {passive: true});
 // phones: press and hold a column title to see what it means (a hold does not sort the table)
 let _lp = 0;
-document.addEventListener('pointerdown', e => { const th = e.target.closest && e.target.closest('th.hasdef'); if (!th || e.pointerType === 'mouse') return;
+document.addEventListener('pointerdown', e => { _lp = 0; const th = e.target.closest && e.target.closest('th.hasdef'); if (!th || e.pointerType === 'mouse') return;
   clearTimeout(_lp); _lp = setTimeout(() => { _lp = -1; toast(`${ic('info')}<span><b>${esc(th.textContent.trim())}</b>: ${esc(th.dataset.def)}</span>`); }, 450); });
-['pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, () => { if (_lp !== -1) clearTimeout(_lp); }));
+['pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, () => { if (_lp !== -1) clearTimeout(_lp); else setTimeout(() => { _lp = 0; }, 600); }));
 addEventListener('scroll', () => { if (_lp !== -1) clearTimeout(_lp); }, {passive: true});
 document.addEventListener('click', e => { if (_lp === -1 && e.target.closest && e.target.closest('th.hasdef')) { e.preventDefault(); e.stopPropagation(); } _lp = 0; }, true);
 render();

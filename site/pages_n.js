@@ -87,10 +87,10 @@ function rosterOwners() {
   Object.entries(s.rosters || {}).forEach(([tid, rows]) => rows.forEach(r => { const id = PL[r[0]] && PL[r[0]][3]; if (id) out[id] = {pi: r[0], m: mgrOf(s, +tid)}; }));
   return out;
 }
-const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60e3); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); };
+const ago = t => { const d = new Date(t); if (!t || isNaN(d)) return ''; const m = Math.round((Date.now() - d) / 60e3); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); };
 async function loadNews(force) {
   if (NEWS.busy || (!force && NEWS.items && Date.now() - NEWS.at < 10 * 60e3)) return;
-  if (location.protocol !== 'https:' && !window.__NEWS_FIXTURE) { NEWS.err = 'News loads on the live site.'; return; }
+  if (location.protocol !== 'https:' && !window.__NEWS_FIXTURE) { NEWS.err = 'News loads on the live site.'; if (render.key === 'news') { render.keep = true; render(); } return; }
   NEWS.busy = true;
   try {
     const d = window.__NEWS_FIXTURE || await getJSON('https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?limit=50');

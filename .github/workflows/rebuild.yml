@@ -44,7 +44,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install requests
+      - run: pip install requests pillow   # pillow: team colors from the logos (build_data.py)
 
       # Works with no cookies if the league is public on ESPN; otherwise set the
       # ESPN_S2 and ESPN_SWID secrets. If it fails, the site is still rebuilt from

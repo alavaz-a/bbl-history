@@ -2,6 +2,10 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'Team colors now come from each team\'s logo (Fat_gezus pink, Tel Aviv gold, and so on) and show on matchups too: colored header cards, a color edge on each team in game cards, and win bars in both teams\' colors.',
+    'Tap a player in a matchup and their page opens with that week on top: points, projection, how they did against it, where they played and their stat line. News is now at the bottom of player pages.',
+    'Swipe pop-ups (red zone, lead changes, sync) sideways to dismiss them; red zone alerts give a short buzz on Android phones.',
+    'Fixes from a review: column explanations no longer show on the wrong columns, an even line reads PK, a long-press no longer blocks the next tap to sort, and the standings streak and moves follow the regular season and ESPN\'s order.',
     'Team pages open with a header in the team\'s color and big scoreboard numbers (record, points, power rank, streak). Standings show win-streak flames, losing-streak snowflakes, a points-by-week trend line, and places gained or lost during the regular season. Player pages open with a big photo header.',
     'Easier to read: brighter gray text and a softer glow on headings; table column titles stay at the top of the screen as you scroll; a dotted underline marks titles you can hover (or press and hold on a phone) to see what they mean; plus and minus numbers are green and red the same way everywhere; a back-to-top button on long pages; and clearer empty spots.',
     'Box scores show the starters\' projected total next to their actual total; matchup previews show points so far next to the projections once games start.',

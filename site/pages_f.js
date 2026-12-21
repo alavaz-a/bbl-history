@@ -12,7 +12,15 @@ function winChance(a, b) {
 // ESPN's live data has it, so every page shows the same number as the Live page
 function gameChance(s, u) {
   const g = s === liveSeason() && LIVE.games ? LIVE.games.find(z => z.p === u.p && z.H.tid === u.h && z.A.tid === u.a) : null, c = g && liveChance(g);
-  return c != null && g ? c : winChance(u.hp, u.ap);
+  if (c != null && g) return c;
+  // saved data with the game under way (hl/al): only the projection still to play can vary
+  const sd = (X.projSpread || {}).sd;
+  if (sd && u.hp != null && u.ap != null && (u.hl != null || u.al != null)) {
+    const rest = Math.max(0, u.hp - (u.hl || 0)) + Math.max(0, u.ap - (u.al || 0)), f = Math.min(1, rest / Math.max(1, u.hp + u.ap));
+    if (f < 0.003) return u.hp > u.ap ? 0.99 : u.hp < u.ap ? 0.01 : 0.5;
+    return Math.min(0.99, Math.max(0.01, normCdf((u.hp - u.ap) / (sd * Math.SQRT2 * Math.sqrt(f)))));
+  }
+  return winChance(u.hp, u.ap);
 }
 const oddsNote = () => X.projSpread ? `Projected points are ESPN's for the lineups set right now. Win chance is our estimate: across ${f0(X.projSpread.n)} past team-weeks, real scores landed about ±${Math.round(X.projSpread.sd)} points from ESPN's projection.` : '';
 
@@ -31,7 +39,7 @@ PAGES.power = (y, w) => {
   const hist = tids.map(t => { const rs = weeks.map(k => rankIn(x.power[k], t)).filter(Boolean); return {t, now: rankIn(x.power[weeks[weeks.length - 1]], t), best: Math.min(...rs), worst: Math.max(...rs), avg: rs.reduce((a, b) => a + b, 0) / rs.length, top: rs.filter(r => r === 1).length}; }).sort((a, b) => a.now - b.now);
   const chart = lineChart(tids.map(t => ({label: team(s, t).name, short: mname(mgrOf(s, t)), color: mcolor(mgrOf(s, t)), pts: weeks.map((k, i) => [i, rankIn(x.power[k], t)])})), weeks.map(k => 'W' + k), {rank: true, max: tids.length, xtitle: i => 'After week ' + weeks[i]});
   return head + `<div class="row">${pick}${select('Week', weeks.slice().reverse().map(k => [`#/power/${s.year}/${k}`, 'After week ' + k]), `#/power/${s.year}/${w}`)}</div>
-  ${sec(`After week ${w}`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}, {t: 'Move'}, {t: 'Record'}], cur.map(([tid, sc, tag], i) => [i + 1, pwChip(s, tid, w, tag), f1(sc), move(tid, i), thru(tid)]), {sort: false}),
+  ${sec(`After week ${w}`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score', def: 'Power score: 45% all-play win %, 25% win %, 30% scoring over the last three weeks.'}, {t: 'Move'}, {t: 'Record'}], cur.map(([tid, sc, tag], i) => [i + 1, pwChip(s, tid, w, tag), f1(sc), move(tid, i), thru(tid)]), {sort: false}),
     'Tap the i beside a team for commentary (not safe for work). Move = places gained or lost since the week before. Our formula: 45% all-play win %, 25% win %, 30% scoring over the last three weeks. Regular season only.')}
   ${weeks.length > 1 ? sec('Rank by week', chart, 'Tap the chart for a week; tap a name to spotlight one team.') : ''}
   ${sec(`${s.year} at a glance`, table([{t: 'Team', l: 1}, {t: 'Latest'}, {t: 'Best'}, {t: 'Worst'}, {t: 'Average'}, {t: 'Weeks at #1'}], hist.map(h => [tchip(s, h.t), h.now, h.best, h.worst, f1(h.avg), h.top])))}`;

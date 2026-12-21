@@ -25,11 +25,11 @@ function matchupPreview(s, g) {   // g may be an upcoming game {p, h, a, tier, h
   const hh = h2hBefore(gm);
   const wc = gameChance(s, g), hPct = wc == null ? null : Math.round(wc * 100);
   const isLive = g.hl != null || g.al != null;
-  const side = (tid, proj, pct, live) => `<div class="pv">${tlogo(s, tid, 30)}<div class="pvn"><b>${esc(team(s, tid).name)}</b><div class="sub">${esc(mname(mgrOf(s, tid)))} · ${recordBefore(s, tid, g.p)} · streak ${teamStreak(s, tid, g.p)}</div></div>${proj != null ? `<div class="pj${pct != null && pct >= 50 ? ' fav' : ''}"><b>${f2(live != null ? live : proj)}</b><span>${live != null ? 'proj ' + f2(proj) + ' · ' : ''}${pct != null ? pct + '% to win' : 'projected'}</span></div>` : ''}</div>`;
+  const side = (tid, proj, pct, live) => `<div class="pv" style="--tc:${tcolor(s, tid)}">${tlogo(s, tid, 30)}<div class="pvn"><b>${esc(team(s, tid).name)}</b><div class="sub">${esc(mname(mgrOf(s, tid)))} · ${recordBefore(s, tid, g.p)} · streak ${teamStreak(s, tid, g.p)}</div></div>${proj != null ? `<div class="pj${pct != null && pct >= 50 ? ' fav' : ''}"><b>${f2(live != null ? live : proj)}</b><span>${live != null ? 'proj ' + f2(proj) + ' · ' : ''}${pct != null ? pct + '% to win' : 'projected'}</span></div>` : ''}</div>`;
   // an upcoming game opens its preview; a finished one opens its box score
   const ui = (s.upcoming || []).indexOf(g), dg = ui < 0 ? G.find(z => z.s === s && z.p === g.p && z.h === g.h && z.a === g.a) : null;
   const href = ui >= 0 ? `#/preview/${s.year}/${g.p}/${g.h}` : dg ? gameLink(dg) : '', tag = href ? 'a' : 'div';
-  return `<${tag} class="preview"${href ? ` href="${href}"` : ''}>${g.tier && g.tier !== 'NONE' ? `<span class="tag">${periodLabel(s, g.p, g.tier, g)}${isLive ? ' · <span class="lv">live</span>' : g.hp != null ? ' · projected points' : ''}</span>` : ''}${side(g.h, g.hp, hPct, isLive ? g.hl || 0 : null)}${hPct != null ? `<div class="wp" role="img" aria-label="Win chance ${hPct}% to ${100 - hPct}%"><i style="width:${hPct}%"></i></div>` : ''}${side(g.a, g.ap, hPct == null ? null : 100 - hPct, isLive ? g.al || 0 : null)}${!isLive && betLine(g.hp, g.ap) ? `<div class="sub bline">Line: ${lineText(s, betLine(g.hp, g.ap), g.h, g.a)}</div>` : ''}<div class="sub">Head to head: ${rec(hh.w, hh.l, hh.t)}${hh.streak ? ' · ' + esc(mname(gm.hm)) + ' streak ' + hh.streak : ''}${hh.last ? ` · last met ${hh.last.o.y} ${gameWhen(hh.last.o.s, hh.last.o.p, hh.last.o.tier, hh.last.o)}: ${f2(hh.last.ms)}–${f2(hh.last.os)}` : ''}</div>${ui >= 0 ? '<span class="pvgo">Lineups and projections →</span>' : ''}</${tag}>`;
+  return `<${tag} class="preview"${href ? ` href="${href}"` : ''}>${g.tier && g.tier !== 'NONE' ? `<span class="tag">${periodLabel(s, g.p, g.tier, g)}${isLive ? ' · <span class="lv">live</span>' : g.hp != null ? ' · projected points' : ''}</span>` : ''}${side(g.h, g.hp, hPct, isLive ? g.hl || 0 : null)}${hPct != null ? `<div class="wp"${wpStyle(s, g.h, g.a)} role="img" aria-label="Win chance ${hPct}% to ${100 - hPct}%"><i style="width:${hPct}%"></i></div>` : ''}${side(g.a, g.ap, hPct == null ? null : 100 - hPct, isLive ? g.al || 0 : null)}${!isLive && betLine(g.hp, g.ap) ? `<div class="sub bline">Line: ${lineText(s, betLine(g.hp, g.ap), g.h, g.a)}</div>` : ''}<div class="sub">Head to head: ${rec(hh.w, hh.l, hh.t)}${hh.streak ? ' · ' + esc(mname(gm.hm)) + ' streak ' + hh.streak : ''}${hh.last ? ` · last met ${hh.last.o.y} ${gameWhen(hh.last.o.s, hh.last.o.p, hh.last.o.tier, hh.last.o)}: ${f2(hh.last.ms)}–${f2(hh.last.os)}` : ''}</div>${ui >= 0 ? '<span class="pvgo">Lineups and projections →</span>' : ''}</${tag}>`;
 }
 PAGES.games = (y, p, scope = 'all') => {
   const s = SY(y) || latest; y = s.year; scope = yearOf(scope);
@@ -70,13 +70,13 @@ PAGES.game = (y, i) => {
   const wkAvg = (() => { const sc = G.filter(z => z.s === s && z.p === g.p).flatMap(z => [z.hs, z.as]); return sc.reduce((a, b) => a + b, 0) / sc.length; })();
   const apW = tid => { const r = (x.tw[tid] || []).find(z => z.wk === g.p); return r && g.reg ? rec(r.apW, r.apL, r.apT) : '–'; };
   const head = side => { const tid = side === 'h' ? g.h : g.a, sc = side === 'h' ? g.hs : g.as, t = team(s, tid);
-    return `<a class="mh ${won === side ? 'w' : ''}" href="#/team/${y}/${tid}">${tlogo(s, tid, 54)}<b>${esc(t.name)}</b><span class="sub">${esc(mname(t.owner))} · ${rec(t.w, t.l, t.t)}</span><span class="big">${f2(sc)}</span></a>`; };
+    return `<a class="mh ${won === side ? 'w' : ''}" style="--tc:${tcolor(s, tid)}" href="#/team/${y}/${tid}">${tlogo(s, tid, 54)}<b>${esc(t.name)}</b><span class="sub">${esc(mname(t.owner))} · ${rec(t.w, t.l, t.t)}</span><span class="big">${f2(sc)}</span></a>`; };
   const cmp = (label, a, b, better) => { const an = num(a), bn = num(b); const hw = better && an != null && bn != null ? (better === 'hi' ? an > bn : an < bn) : false, aw = better && an != null && bn != null ? (better === 'hi' ? bn > an : bn < an) : false;
     return `<div class="cr"><span class="${hw ? 'best' : ''}">${a}</span><span class="k">${label}</span><span class="${aw ? 'best' : ''}">${b}</span></div>`; };
   const hA = teamAvg(g.h), aA = teamAvg(g.a);
   const comp = `<div class="cmp">${[
     cmp('Points', f2(g.hs), f2(g.as), 'hi'),
-    (l => l ? `<div class="cr bl2"><span>${l.fav === 'h' ? `−${l.spread.toFixed(1)}` : l.spread ? `+${l.spread.toFixed(1)}` : 'PK'}</span><span class="k">Line · O/U ${l.total.toFixed(1)}</span><span>${l.fav === 'a' ? `−${l.spread.toFixed(1)}` : l.spread ? `+${l.spread.toFixed(1)}` : 'PK'}</span></div><div class="cr"><span></span><span class="k">${l.spread ? `Favorite ${l.cover === 'covered' ? 'covered' : l.cover === 'push' ? 'pushed' : l.won ? 'won, did not cover' : 'lost'}` : 'Pick\'em'} · ${l.ou === 'over' ? 'went over' : l.ou === 'under' ? 'stayed under' : 'push on the total'}</span><span></span></div>` : '')(gameLine(g)),
+    (l => l ? `<div class="cr bl2"><span>${!l.spread ? 'PK' : l.fav === 'h' ? `−${l.spread.toFixed(1)}` : `+${l.spread.toFixed(1)}`}</span><span class="k">Line · O/U ${l.total.toFixed(1)}</span><span>${!l.spread ? 'PK' : l.fav === 'a' ? `−${l.spread.toFixed(1)}` : `+${l.spread.toFixed(1)}`}</span></div><div class="cr"><span></span><span class="k">${l.spread ? `Favorite ${l.cover === 'covered' ? 'covered' : l.cover === 'push' ? 'pushed' : l.won ? 'won, did not cover' : 'lost'}` : 'Pick\'em'} · ${l.ou === 'over' ? 'went over' : l.ou === 'under' ? 'stayed under' : 'push on the total'}</span><span></span></div>` : '')(gameLine(g)),
     cmp('Matchup share', pc(gs.share && gs.share[0]), pc(gs.share && gs.share[1]), 'hi'),
     gs.rank && gs.rank[0] ? cmp('Week rank', '#' + gs.rank[0], '#' + gs.rank[1], 'lo') : '',
     hA ? cmp('vs own average', sgn(100 * (g.hs - hA * wks.length) / (hA * wks.length)) + '%', sgn(100 * (g.as - aA * wks.length) / (aA * wks.length)) + '%', 'hi') : '',
@@ -85,7 +85,9 @@ PAGES.game = (y, i) => {
     cmp('Best possible', f2(gs.opt && gs.opt[0]), f2(gs.opt && gs.opt[1])),
     g.reg ? cmp('All-play this week', apW(g.h), apW(g.a)) : ''].join('')}</div>`;
   const lineups = wks.map(w => { const L = s.lineups[w] || {};
+    PCTX = `/${y}/w${w}`;   // player links open on this week
     return `${wks.length > 1 ? `<h3>Week ${w}</h3>` : ''}<div class="lineups"><div>${tchip(s, g.h)}${lineupTable(s, L[g.h] || [], 'Pts', true)}</div><div>${tchip(s, g.a)}${lineupTable(s, L[g.a] || [], 'Pts', true)}</div></div>`; }).join('');
+  PCTX = '';
   const posRows = gs.pos ? ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'].map(p => [p, f2(gs.pos[0][p] || 0), f2(gs.pos[1][p] || 0)]) : [];
   // rivalry (manager level, all-time)
   const pairs = G.filter(z => (z.hm === g.hm && z.am === g.am) || (z.hm === g.am && z.am === g.hm)).sort((a, b) => a.y - b.y || a.p - b.p);
@@ -215,7 +217,7 @@ PAGES.recap = (y, p, bt) => {
   ${sec('Matchup recaps', wg.map(story).join(''))}
   ${bestOfWeek(s, p, bt)}
   ${wg[0].reg ? `<div class="two">${sec(`Standings after week ${p}`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'W–L'}, {t: 'PF'}], st.map(([t, r], i) => [i + 1, tchip(s, t), rec(r.w, r.l, r.t), f2(r.pf)]), {sort: false}))}
-  ${pw ? sec('Power rankings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score'}], pw.map(([t, v, tag], i) => [i + 1, pwChip(s, t, p, tag), f1(v)]), {sort: false}), 'Tap the i for commentary.') : ''}</div>
+  ${pw ? sec('Power rankings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score', def: 'Power score: 45% all-play win %, 25% win %, 30% scoring over the last three weeks.'}], pw.map(([t, v, tag], i) => [i + 1, pwChip(s, t, p, tag), f1(v)]), {sort: false}), 'Tap the i for commentary.') : ''}</div>
   ${sec('All-play standings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'All-play'}], st.slice().sort((a, b) => b[1].apW - a[1].apW).map(([t, r], i) => [i + 1, tchip(s, t), rec(r.apW, r.apL)]), {sort: false}))}` : ''}
   ${nextGames.length ? sec(`Next up: ${periodLabel(s, nextP, nextGames[0].tier)}`, `<div class="games">${nextGames.map(u => matchupPreview(s, u)).join('')}</div>`) : ''}
   </div>`;

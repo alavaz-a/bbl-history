@@ -6,7 +6,7 @@ optionally <season>/players.json (ESPN's public player list, for names).
 
 Only first names of managers are published, and ESPN account IDs are replaced
 by short ids (m1, m2...)."""
-import datetime, hashlib, json, math, os, sys
+import datetime, hashlib, json, math, os, re, sys
 from pathlib import Path
 from collections import defaultdict
 
@@ -33,6 +33,82 @@ def local_logo(url):
     if url in LOGOS:
         return "logos/" + LOGOS[url] if LOGOS[url] else None
     return url
+
+# ---- each team's color, taken from its logo (team headers, matchups, charts)
+_COLORS = {}
+def _vivid(rgb):
+    """Lift a color until it reads on the near-black pages: at least middling lightness, kept hue."""
+    import colorsys
+    h, l, sat = colorsys.rgb_to_hls(*(c / 255 for c in rgb))
+    l = min(max(l, 0.55), 0.72); sat = max(sat, 0.45) if sat > 0.12 else sat
+    return "#%02x%02x%02x" % tuple(round(c * 255) for c in colorsys.hls_to_rgb(h, l, sat))
+def _score(rgb):
+    """How much a color looks like 'the' color of a logo: saturated and not too dark or pale."""
+    import colorsys
+    h, l, sat = colorsys.rgb_to_hls(*(c / 255 for c in rgb))
+    return sat * (1 - abs(l - 0.5) * 1.4)
+def _weight(rgb):
+    """Pixel weight for photo logos: strong colors count most; skin-like tones (faces fill most
+    photo logos) count little, so a shirt, cap or crown sets the team color."""
+    import colorsys
+    h, l, sat = colorsys.rgb_to_hls(*(c / 255 for c in rgb))
+    skin = 0.0 <= h <= 0.11 and 0.12 <= sat <= 0.62 and 0.25 <= l <= 0.8
+    return (sat * (1 - abs(l - 0.5) * 0.9)) ** 2 * (0.12 if skin else 1.0)
+SILVER = "#c3cbc6"   # logos with no real color (black and white art)
+# Photo logos are ambiguous to measure (faces, backgrounds), so these were picked by eye from each
+# picture, 2026-12-20. Keys are the saved file names in backups/logos; new logos are measured.
+LOGO_COLORS = {
+    "ed94468adc42.jpg": "#f2742b",   # SkCTEbo: orange hoodie
+    "a426cf9627e0.jpg": "#e3c25a",   # Tel Aviv Shylocks: gold crown
+    "799c88b66cd0.jpg": "#f0603a",   # Bustin Cider: orange-red shirt
+    "0f97a8805d31.jpg": "#5b82d8",   # G's spot: navy shirt, lifted
+    "4c9eee595b0b.jpg": "#d6b77a",   # Chimpin' ain't easy: tan cowboy hat
+    "9b97bc72f9fa.jpg": "#e0383b",   # FREAKO NICO: Texans red
+    "c9190af9b197.jpg": "#e0383b",   # Strouds Angels: Texans red
+    "a3cee0468198.jpg": "#4f63dc",   # Vice President Trump: blue suit and tie
+    "aebdd41f858c.jpg": SILVER,      # Najeesaki Hiroshimas / Jahmyroshima: black-and-white cloud
+}
+def logo_color(logo):
+    """The main color of a team logo (hex), or None. SVG stock art: its most colorful fill.
+    Image files: the most common colorful shade among the pixels (white, black and grays ignored)."""
+    if not logo:
+        return None
+    if logo in _COLORS:
+        return _COLORS[logo]
+    if logo.startswith("logos/") and logo[6:] in LOGO_COLORS:
+        return LOGO_COLORS[logo[6:]]
+    col = None
+    try:
+        if logo.endswith(".svg"):
+            import requests
+            svg = requests.get(logo, timeout=20).text
+            fills = re.findall(r'(?:fill|stop-color)[:=]"?\s*#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b', svg)
+            hex6 = lambda f: "".join(ch * 2 for ch in f) if len(f) == 3 else f
+            rgbs = [tuple(int(hex6(f)[i:i + 2], 16) for i in (0, 2, 4)) for f in fills]
+            rgbs = [c for c in rgbs if _score(c) > 0.12]
+            if rgbs:
+                col = _vivid(max(rgbs, key=_score))
+        else:
+            from PIL import Image
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "backups", logo) if logo.startswith("logos/") else None
+            if path and os.path.exists(path):
+                im = Image.open(path).convert("RGB").resize((64, 64))
+                buckets = {}
+                for c in im.getdata():
+                    if _weight(c) < 0.01:
+                        continue   # whites, blacks and grays say little about a logo's color
+                    k = tuple(v // 24 for v in c)
+                    b = buckets.setdefault(k, [0, 0, 0, 0]); b[0] += 1; b[1] += c[0]; b[2] += c[1]; b[3] += c[2]
+                if buckets:
+                    k, b = max(buckets.items(), key=lambda kv: kv[1][0] * _weight(tuple(v * 24 + 12 for v in kv[0])))
+                    if b[0] >= 16:   # at least ~0.4% of the picture
+                        col = _vivid((b[1] // b[0], b[2] // b[0], b[3] // b[0]))
+    except Exception as e:
+        print("  logo color: could not read", logo[:60], e)
+    if col is None and logo.startswith("logos/"):
+        col = SILVER   # a picture with no strong color: neutral silver
+    _COLORS[logo] = col
+    return col
 
 def pidx(pid, info):
     """Index of a player in PLAYERS; info is (name, pos, nfl). Later seasons win."""
@@ -121,7 +197,7 @@ def load_season(folder):
         teams[t["id"]] = dict(id=t["id"], name=team_name(t), abbrev=t.get("abbrev"), owner=owner,
             w=rec.get("wins", 0), l=rec.get("losses", 0), t=rec.get("ties", 0),
             pf=round(rec.get("pointsFor", 0), 2), pa=round(rec.get("pointsAgainst", 0), 2),
-            rank=t.get("rankCalculatedFinal") or None, seed=t.get("playoffSeed"), logo=local_logo(t.get("logo")),
+            rank=t.get("rankCalculatedFinal") or None, seed=t.get("playoffSeed"), logo=local_logo(t.get("logo")), color=logo_color(local_logo(t.get("logo"))),
             tc=dict(adds=tc.get("acquisitions", 0), drops=tc.get("drops", 0), trades=tc.get("trades", 0),
                     moves=tc.get("moveToActive", 0), ir=tc.get("moveToIR", 0)))
 

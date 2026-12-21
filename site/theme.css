@@ -418,3 +418,13 @@ body.tv #totop{display:none}
 .phbg .av b{display:none}.phbg .av img{object-fit:contain;object-position:right bottom;transform:none;padding:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%)}
 .phtx{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-height:200px;padding:20px;max-width:70%}.phtx h1{font-size:40px;text-shadow:0 2px 14px rgba(0,0,0,.8);overflow-wrap:anywhere}.phtx .k{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
 @media (max-width:640px){.phead,.phtx{min-height:170px}.phtx{padding:16px;max-width:78%}.phtx h1{font-size:30px}.phbg{width:62%}}
+/* ---------- Team colors on matchups (each team's logo color, --tc) ---------- */
+#main .mh[style*="--tc"]{border-color:color-mix(in srgb,var(--tc) 40%,transparent);background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--tc) 22%,transparent),transparent 70%),var(--s1)}
+#main .mh.w[style*="--tc"]{border-color:var(--tc);box-shadow:var(--hi),0 0 24px color-mix(in srgb,var(--tc) 28%,transparent)}
+:is(.gs,.pv,.lrow)[style*="--tc"]{box-shadow:inset 3px 0 0 var(--tc);padding-left:10px;border-radius:2px}
+.wp[style*="--hc"]{background:color-mix(in srgb,var(--ac) 55%,#000)}.wp[style*="--hc"] i{background:var(--hc);box-shadow:0 0 8px color-mix(in srgb,var(--hc) 50%,transparent)}
+.toast{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+/* sticky-header tables: clip to the rounded corners without becoming a scroller (sticky still works) */
+.tw.fit{overflow:clip}
+/* a player with no photo after all: the plain size */
+.phead:not(:has(.phbg img)){min-height:0}.phead:not(:has(.phbg img)) .phtx{min-height:0;max-width:none}.phead:not(:has(.phbg img)) .phbg{display:none}

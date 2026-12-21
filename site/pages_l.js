@@ -186,6 +186,16 @@ function toggleAlerts() { try { localStorage.setItem('bbl-alerts', alertsOn() ? 
 function toast(html, kind = '') {
   let box = $('#toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
   const t = document.createElement('div'); t.className = 'toast ' + kind; t.innerHTML = html; box.appendChild(t);
+  if (kind === 'rz' && navigator.vibrate) try { navigator.vibrate([60, 40, 60]); } catch (e) {}   // a short buzz for red zone alerts (Android; iPhones do not allow it)
+  // swipe sideways to dismiss (finger or mouse); a short drag snaps back, and a swipe is not a tap on the link
+  let x0 = null, dx = 0;
+  t.addEventListener('pointerdown', e => { x0 = e.clientX; dx = 0; t.style.transition = 'none'; });
+  t.addEventListener('pointermove', e => { if (x0 == null) return; dx = e.clientX - x0; if (Math.abs(dx) > 8 && !t.hasPointerCapture(e.pointerId)) try { t.setPointerCapture(e.pointerId); } catch (er) {} t.style.transform = `translateX(${dx}px)`; t.style.opacity = String(Math.max(0.15, 1 - Math.abs(dx) / 220)); });
+  const end = () => { if (x0 == null) return; x0 = null; t.style.transition = '';
+    if (Math.abs(dx) > 70) { t.style.transform = `translateX(${dx > 0 ? 420 : -420}px)`; t.style.opacity = '0'; setTimeout(() => t.remove(), 260); }
+    else { t.style.transform = ''; t.style.opacity = ''; } };
+  t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
+  t.addEventListener('click', e => { if (Math.abs(dx) > 8) { e.preventDefault(); e.stopPropagation(); } }, true);
   setTimeout(() => t.classList.add('out'), 7000); setTimeout(() => t.remove(), 7600);
   while (box.children.length > 4) box.firstChild.remove();
 }
@@ -370,13 +380,13 @@ function liveUpdated() {
 function liveCard(s, g, big) {
   const wc = liveChance(g), hp = wc == null ? null : Math.round(wc * 100), over = liveOver(g);
   const row = (t, pct) => { const c = counts(t), lead = (t === g.H ? g.H.pts > g.A.pts : g.A.pts > g.H.pts);
-    return `<div class="lrow${lead ? ' lead' : ''}">${tlogo(s, t.tid, big ? 52 : 34)}<span class="lname"><b>${esc(team(s, t.tid).name)}</b><span class="sub">${esc(mname(mgrOf(s, t.tid)))}${LIVE.nfl && !over ? ` · ${c.pre} to play · ${c.in} playing` : ''}</span></span>
+    return `<div class="lrow${lead ? ' lead' : ''}" style="--tc:${tcolor(s, t.tid)}">${tlogo(s, t.tid, big ? 52 : 34)}<span class="lname"><b>${esc(team(s, t.tid).name)}</b><span class="sub">${esc(mname(mgrOf(s, t.tid)))}${LIVE.nfl && !over ? ` · ${c.pre} to play · ${c.in} playing` : ''}</span></span>
       <span class="lsc"><b>${f2(t.pts)}</b><span class="sub">${over ? '' : t.proj != null ? 'proj ' + f2(t.proj) : ''}${pct != null && !over ? ` · <span class="${pct >= 50 ? 'pos' : ''}">${pct}%</span>` : ''}</span></span></div>`; };
   const onNow = big ? g.H.ros.concat(g.A.ros).filter(p => !isBench(p.slot) && pState(p) === 'in').sort((a, b) => b.pts - a.pts).slice(0, 4) : [];
   const bl = betLine(g.H.proj0, g.A.proj0);
   return `<a class="lcard${over ? ' over' : ''}" href="#/live/game/${g.H.tid}"><span class="tag">${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}${bl ? ` · <span class="bline">${lineText(s, bl, g.H.tid, g.A.tid)}</span>` : ''}</span>
     ${row(g.H, hp)}${row(g.A, hp == null ? null : 100 - hp)}
-    ${hp != null ? `<div class="wp${big ? ' big' : ''}" role="img" aria-label="Win chance ${hp}% to ${100 - hp}%"><i style="width:${hp}%"></i></div>` : ''}
+    ${hp != null ? `<div class="wp${big ? ' big' : ''}"${wpStyle(s, g.H.tid, g.A.tid)} role="img" aria-label="Win chance ${hp}% to ${100 - hp}%"><i style="width:${hp}%"></i></div>` : ''}
     ${onNow.length ? `<div class="onnow">${onNow.map(p => `<span>${esc(shortName(p.name))} <b>${f2(p.pts)}</b></span>`).join('')}</div>` : ''}</a>`;
 }
 
@@ -469,12 +479,12 @@ function liveGame(h) {
   const s = liveSeason(), g = liveGames().find(z => z.H.tid === h || z.A.tid === h); if (!s || !liveGames().length) return liveNone();
   if (!g) return `<div class="ph"><h1>Live</h1></div><p class="lede">${s.teams.some(t => t.id === h) ? `${esc(team(s, h).name)} has no game this week${team(s, h).seed && team(s, h).seed <= 2 ? ' (a first-round bye)' : ''}.` : 'That team is not playing this week.'}</p>${sec('Games this week', `<div class="lgames">${liveGames().map(z => liveCard(s, z)).join('')}</div>`)}`;
   const wc = liveChance(g), hp = wc == null ? null : Math.round(wc * 100), over = liveOver(g);
-  const head = (t, pct) => `<a class="mh${pct != null && pct >= 50 ? ' w' : ''}" href="#/team/${s.year}/${t.tid}">${tlogo(s, t.tid, 54)}<b>${esc(team(s, t.tid).name)}</b><span class="sub">${esc(mname(mgrOf(s, t.tid)))}</span><span class="big">${f2(t.pts)}</span></a>`;
+  const head = (t, pct) => `<a style="--tc:${tcolor(s, t.tid)}" class="mh${pct != null && pct >= 50 ? ' w' : ''}" href="#/team/${s.year}/${t.tid}">${tlogo(s, t.tid, 54)}<b>${esc(team(s, t.tid).name)}</b><span class="sub">${esc(mname(mgrOf(s, t.tid)))}</span><span class="big">${f2(t.pts)}</span></a>`;
   const cH = counts(g.H), cA = counts(g.A);
   const cmp = [g.H.proj != null && !over ? cmpRow('Live projection', f2(g.H.proj), f2(g.A.proj), 'hi') : '', hp != null && !over ? cmpRow('Win chance', hp + '%', (100 - hp) + '%', 'hi', hp, 100 - hp) : '',
     LIVE.nfl ? cmpRow('Yet to play', cH.pre, cA.pre) + cmpRow('Playing now', cH.in, cA.in) + cmpRow('Done', cH.post, cA.post) : ''].join('');
   const cell = (p, o, side) => { if (!p) return `<div class="pc ${side}"></div>`; const tag = p.pi != null ? 'a' : 'div';
-    return `<${tag} class="pc ${side}${o && p.pts > o.pts ? ' up' : ''}${pState(p) === 'in' ? ' on' : ''}"${p.pi != null ? ` href="#/player/${p.pi}"` : ''}>${lhead(p, 30)}<span class="pcn"><b>${esc(shortName(p.name))}</b><span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · '}${pStatus(p, true)}</span>${p.line ? `<span class="pcl">${esc(p.line)}</span>` : pState(p) === 'pre' && pGame(p).wx ? `<span class="pcl">${esc(pGame(p).wx)}</span>` : ''}</span><span class="pcv">${f2(p.pts)}${p.proj != null ? `<small>${f2(p.proj)}</small>` : ''}</span></${tag}>`; };
+    return `<${tag} class="pc ${side}${o && p.pts > o.pts ? ' up' : ''}${pState(p) === 'in' ? ' on' : ''}"${p.pi != null ? ` href="#/player/${p.pi}/${s.year}/w${g.wk}"` : ''}>${lhead(p, 30)}<span class="pcn"><b>${esc(shortName(p.name))}</b><span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · '}${pStatus(p, true)}</span>${p.line ? `<span class="pcl">${esc(p.line)}</span>` : pState(p) === 'pre' && pGame(p).wx ? `<span class="pcl">${esc(pGame(p).wx)}</span>` : ''}</span><span class="pcv">${f2(p.pts)}${p.proj != null ? `<small>${f2(p.proj)}</small>` : ''}</span></${tag}>`; };
   // pair the two lineups slot by slot, so an empty slot on one side leaves a gap instead of shifting every row
   const slots = [...new Set(starters(g.H).concat(starters(g.A)).map(p => p.slot))].sort((a, b) => slotRank(a) - slotRank(b));
   const duel = slots.flatMap(sl => { const hs = starters(g.H).filter(p => p.slot === sl), as = starters(g.A).filter(p => p.slot === sl);
@@ -484,7 +494,7 @@ function liveGame(h) {
   const prev = (s.upcoming || []).some(u => u.p === g.p && u.h === g.H.tid);
   return `<div class="tagline">${s.year} · ${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}</div>
   <div class="mhead">${head(g.H, hp)}<span class="vs">vs</span>${head(g.A, hp == null ? null : 100 - hp)}</div>
-  ${hp != null && !over ? `<div class="wp big" role="img" aria-label="Win chance ${hp}% to ${100 - hp}%"><i style="width:${hp}%"></i></div>` : ''}
+  ${hp != null && !over ? `<div class="wp big"${wpStyle(s, g.H.tid, g.A.tid)} role="img" aria-label="Win chance ${hp}% to ${100 - hp}%"><i style="width:${hp}%"></i></div>` : ''}
   <p class="note">${liveUpdated()}</p>
   ${cmp ? `<div class="cmp">${cmp}</div>` : ''}
   ${sec('Player by player', `<div class="duel">${duel}</div>`, 'Points so far, with ESPN\'s projection under them. Green = the higher score in that slot; a glowing row is on the field now.')}

@@ -115,6 +115,12 @@ function logoOf(s, t) {
   }
   return best;
 }
+// a team's color, taken from the logo shown for it (build_data.py logo_color); silver when none
+const LOGO_COLOR = {}; S.forEach(z => z.teams.forEach(t => { if (t.logo && t.color) LOGO_COLOR[t.logo] = t.color; }));
+const tcolor = (s, tid) => { const t = team(s, tid), l = logoOf(s, t); return (l && LOGO_COLOR[l]) || t.color || '#c3cbc6'; };
+// a win-chance bar in the two teams' colors
+const wpStyle = (s, h, a) => { const hc = tcolor(s, h), ac = tcolor(s, a), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), near = /^#[0-9a-f]{6}$/i.test(hc) && /^#[0-9a-f]{6}$/i.test(ac) && rgb(hc).reduce((q, v, i) => q + Math.abs(v - rgb(ac)[i]), 0) < 90;
+  return ` style="--hc:${hc};--ac:${near ? '#5c6660' : ac}"`; };   // two close colors: the away side in gray, so the bar still reads
 function tlogo(s, tid, size = 32) {
   const t = team(s, tid);
   const ini = (t.abbrev || t.name || '?').slice(0, 4);
@@ -131,7 +137,8 @@ function mlogo(m, size = 28) { const [s, tid] = mteam(m); return tid == null ? '
 // ---------------------------------------------------------------- small components
 const mlink = m => `<a class="ml" href="#/manager/${m}">${esc(mname(m))}</a>`;
 const tlink = (s, tid) => `<a href="#/team/${s.year}/${tid}">${esc(team(s, tid).name)}</a>`;
-const plink = pi => `<a href="#/player/${pi}">${esc(pn(pi))}</a>`;
+let PCTX = '';   // '/year/wN' while a matchup page builds its links: the player page then opens on that week
+const plink = pi => `<a href="#/player/${pi}${PCTX}">${esc(pn(pi))}</a>`;
 function tchip(s, tid, extra = '') {
   return `<span class="chip${mgrOf(s, tid) === render.me ? ' me' : ''}">${tlogo(s, tid)}<span class="ct"><span class="cn">${tlink(s, tid)}</span><span class="sub">${mlink(mgrOf(s, tid))}${extra}</span></span></span>`;
 }
@@ -185,7 +192,8 @@ function table(cols, rows, opts = {}) {
   if (!rows.length) return empty(opts.empty || 'Nothing here yet.');
   const lab = cols.map(c => esc(String(c.t).replace(/<[^>]+>/g, '')));
   const hide = new Set(opts.phoneHide || []);   // columns left out on phones
-  const th = cols.map((c, i) => { const d = GLOSS[String(c.t).replace(/<[^>]+>/g, '').trim()]; return `<th class="${c.l ? 'l' : ''}${d ? ' hasdef' : ''}${hide.has(i) ? ' phx' : ''}" data-i="${i}"${d ? ` title="${esc(d)}" data-def="${esc(d)}"` : ''}>${c.t}</th>`; }).join('');
+  // column meaning: the column's own def (or def: false for none), else the shared GLOSS entry
+  const th = cols.map((c, i) => { const d = c.def === false ? '' : c.def || GLOSS[String(c.t).replace(/<[^>]+>/g, '').trim()]; return `<th class="${c.l ? 'l' : ''}${d ? ' hasdef' : ''}${hide.has(i) ? ' phx' : ''}" data-i="${i}"${d ? ` title="${esc(d)}" data-def="${esc(d)}"` : ''}>${c.t}</th>`; }).join('');
   const html = c => String(c && typeof c === 'object' && 'h' in c ? c.h : c);
   // phones: a table with three or more team/manager columns reads better as one card per row
   const stack = opts.stack ?? rows[0].filter(c => html(c).includes('class="chip"')).length > 2;
@@ -443,7 +451,7 @@ const entryGame = e => e && e.tid != null && !e.add && !e.gave ? gameAt(e.y, e.w
 const earnedGame = e => e && e.wk ? gameAt(e.y, e.wk, e.tid != null ? e.tid : e.m) : null;
 function gameCard(g, tag) {
   const s = g.s, hw = g.win === 'HOME', aw = g.win === 'AWAY';
-  const side = (tid, sc, w) => `<div class="gs ${w ? 'w' : ''}">${tlogo(s, tid, 26)}<span class="gn"><span>${esc(team(s, tid).name)}</span><span class="sub">${esc(mname(mgrOf(s, tid)))}</span></span><b>${f2(sc)}</b></div>`;
+  const side = (tid, sc, w) => `<div class="gs ${w ? 'w' : ''}" style="--tc:${tcolor(s, tid)}">${tlogo(s, tid, 26)}<span class="gn"><span>${esc(team(s, tid).name)}</span><span class="sub">${esc(mname(mgrOf(s, tid)))}</span></span><b>${f2(sc)}</b></div>`;
   return `<a class="game" href="${gameLink(g)}">${tag ? `<span class="tag">${tag}</span>` : ''}${side(g.h, g.hs, hw)}${side(g.a, g.as, aw)}</a>`;
 }
 // record entry -> description of who/when
@@ -506,7 +514,7 @@ function render() {
   const fn = PAGES[key] || PAGES.home;
   const y = render.keep && key === render.key ? scrollY : !render.nav && SCROLL[location.hash] != null ? SCROLL[location.hash] : 0;
   let html;
-  CH.length = 0;
+  CH.length = 0; PCTX = '';
   render.me = me();
   try { html = fn(...parts.slice(1)); }
   catch (err) { console.error(err); html = `<div class="sec"><h2>Something went wrong</h2><p class="note">${esc(err.message)}</p><p><a href="#/">Back to home</a></p></div>`; window.__err = (window.__err || []).concat(String(err && err.stack || err)); }

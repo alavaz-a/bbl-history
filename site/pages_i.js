@@ -40,7 +40,6 @@ function bestOfWeek(s, p, tid) {
   return sec('Best possible lineups', `<div class="row">${pickT}</div>` + wks.map(one).join(''), 'With hindsight. FLEX is the best leftover running back, receiver or tight end.');
 }
 
-// ================================================================ CHAMPIONSHIP BELT
 // ================================================================ REDRAFT BOARD
 // Each season's draft done again with hindsight. Players are ranked by value over a replacement
 // at their position (season points minus what the best freely available player at that position

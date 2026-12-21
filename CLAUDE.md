@@ -145,6 +145,12 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    games from the saved lineups; `linesSummary` on Gamecenter) and News (`#/news/all|league|mine`
    from ESPN's NFL news, `rosterOwners()` tags league players; `fillPlayerNews` adds a player's own
    news on player pages). Weather: `wx` in parseNfl (forecast or Dome, pre-game only).
+   Team colors: build_data.py `logo_color()` reads each logo (SVG fills, or Pillow for saved photos;
+   `LOGO_COLORS` holds by-eye picks for photo logos, keyed by saved file name; add one when a team
+   uploads a new photo). The site uses `tcolor(s, tid)` (follows the logo shown) for team headers and
+   matchups (`--tc` on .mh/.gs/.pv/.lrow, `wpStyle` win bars); charts keep `mcolor` (manager colors).
+   Player links can carry a week: `PCTX` ('/year/wN', set by box scores; preview and live cells add it)
+   and `#/player/pi/year/wN` opens with `weekPanel` on top. Columns take `def: '…'` or `def: false`.
    Design helpers (core.js): `spark()` trend lines, `streakTag()` (flame 3+ wins, snowflake 3+
    losses), `moveTag()`, `table(..., {phoneHide: [i]})` to drop a column on phones, `GLOSS` column
    meanings (dotted underline; press and hold on phones), `GOODCOLS` green/red signed numbers.
