@@ -40,7 +40,7 @@ function rivalryIndex() {
   const me = render.me, mine = me ? all.filter(v => v.a === me || v.b === me) : [];
   const top = all.slice(0, 3).map((v, i) => `<a class="award${i ? '' : ' win'}" href="#/rivalry/${v.a}/${v.b}">${ic('flame')}<div><div class="k">#${i + 1} · ${beefWord(v.beef)} · ${v.beef}</div><b>${esc(v.name)}</b><div class="sub">${esc(mname(v.a))} vs ${esc(mname(v.b))} · ${seriesText(v)}</div></div></a>`).join('');
   const row = (v, i) => [i + 1, {h: `<a href="#/rivalry/${v.a}/${v.b}"><b>${esc(v.name)}</b></a><div class="sub">${esc(mname(v.a))} vs ${esc(mname(v.b))}</div>`, v: v.name}, {h: seriesText(v), v: v.r.w - v.r.l}, v.n, v.po || '–', f2(v.avgM), {h: `${beefBar(v.beef)} <b>${v.beef}</b>`, v: v.beef}];
-  const cols = [{t: '#'}, {t: 'Rivalry', l: 1}, {t: 'Series', l: 1}, {t: 'Games'}, {t: 'Playoff games'}, {t: 'Avg margin'}, {t: 'Beef', l: 1}];
+  const cols = [{t: '#'}, {t: 'Rivalry', l: 1}, {t: 'Series', l: 1}, {t: 'Games'}, {t: 'Playoff games'}, {t: 'Average margin'}, {t: 'Beef', l: 1}];
   return `<div class="ph"><h1>Rivalries</h1></div>
   <p class="lede">Every pair of managers who have played each other, ranked by the beef meter: lots of games, an even series, close scores, playoff meetings and a series lead that keeps changing hands.</p>
   <div class="awards">${top}</div>
@@ -68,7 +68,7 @@ function rivalryPage(a, b) {
   <div class="box beefbox"><div class="row"><b>Beef meter: ${v.beef} · ${beefWord(v.beef)}</b></div>${beefBar(v.beef, true)}
     <div class="beefparts">${comp.map(([k, val, max]) => `<span>${k} <b>${Math.round(val)}</b>/${max}</span>`).join('')}</div></div>
   ${next ? `<a class="award win" href="${nextP && liveSeason() ? '#/live/game/' + next.h : `#/preview/${s.year}/${next.p}/${next.h}`}">${ic('target')}<div><div class="k">Next meeting</div><b>${s.year} · ${periodLabel(s, next.p, next.tier, next)}</b><div class="sub">${nextP && liveSeason() ? 'Follow it live →' : 'Matchup preview →'}</div></div></a>` : ''}
-  ${stats([card('Series', rec(r.w, r.l, r.t), seriesText(v)), card('Points', f2(r.pf) + '–' + f2(r.pa)), card('Avg margin', f2(v.avgM), 'a week'), card('Streak', r.streak || '–', esc(mname(a)) + "'s view"), card('Playoff meetings', v.po), card('Lead changes', v.flips)])}
+  ${stats([card('Series', rec(r.w, r.l, r.t), seriesText(v)), card('Points', f2(r.pf) + '–' + f2(r.pa)), card('Average margin', f2(v.avgM), 'a week'), card('Streak', r.streak || '–', esc(mname(a)) + "'s view"), card('Playoff meetings', v.po), card('Lead changes', v.flips)])}
   ${chart ? sec('Series over time', chart, `Above zero: ${esc(mname(a))} leads the series. Below: ${esc(mname(b))} does.`) : ''}
   <div class="two">${sec('Defining games', `<div class="list">${line(`${esc(mname(a))}'s biggest win`, aBig)}${line(`${esc(mname(b))}'s biggest win`, bBig)}${line('Closest game', close)}</div>`)}
   ${sec('Every meeting', `<div class="list">${timeline}</div>`)}</div>

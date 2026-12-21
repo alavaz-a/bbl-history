@@ -26,6 +26,7 @@ setTimeout(() => {
   S.forEach(s => routes.push('#/league/' + s.year));
   routes.push('#/home/playoffs', '#/home/toiletbowl', '#/home/consolation');
   PLISTS.forEach(l => routes.push(`#/players/${l[0]}/ALL/all/all`, `#/players/${l[0]}/RB/${S[0].year}/all`));
+  S.forEach(s => [1, s.regPeriods, s.regPeriods + 1].forEach(w => routes.push(`#/players/total/ALL/${s.year}/top/w${w}`, `#/players/total/WR/${s.year}/top/w${w}`))); routes.push('#/players/total/ALL/2026/top/w99', '#/players/total/ALL/all/top/w3');
   S.forEach(s => (s.upcoming || []).forEach(u => routes.push(`#/preview/${s.year}/${u.p}/${u.h}`))); routes.push('#/preview/2026/999/1', '#/preview/1999/1/1', `#/preview/${S[0].year}/1/${S[0].games[0].h}`);
   routes.push('#/history/alltime/%22%3E%3Cimg%20src%3Dx%20onerror%3Dwindow.__xss%3D1%3E', '#/player/100%', '#/versus/%3Cb%3E/all/all');
   routes.push('#/compare', '#/compare/zz/yy', '#/records/reigns/alltime', '#/records/reigns/season', '#/records/reigns/game');

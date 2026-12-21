@@ -117,7 +117,8 @@ function logoOf(s, t) {
 }
 // a team's color, taken from the logo shown for it (build_data.py logo_color); silver when none
 const LOGO_COLOR = {}; S.forEach(z => z.teams.forEach(t => { if (t.logo && t.color) LOGO_COLOR[t.logo] = t.color; }));
-const tcolor = (s, tid) => { const t = team(s, tid), l = logoOf(s, t); return (l && LOGO_COLOR[l]) || t.color || '#c3cbc6'; };
+const teamColorsOn = () => { try { return localStorage.getItem('bbl-colors') !== 'off'; } catch (e) { return true; } };
+const tcolor = (s, tid) => { if (!teamColorsOn()) return '#39ff5a'; const t = team(s, tid), l = logoOf(s, t); return (l && LOGO_COLOR[l]) || t.color || '#c3cbc6'; };
 // a win-chance bar in the two teams' colors
 const wpStyle = (s, h, a) => { const hc = tcolor(s, h), ac = tcolor(s, a), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), near = /^#[0-9a-f]{6}$/i.test(hc) && /^#[0-9a-f]{6}$/i.test(ac) && rgb(hc).reduce((q, v, i) => q + Math.abs(v - rgb(ac)[i]), 0) < 90;
   return ` style="--hc:${hc};--ac:${near ? '#5c6660' : ac}"`; };   // two close colors: the away side in gray, so the bar still reads
@@ -164,20 +165,19 @@ const hasGames = s => s.games.length > 0;
 // table: cols = [{t: header, l: left-align, s: sort key type}], rows = [[cells]]; first column sticks
 // what the less obvious column titles mean (hover on a computer, press and hold on a phone); wording
 // follows "How stats work"
-const GLOSS = {'W–L': 'Wins–losses in the regular season.', 'PF': 'Points for: points your team scored.', 'PA': 'Points against: points scored against you.',
-  'PPG': 'Points per game.', 'All-play': 'Your record if you had played every team every week.', 'AP %': 'All-play win %: your record if you had played every team every week.',
+const GLOSS = {'All-play': 'Your record if you had played every team every week.', 'All-play %': 'All-play win %: your record if you had played every team every week.',
   'Luck': 'Actual wins minus expected wins (the share of the league you outscored each week). Plus = luckier than your scores.',
   'Score': 'Season score (0–100): 50% all-play win %, 30% win %, 20% points.', 'Rating': 'League rating: Elo from every game, starting at 1500.',
-  'Win %': 'Wins divided by games (a tie counts as half).', 'Proj': "ESPN's projection.", 'Seed': 'Playoff seed.', 'Medals': 'Champion, runner-up and third places.',
-  'Medal score': 'Champion 3, runner-up 2, third 1.', 'Lineup eff.': 'Points scored ÷ the best possible lineup that week.', 'Waiver value': "Added players' starter points minus what the players you dropped scored elsewhere.",
+  'Win %': 'Wins divided by games (a tie counts as half).', 'Projected': "ESPN's projection.", 'Seed': 'Playoff seed.', 'Medals': 'Champion, runner-up and third places.',
+  'Medal score': 'Champion 3, runner-up 2, third 1.', 'Lineup efficiency': 'Points scored ÷ the best possible lineup that week.', 'Waiver value': "Added players' starter points minus what the players you dropped scored elsewhere.",
   'Trade value': 'Starter points from players you got minus what your old players gave the other team.', 'Draft value': "Full-season points minus what that draft slot usually produces.",
-  'Total value': 'Waiver value plus trade value.', 'Expected': 'Expected wins from the share of the league you outscored each week.', 'Opp PPG': "Your opponents' average score.",
+  'Total value': 'Waiver value plus trade value.', 'Expected': 'Expected wins from the share of the league you outscored each week.', 'Opponents\' points per game': "Your opponents' average score.",
   'Beef': 'Beef meter (0–100): meetings, an even series, close games, playoff meetings and lead changes.', 'All-Pro': "Made the league's best lineup of the season at that position.",
-  'Starts': 'Weeks in a starting lineup.', 'Bench pts': 'Points scored while on the bench.', 'Left on bench': 'Points the best possible lineup had that you did not start.',
-  'Proj. wins': 'Average wins across the simulated rest of the season.', 'Final': 'Chance of reaching the championship game.', 'Title': 'Chance of winning the title.',
-  'Playoffs': 'Chance of making the playoffs.', 'Bye': 'Chance of a first-round bye.', 'Hit rate': 'Share of picks that held up as starters.', 'Avg margin': 'Average winning or losing margin per week.'};
+  'Starts': 'Weeks in a starting lineup.', 'Bench points': 'Points scored while on the bench.', 'Left on bench': 'Points the best possible lineup had that you did not start.',
+  'Projected wins': 'Average wins across the simulated rest of the season.', 'Final': 'Chance of reaching the championship game.', 'Title': 'Chance of winning the title.',
+  'Playoffs': 'Chance of making the playoffs.', 'Bye': 'Chance of a first-round bye.', 'Hit rate': 'Share of picks that held up as starters.', 'Average margin': 'Average winning or losing margin per week.'};
 // columns where a plus is good and a minus bad: their signed numbers are colored green / red everywhere
-const GOODCOLS = new Set(['Luck', 'Value', 'Waiver value', 'Trade value', 'Total value', 'Draft value', 'Pts gained', 'Margin', 'Move value', 'Avg margin', '+/–']);
+const GOODCOLS = new Set(['Luck', 'Value', 'Waiver value', 'Trade value', 'Total value', 'Draft value', 'Points gained', 'Margin', 'Move value', 'Avg margin', '+/–']);
 // a small trend line (e.g. points by week) for a table cell
 function spark(vals, color, w = 90, h = 26) {
   vals = vals.filter(v => v != null); if (vals.length < 2) return '';

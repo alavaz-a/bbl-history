@@ -67,6 +67,8 @@ LOGO_COLORS = {
     "c9190af9b197.jpg": "#e0383b",   # Strouds Angels: Texans red
     "a3cee0468198.jpg": "#4f63dc",   # Vice President Trump: blue suit and tie
     "aebdd41f858c.jpg": SILVER,      # Najeesaki Hiroshimas / Jahmyroshima: black-and-white cloud
+    # ESPN stock art the owner wanted in a different color than its strongest one
+    "https://g.espncdn.com/lm-static/logo-packs/ffl/CreepShow-ToddDetwiler/CreepShow-07b.svg": "#b5dc32",   # Illegal Aliens: the alien's green (owner's pick)
 }
 def logo_color(logo):
     """The main color of a team logo (hex), or None. SVG stock art: its most colorful fill.
@@ -75,6 +77,8 @@ def logo_color(logo):
         return None
     if logo in _COLORS:
         return _COLORS[logo]
+    if logo in LOGO_COLORS:
+        return LOGO_COLORS[logo]
     if logo.startswith("logos/") and logo[6:] in LOGO_COLORS:
         return LOGO_COLORS[logo[6:]]
     col = None
@@ -141,8 +145,13 @@ def stat(pl, period, split, year):
     return None
 
 # Real NFL stats shown in box scores (ESPN stat ids; checked against fantasy points)
-LINE = [("3", "PaYd"), ("4", "PaTD"), ("20", "Int"), ("24", "RuYd"), ("25", "RuTD"),
-        ("53", "Rec"), ("42", "ReYd"), ("43", "ReTD"), ("72", "FumL")]
+# stat id, label for 1, label for more (written out, not abbreviated: the owner's request)
+LINE = [("3", "passing yard", "passing yards"), ("4", "passing touchdown", "passing touchdowns"), ("20", "interception", "interceptions"),
+        ("24", "rushing yard", "rushing yards"), ("25", "rushing touchdown", "rushing touchdowns"), ("53", "catch", "catches"),
+        ("42", "receiving yard", "receiving yards"), ("43", "receiving touchdown", "receiving touchdowns"), ("72", "fumble lost", "fumbles lost")]
+def _lab(v, one, many):
+    v = int(v) if float(v).is_integer() else round(v, 1)
+    return f"{v} {one if v == 1 else many}"
 STARTER_STATS = {}   # (year, week, teamId, player index) -> {stat id: value}, for records
 
 def week_stat(pl, period, year, source):
@@ -160,17 +169,17 @@ def line_of(st, pos=""):
     st = st or {}
     n = lambda k: int(st.get(k) or 0)
     if pos == "K" and (st.get("84") or st.get("87")):
-        return f"{n('83')}/{n('84')} FG, {n('86')}/{n('87')} XP"
+        return f"{n('83')} of {n('84')} field goals, {n('86')} of {n('87')} extra points"
     if pos == "D/ST" and st:
-        parts = [f"{n(k)} {lab}" for k, lab in (("99", "Sack"), ("95", "Int"), ("96", "FR"), ("105", "TD")) if st.get(k)]
+        parts = [_lab(n(k), one, many) for k, one, many in (("99", "sack", "sacks"), ("95", "interception", "interceptions"), ("96", "fumble recovery", "fumble recoveries"), ("105", "touchdown", "touchdowns")) if st.get(k)]
         if "120" in st or "127" in st:
-            parts += [f"{n('120')} PA", f"{n('127')} YdA"]
+            parts += [f"{n('120')} points allowed", f"{n('127')} yards allowed"]
         return ", ".join(parts)
     out = []
-    for k, lab in LINE:
+    for k, one, many in LINE:
         v = st.get(k)
         if v:
-            out.append(f"{int(v) if float(v).is_integer() else round(v, 1)} {lab}")
+            out.append(_lab(v, one, many))
     return ", ".join(out)
 
 def slot_key(e):
@@ -288,7 +297,7 @@ def load_season(folder):
                     if sl not in BENCH and act:
                         # also kept for records: 83 = field goals made, 105 = D/ST touchdowns
                         STARTER_STATS[(year, wk, tid, P(pid))] = {k: v for k, v in act.get("stats", {}).items()
-                                                                  if k in dict(LINE) or k in ("83", "105")}
+                                                                  if k in {x[0] for x in LINE} or k in ("83", "105")}
                 rows.sort(key=slot_key)
                 lineups[wk][tid] = rows
                 for pid, sl, pts, _ in es:

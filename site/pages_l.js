@@ -7,13 +7,15 @@ const NFL_AB = {1: 'ATL', 2: 'BUF', 3: 'CHI', 4: 'CIN', 5: 'CLE', 6: 'DAL', 7: '
   18: 'NO', 19: 'NYG', 20: 'NYJ', 21: 'PHI', 22: 'ARI', 23: 'PIT', 24: 'LAC', 25: 'SF', 26: 'SEA', 27: 'TB', 28: 'WSH', 29: 'CAR', 30: 'JAX', 33: 'BAL', 34: 'HOU'};
 const POS_ID = {1: 'QB', 2: 'RB', 3: 'WR', 4: 'TE', 5: 'K', 16: 'D/ST'};
 // a player's stat line from ESPN's stat ids (same as line_of in build_data.py)
-const LINE = [['3', 'PaYd'], ['4', 'PaTD'], ['20', 'Int'], ['24', 'RuYd'], ['25', 'RuTD'], ['53', 'Rec'], ['42', 'ReYd'], ['43', 'ReTD'], ['72', 'FumL']];
+const LINE = [['3', 'passing yard', 'passing yards'], ['4', 'passing touchdown', 'passing touchdowns'], ['20', 'interception', 'interceptions'], ['24', 'rushing yard', 'rushing yards'], ['25', 'rushing touchdown', 'rushing touchdowns'],
+  ['53', 'catch', 'catches'], ['42', 'receiving yard', 'receiving yards'], ['43', 'receiving touchdown', 'receiving touchdowns'], ['72', 'fumble lost', 'fumbles lost']];
+const statLab = (v, one, many) => { v = Number.isInteger(+v) ? +v : +(+v).toFixed(1); return `${v} ${v === 1 ? one : many}`; };
 function lineOf(st, pos) {
   st = st || {}; const n = k => Math.round(+st[k] || 0);
-  if (pos === 'K' && (st['84'] || st['87'])) return `${n('83')}/${n('84')} FG, ${n('86')}/${n('87')} XP`;
-  if (pos === 'D/ST') { const parts = [['99', 'Sack'], ['95', 'Int'], ['96', 'FR'], ['105', 'TD']].filter(([k]) => st[k]).map(([k, l]) => `${n(k)} ${l}`);
-    if ('120' in st || '127' in st) parts.push(`${n('120')} PA`, `${n('127')} YdA`); return parts.join(', '); }
-  return LINE.filter(([k]) => st[k]).map(([k, l]) => `${Number.isInteger(+st[k]) ? +st[k] : (+st[k]).toFixed(1)} ${l}`).join(', ');
+  if (pos === 'K' && (st['84'] || st['87'])) return `${n('83')} of ${n('84')} field goals, ${n('86')} of ${n('87')} extra points`;
+  if (pos === 'D/ST') { const parts = [['99', 'sack', 'sacks'], ['95', 'interception', 'interceptions'], ['96', 'fumble recovery', 'fumble recoveries'], ['105', 'touchdown', 'touchdowns']].filter(([k]) => st[k]).map(([k, one, many]) => statLab(n(k), one, many));
+    if ('120' in st || '127' in st) parts.push(`${n('120')} points allowed`, `${n('127')} yards allowed`); return parts.join(', '); }
+  return LINE.filter(([k]) => st[k]).map(([k, one, many]) => statLab(st[k], one, many)).join(', ');
 }
 const PLX = {}; PL.forEach((p, i) => { if (p[3]) PLX[p[3]] = i; });
 const LIVE = {games: null, nfl: null, events: [], at: 0, err: '', busy: false, timer: 0, snap: null, said: {}, plays: [], swings: [], ptsPrev: null, rzPrev: null, tkI: 0, tkSeen: null, tkTimer: 0};
@@ -90,7 +92,7 @@ function liveApply(lg, nfl) {
       const pe = e.playerPoolEntry || {}, pl = pe.player || {}, st = pl.stats || [];
       const f = src => st.find(z => z.scoringPeriodId === sp && z.statSourceId === src && z.statSplitTypeId === 1), a = f(0), pr = f(1);
       return {id: pl.id, pi: PLX[pl.id], name: pl.fullName || '?', pos: POS_ID[pl.defaultPositionId] || '', pro: pl.proTeamId, slot: e.lineupSlotId,
-        pts: a ? a.appliedTotal : pe.appliedStatTotal || 0, proj: pr ? pr.appliedTotal : null, inj: pl.injuryStatus, line: a ? lineOf(a.stats, POS_ID[pl.defaultPositionId]) : ''};
+        pts: a ? a.appliedTotal : pe.appliedStatTotal || 0, proj: pr ? pr.appliedTotal : null, inj: pl.injuryStatus, line: a ? lineOf(a.stats, POS_ID[pl.defaultPositionId]) : '', st: a && a.stats || null};
     });
     return {tid: x.teamId, proj0: x.totalProjectedPoints, pts: x.totalPointsLive != null ? x.totalPointsLive : x.totalPoints || 0, proj: x.totalProjectedPointsLive != null ? x.totalProjectedPointsLive : x.totalProjectedPoints, ros};
   };
@@ -293,19 +295,35 @@ function redZone() {
   return out;
 }
 // remember how many points each starter had, and log the jumps as scoring plays (newest first)
+// what a player did since the last refresh, from the change in their stats: "rushing touchdown, 12 rushing yards"
+function whyText(pos, d) {
+  const n = k => Math.round(d[k] || 0), out = [], td = (k, kind) => { if (n(k) > 0) out.push(n(k) > 1 ? `${n(k)} ${kind} touchdowns` : `${kind} touchdown`); };
+  if (pos === 'K') { if (n('83') > 0) out.push(n('83') > 1 ? `${n('83')} field goals` : 'field goal'); if (n('86') > 0) out.push(n('86') > 1 ? `${n('86')} extra points` : 'extra point'); }
+  else if (pos === 'D/ST') [['99', 'sack', 'sacks'], ['95', 'interception', 'interceptions'], ['96', 'fumble recovery', 'fumble recoveries'], ['105', 'touchdown', 'touchdowns']].forEach(([k, one, many]) => { if (n(k) > 0) out.push(statLab(n(k), one, many)); });
+  else {
+    td('4', 'passing'); td('25', 'rushing'); td('43', 'receiving');
+    if (n('53') > 0) out.push(n('53') === 1 ? `${n('42')}-yard catch` : `${n('53')} catches for ${n('42')} yards`); else if (n('42') > 0) out.push(`${n('42')} receiving yards`);
+    if (n('24') > 0) out.push(`${n('24')} rushing yards`);
+    if (n('3') > 0) out.push(`${n('3')} passing yards`);
+  }
+  return out.join(', ');
+}
 function logPlays(games) {
-  const s = liveSeason() || latest, prev = LIVE.ptsPrev, now = {};
+  const s = liveSeason() || latest, prev = LIVE.ptsPrev, prevSt = LIVE.stPrev || {}, now = {}, nowSt = {};
   games.forEach(g => [g.H, g.A].forEach(t => starters(t).forEach(p => {
-    const k = g.wk + ':' + p.id; now[k] = p.pts;
-    if (prev && prev[k] != null && p.pts - prev[k] >= 1.5) LIVE.plays.unshift({at: Date.now(), name: p.name, pos: p.pos, d: p.pts - prev[k], pts: p.pts, m: mname(mgrOf(s, t.tid)), tid: g.H.tid});
+    const k = g.wk + ':' + p.id; now[k] = p.pts; nowSt[k] = p.st || {};
+    if (prev && prev[k] != null && p.pts - prev[k] >= 1.5) {
+      const before = prevSt[k] || {}, d = {}; Object.keys(nowSt[k]).forEach(id => { d[id] = (+nowSt[k][id] || 0) - (+before[id] || 0); });
+      LIVE.plays.unshift({at: Date.now(), name: p.name, pos: p.pos, d: p.pts - prev[k], pts: p.pts, m: mname(mgrOf(s, t.tid)), tid: g.H.tid, why: whyText(p.pos, d)});
+    }
   })));
-  LIVE.ptsPrev = now; LIVE.plays = LIVE.plays.filter(x => Date.now() - x.at < 45 * 60e3).slice(0, 20);
+  LIVE.ptsPrev = now; LIVE.stPrev = nowSt; LIVE.plays = LIVE.plays.filter(x => Date.now() - x.at < 45 * 60e3).slice(0, 20);
 }
 function rzBanner() {
   const rz = redZone(); if (!rz.length) return '';
   return `<div class="rzone">${rz.map(r => `<div class="rzi"><span class="rzt">Red zone</span><span><b>${esc(r.ab)} ball${r.dd ? ' · ' + esc(r.dd) : ''}</b> <span class="sub">${esc(r.ab)} ${esc(r.sc)}–${esc(r.osc)} ${esc(r.opp)} · ${esc(r.detail)}</span><br>${r.who.map(w => `${esc(w.p.name)} <span class="sub">(${esc(w.m)})</span>`).join(', ')}</span></div>`).join('')}</div>`;
 }
-const playsList = () => LIVE.plays.length ? `<div class="list">${LIVE.plays.slice(0, 8).map(x => `<a class="li gl" href="#/live/game/${x.tid}"><span><b class="pos">+${f2(x.d)}</b> ${esc(x.name)} <span class="sub">${esc(x.pos)} · ${esc(x.m)} · ${f2(x.pts)} total</span></span><span class="sub">${new Date(x.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}</span></a>`).join('')}</div>` : '';
+const playsList = () => LIVE.plays.length ? `<div class="list">${LIVE.plays.slice(0, 8).map(x => `<a class="li gl" href="#/live/game/${x.tid}"><span><b class="pos">+${f2(x.d)}</b> ${esc(x.name)}${x.why ? `: <b>${esc(x.why)}</b>` : ''} <span class="sub">${esc(x.pos)} · ${esc(x.m)} · ${f2(x.pts)} total</span></span><span class="sub">${new Date(x.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}</span></a>`).join('')}</div>` : '';
 // The bar at the bottom of the Live tab, ESPN BottomLine-style, about our league only (the game cards
 // already show the fantasy scores): red zone trips, scoring plays (15 min), swings (lead changes, upsets,
 // 30-point games, finals; 30 min) and the real NFL scores of games with our starters in them.
@@ -314,7 +332,7 @@ const playsList = () => LIVE.plays.length ? `<div class="list">${LIVE.plays.slic
 function tickerItems(s, games) {
   const now = Date.now(), out = [];
   redZone().forEach(r => out.push({key: 'rz' + r.pro + r.dd, hot: 1, href: '#/live', html: `<b class="rzb">RED ZONE</b> ${esc(r.ab)}${r.dd ? ' · ' + esc(r.dd) : ''} · ${r.who.map(w => `${esc(shortName(w.p.name))} (${esc(w.m)})`).join(', ')}`}));
-  LIVE.plays.filter(x => now - x.at < 15 * 60e3).slice(0, 6).forEach(x => out.push({key: 'p' + x.at + x.name, hot: 1, href: '#/live/game/' + x.tid, html: `<b class="pos">+${f2(x.d)}</b> ${esc(shortName(x.name))} (${esc(x.m)}) · ${f2(x.pts)} total`}));
+  LIVE.plays.filter(x => now - x.at < 15 * 60e3).slice(0, 6).forEach(x => out.push({key: 'p' + x.at + x.name, hot: 1, href: '#/live/game/' + x.tid, html: `<b class="pos">+${f2(x.d)}</b> ${esc(shortName(x.name))}${x.why ? ' · ' + esc(x.why) : ''} (${esc(x.m)})`}));
   LIVE.swings.filter(x => now - x.at < 30 * 60e3).forEach(x => out.push({key: x.id, href: x.href, html: x.html}));
   // NFL scores for games with our starters (in play first, then finals); before kickoff, the next games
   const ours = new Set(games.flatMap(g => [g.H, g.A].flatMap(t => starters(t).map(p => LIVE.nfl && LIVE.nfl[p.pro] && LIVE.nfl[p.pro].ab))).filter(Boolean));
@@ -363,7 +381,7 @@ function lhead(p, size = 30) {
 const clockShort = d => String(d).replace(/^(\d+:\d+)\s*-\s*(\d)(st|nd|rd|th)$/, 'Q$2 $1').replace(/\s*-\s*/, ' ');
 function pStatus(p, short) {
   const st = pState(p), g = pGame(p);
-  if (st === 'none') return p.proj != null ? `proj ${f2(p.proj)}` : '';
+  if (st === 'none') return p.proj != null ? `projected ${f2(p.proj)}` : '';
   if (st === 'bye') return 'No game';
   const vs = `${g.home ? 'vs' : '@'} ${esc(g.opp)}`;
   if (st === 'pre') return `${vs} · ${(short ? new Date(g.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}).replace(/\s?[AP]M$/, '') : new Date(g.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'}))}${g.wx && !short ? ' · ' + esc(g.wx) : ''}`;
@@ -381,7 +399,7 @@ function liveCard(s, g, big) {
   const wc = liveChance(g), hp = wc == null ? null : Math.round(wc * 100), over = liveOver(g);
   const row = (t, pct) => { const c = counts(t), lead = (t === g.H ? g.H.pts > g.A.pts : g.A.pts > g.H.pts);
     return `<div class="lrow${lead ? ' lead' : ''}" style="--tc:${tcolor(s, t.tid)}">${tlogo(s, t.tid, big ? 52 : 34)}<span class="lname"><b>${esc(team(s, t.tid).name)}</b><span class="sub">${esc(mname(mgrOf(s, t.tid)))}${LIVE.nfl && !over ? ` · ${c.pre} to play · ${c.in} playing` : ''}</span></span>
-      <span class="lsc"><b>${f2(t.pts)}</b><span class="sub">${over ? '' : t.proj != null ? 'proj ' + f2(t.proj) : ''}${pct != null && !over ? ` · <span class="${pct >= 50 ? 'pos' : ''}">${pct}%</span>` : ''}</span></span></div>`; };
+      <span class="lsc"><b>${f2(t.pts)}</b><span class="sub">${over ? '' : t.proj != null ? 'projected ' + f2(t.proj) : ''}${pct != null && !over ? ` · <span class="${pct >= 50 ? 'pos' : ''}">${pct}%</span>` : ''}</span></span></div>`; };
   const onNow = big ? g.H.ros.concat(g.A.ros).filter(p => !isBench(p.slot) && pState(p) === 'in').sort((a, b) => b.pts - a.pts).slice(0, 4) : [];
   const bl = betLine(g.H.proj0, g.A.proj0);
   return `<a class="lcard${over ? ' over' : ''}" href="#/live/game/${g.H.tid}"><span class="tag">${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}${bl ? ` · <span class="bline">${lineText(s, bl, g.H.tid, g.A.tid)}</span>` : ''}</span>
@@ -416,7 +434,7 @@ function sweatList(s, games) {
   const st = starters(me), group = k => st.filter(p => (pState(p) === 'none' ? (p.pts ? 'in' : 'pre') : pState(p)) === k);
   const pre = group('pre').sort((a, b) => String((pGame(a) || {}).at).localeCompare(String((pGame(b) || {}).at))), now = group('in'), done = group('post').concat(group('bye'));
   const left = st.reduce((q, p) => q + pLeft(p), 0), opFinal = op.proj != null ? op.proj : op.pts, need = opFinal - me.pts;
-  const row = p => `<div class="sw-p"><span class="slot">${SLOTN[p.slot] || '?'}</span><span class="sw-n"><b>${esc(shortName(p.name))}</b><span class="sub">${pStatus(p, true) || esc(p.pos)}${pState(p) === 'pre' && pGame(p).wx ? ' · ' + esc(pGame(p).wx) : ''}</span></span><span class="sw-v"><b>${f2(p.pts)}</b>${p.proj != null ? `<small>proj ${f2(p.proj)}</small>` : ''}</span></div>`;
+  const row = p => `<div class="sw-p"><span class="slot">${SLOTN[p.slot] || '?'}</span><span class="sw-n"><b>${esc(shortName(p.name))}</b><span class="sub">${pStatus(p, true) || esc(p.pos)}${pState(p) === 'pre' && pGame(p).wx ? ' · ' + esc(pGame(p).wx) : ''}</span></span><span class="sw-v"><b>${f2(p.pts)}</b>${p.proj != null ? `<small>projected ${f2(p.proj)}</small>` : ''}</span></div>`;
   const col = (title, list) => list.length ? `<div class="sw-c"><h3>${title} <span class="sub">${list.length}</span></h3>${list.map(row).join('')}</div>` : '';
   const verdict = liveOver(g) ? (me.pts > op.pts ? 'You won.' : me.pts < op.pts ? 'You lost.' : 'A tie.')
     : need <= 0 ? `You are on pace to win by ${f2(-need)}.` : `You need ${f2(need)} more to catch ${esc(mname(mgrOf(s, op.tid)))}'s projection; your players left are projected for ${f2(left)}.`;
@@ -431,8 +449,10 @@ function livePage() {
   // NFL strip: scores on the right in the scoreboard font, the leader in green; games with our starters stand out
   const ours = new Set(games.flatMap(g => [g.H, g.A].flatMap(t => starters(t).map(p => LIVE.nfl && LIVE.nfl[p.pro] && LIVE.nfl[p.pro].ab))).filter(Boolean));
   const ngRow = (ab, sc, osc, st) => { const lead = st !== 'pre' && +sc > +osc; return `<span class="ngr${lead ? ' lead' : st !== 'pre' && +sc < +osc ? ' trail' : ''}"><span>${esc(ab)}</span><b>${st === 'pre' ? '' : esc(sc)}</b></span>`; };
-  const nflStrip = LIVE.events.length ? `<div class="nfl">${LIVE.events.slice().sort((a, b) => ({in: 0, pre: 1, post: 2}[a.state] - {in: 0, pre: 1, post: 2}[b.state]) || a.at.localeCompare(b.at)).map(e =>
-    `<span class="ng ${esc(e.state)}${ours.has(e.a) || ours.has(e.h) ? ' ours' : ''}">${ngRow(e.a, e.as, e.hs, e.state)}${ngRow(e.h, e.hs, e.as, e.state)}<small>${e.state === 'pre' ? new Date(e.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'}) : e.state === 'post' ? 'Final' : esc(e.detail)}</small>${e.state === 'pre' && e.wx ? `<small class="wx">${esc(e.wx)}</small>` : ''}</span>`).join('')}</div>` : '';
+  // NFL games grouped: live now, up next (by kickoff), then finals, each group labeled
+  const ngBox = e => `<span class="ng ${esc(e.state)}${ours.has(e.a) || ours.has(e.h) ? ' ours' : ''}">${ngRow(e.a, e.as, e.hs, e.state)}${ngRow(e.h, e.hs, e.as, e.state)}<small>${e.state === 'pre' ? new Date(e.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'}) : e.state === 'post' ? 'Final' : esc(e.detail)}</small>${e.state === 'pre' && e.wx ? `<small class="wx">${esc(e.wx)}</small>` : ''}</span>`;
+  const grp = (st, label) => { const ev = LIVE.events.filter(e => e.state === st).sort((a, b) => a.at.localeCompare(b.at)); return ev.length ? `<span class="ngh ${st}">${st === 'in' ? '<i class="ldot"></i>' : ''}${label}</span>` + ev.map(ngBox).join('') : ''; };
+  const nflStrip = LIVE.events.length ? `<div class="nfl">${grp('in', 'Live now')}${grp('pre', 'Up next')}${grp('post', 'Final')}</div>` : '';
   return `<div class="ph"><h1>Live · ${esc(wkTitle)}</h1><div class="row"><button type="button" class="btn go" onclick="syncNow()">${ic('sync')} Sync now</button><a class="btn wide-only" href="#/live/tv">${ic('live')} TV mode</a><a class="btn wide-only" href="#/games">Gamecenter →</a><a class="btn" href="#/settings" aria-label="Settings">${ic('gear')}<span class="wide-only"> Settings</span></a></div></div>
   <p class="note" id="liveat">${liveUpdated()}</p>
   ${nflStrip}
@@ -484,12 +504,13 @@ function liveGame(h) {
   const cmp = [g.H.proj != null && !over ? cmpRow('Live projection', f2(g.H.proj), f2(g.A.proj), 'hi') : '', hp != null && !over ? cmpRow('Win chance', hp + '%', (100 - hp) + '%', 'hi', hp, 100 - hp) : '',
     LIVE.nfl ? cmpRow('Yet to play', cH.pre, cA.pre) + cmpRow('Playing now', cH.in, cA.in) + cmpRow('Done', cH.post, cA.post) : ''].join('');
   const cell = (p, o, side) => { if (!p) return `<div class="pc ${side}"></div>`; const tag = p.pi != null ? 'a' : 'div';
-    return `<${tag} class="pc ${side}${o && p.pts > o.pts ? ' up' : ''}${pState(p) === 'in' ? ' on' : ''}"${p.pi != null ? ` href="#/player/${p.pi}/${s.year}/w${g.wk}"` : ''}>${lhead(p, 30)}<span class="pcn"><b>${esc(shortName(p.name))}</b><span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · '}${pStatus(p, true)}</span>${p.line ? `<span class="pcl">${esc(p.line)}</span>` : pState(p) === 'pre' && pGame(p).wx ? `<span class="pcl">${esc(pGame(p).wx)}</span>` : ''}</span><span class="pcv">${f2(p.pts)}${p.proj != null ? `<small>${f2(p.proj)}</small>` : ''}</span></${tag}>`; };
+    return `<${tag} class="pc ${side}${o && p.pts > o.pts ? ' up' : ''}${pState(p) === 'in' ? ' on' : pState(p) === 'post' ? ' done' : ''}"${p.pi != null ? ` href="#/player/${p.pi}/${s.year}/w${g.wk}"` : ''}>${lhead(p, 30)}<span class="pcn"><b>${esc(shortName(p.name))}</b><span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · '}${pStatus(p, true)}</span>${p.line ? `<span class="pcl">${esc(p.line)}</span>` : pState(p) === 'pre' && pGame(p).wx ? `<span class="pcl">${esc(pGame(p).wx)}</span>` : ''}</span><span class="pcv">${f2(p.pts)}${p.proj != null ? `<small>${f2(p.proj)}</small>` : ''}</span></${tag}>`; };
   // pair the two lineups slot by slot, so an empty slot on one side leaves a gap instead of shifting every row
   const slots = [...new Set(starters(g.H).concat(starters(g.A)).map(p => p.slot))].sort((a, b) => slotRank(a) - slotRank(b));
   const duel = slots.flatMap(sl => { const hs = starters(g.H).filter(p => p.slot === sl), as = starters(g.A).filter(p => p.slot === sl);
     return Array.from({length: Math.max(hs.length, as.length)}, (_, k) => `<div class="pr">${cell(hs[k], as[k], 'l')}<span class="slot">${SLOTN[sl] || '?'}</span>${cell(as[k], hs[k], 'r')}</div>`); }).join('');
-  const bench = t => `<div><h3>${esc(team(s, t.tid).name)} bench</h3><div class="list">${t.ros.filter(p => isBench(p.slot)).sort((a, b) => b.pts - a.pts).map(p => `<div class="li bnp">${lhead(p, 26)}<span class="bnn">${esc(p.name)} <span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · ' + pStatus(p)}${p.line ? ' · ' + esc(p.line) : ''}</span></span>${benchVal(p.pts, p.proj)}</div>`).join('') || '<div class="li"><span class="sub">Nobody on the bench.</span></div>'}</div></div>`;
+  const bnOf = t => t.ros.filter(p => isBench(p.slot)).sort((x, z) => (z.pts || 0) - (x.pts || 0)), hb = bnOf(g.H), ab = bnOf(g.A);
+  const benchRows = Array.from({length: Math.max(hb.length, ab.length)}, (_, k) => `<div class="pr bnr">${cell(hb[k], null, 'l')}<span class="slot">${(hb[k] || ab[k]).slot === 21 ? 'IR' : 'BN'}</span>${cell(ab[k], null, 'r')}</div>`).join('');
   const others = liveGames().filter(z => z.H.tid !== g.H.tid);
   const prev = (s.upcoming || []).some(u => u.p === g.p && u.h === g.H.tid);
   return `<div class="tagline">${s.year} · ${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}</div>
@@ -497,8 +518,7 @@ function liveGame(h) {
   ${hp != null && !over ? `<div class="wp big"${wpStyle(s, g.H.tid, g.A.tid)} role="img" aria-label="Win chance ${hp}% to ${100 - hp}%"><i style="width:${hp}%"></i></div>` : ''}
   <p class="note">${liveUpdated()}</p>
   ${cmp ? `<div class="cmp">${cmp}</div>` : ''}
-  ${sec('Player by player', `<div class="duel">${duel}</div>`, 'Points so far, with ESPN\'s projection under them. Green = the higher score in that slot; a glowing row is on the field now.')}
-  <div class="two">${bench(g.H)}${bench(g.A)}</div>
+  ${sec('Player by player', `<div class="duel">${duel}${benchRows ? `<div class="prsep">Bench</div>${benchRows}` : ''}</div>`, 'Points so far, with ESPN\'s projection under them. Green = the higher score in that slot; a glowing row is on the field now.')}
   <div class="row"><a class="btn" href="#/live">All live games →</a>${prev ? `<a class="btn" href="#/preview/${s.year}/${g.p}/${g.H.tid}">Matchup preview →</a>` : ''}<a class="btn" href="#/rivalry/${mgrOf(s, g.H.tid)}/${mgrOf(s, g.A.tid)}">Rivalry →</a></div>
   ${others.length ? sec('Other games', `<div class="lgames">${others.map(z => liveCard(s, z)).join('')}</div>`) : ''}`;
 }
@@ -520,7 +540,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && render.key
 // ================================================================ SETTINGS: this device's choices, in one place (all kept in localStorage)
 TITLES.settings = 'Settings';
 const swBtn = (on, fn, label) => `<button type="button" class="sw${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(label)}" onclick="${fn}"><i></i></button>`;
-function resetSettings() { try { ['bbl-me', 'bbl-alerts', 'bbl-saver'].forEach(k => localStorage.removeItem(k)); } catch (e) {} render.keep = true; render(); livePoll(); toast(`${ic('sync')}<span>Settings on this device are back to normal.</span>`); }
+function toggleColors() { try { localStorage.setItem('bbl-colors', teamColorsOn() ? 'off' : 'on'); } catch (e) {} render.keep = true; render(); }
+function resetSettings() { try { ['bbl-me', 'bbl-alerts', 'bbl-saver', 'bbl-colors'].forEach(k => localStorage.removeItem(k)); } catch (e) {} render.keep = true; render(); livePoll(); toast(`${ic('sync')}<span>Settings on this device are back to normal.</span>`); }
 PAGES.settings = () => {
   const m = render.me;
   const row = (title, desc, ctl) => `<div class="li set"><span><b>${title}</b><span class="sub">${desc}</span></span>${ctl}</div>`;
@@ -531,11 +552,12 @@ PAGES.settings = () => {
   ${sec('You', `<div class="list">${row('Your name', 'Shows your team and matchup at the top of the home page, and highlights you in tables.', mine)}</div>`)}
   ${sec('Live games', `<div class="list">
     ${row('Data saver', `Refreshes live scores every 3 minutes at most instead of every minute.${phoneSaver() ? ' Your phone\'s own data saver is on, so this starts on; the switch overrides it.' : ''}`, swBtn(saver(), 'toggleSaver()', 'Data saver'))}
+    ${row('Team colors', 'Headers, matchups, Wrapped and share pictures in each team\'s logo color. Off: the league green everywhere.', swBtn(teamColorsOn(), 'toggleColors()', 'Team colors'))}
     ${row('Live alerts', 'Pop-ups while the site is open: red zone trips, lead changes, 30-point players, upsets brewing and final scores.', swBtn(alertsOn(), 'toggleAlerts()', 'Live alerts'))}
     ${row('Sync now', 'Newest scores and projections from ESPN, and the newest version of the site.', `<button type="button" class="btn go" onclick="syncNow()">${ic('sync')} Sync</button>`)}
   </div>`, live ? `About data: while NFL games are on, each refresh downloads about 25 KB, or about 110 KB when scores have changed. That is roughly 6 MB an hour with the Live page open, 2 MB on other pages, 1-2 MB with data saver on, and next to nothing when no games are on. ${liveUpdated()}` : 'No games are in play this season, so nothing is downloaded from ESPN.')}
   ${sec('This device', `<div class="list">
-    ${row('Reset settings', 'Back to normal: no name picked, alerts on, data saver off.', `<button type="button" class="btn" onclick="resetSettings()">Reset</button>`)}
+    ${row('Reset settings', 'Back to normal: no name picked, alerts and team colors on, data saver off.', `<button type="button" class="btn" onclick="resetSettings()">Reset</button>`)}
     ${window.__LOCKED ? row('Lock this device', 'Forgets the password here. You will need it again to come back in.', `<button type="button" class="btn" onclick="lockSite()">Lock</button>`) : ''}
   </div>`)}
   ${sec('Updates', updateLog())}

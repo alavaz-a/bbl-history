@@ -45,8 +45,13 @@ setTimeout(async () => { try {
   check('then no league download while nothing can change', calls.league === settled);
   await liveFetch(true);
   check('Sync always downloads', calls.league === settled + 1);
-  week++; await liveFetch();
-  check('a new week is picked up', calls.league === settled + 2 && LIVE.games.length > 0 && LIVE.games.every(g => g.p === week));
+  { const e = FIX.league.schedule[0].home.rosterForCurrentScoringPeriod.entries.find(x => x.lineupSlotId !== 20 && x.lineupSlotId !== 21 && [2, 3, 4].includes(x.playerPoolEntry.player.defaultPositionId) && x.playerPoolEntry.player.stats.some(z => z.statSourceId === 0));
+    const st = e.playerPoolEntry.player.stats.find(z => z.statSourceId === 0); st.stats = st.stats || {}; st.appliedTotal += 9.5;
+    ['43', '53'].forEach(k => { st.stats[k] = (st.stats[k] || 0) + 1; }); st.stats['42'] = (st.stats['42'] || 0) + 35;
+    await liveFetch(true);
+    check('a scoring play says what happened (' + ((LIVE.plays[0] || {}).why || 'nothing') + ')', /receiving touchdown/.test((LIVE.plays[0] || {}).why || '') && /35-yard catch/.test(LIVE.plays[0].why)); }
+  const beforeWeek = calls.league; week++; await liveFetch();
+  check('a new week is picked up', calls.league === beforeWeek + 1 && LIVE.games.length > 0 && LIVE.games.every(g => g.p === week));
   mode = 'down'; ok = await liveFetch(true);
   check('ESPN down: reported, saved data kept', !ok && /could not be reached/.test(LIVE.err) && LIVE.games.length > 0);
   toast('<a href="#/live">Test alert</a>'); const tt = document.querySelector('#toasts .toast:last-child');

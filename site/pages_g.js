@@ -11,7 +11,7 @@ function oddsSection(s) {
   }
   const rows = s.teams.map(t => ({t, o: O[t.id]})).filter(z => z.o && (s.regDone ? z.o.po > 0 : true)).sort((a, b) => b.o.title - a.o.title || b.o.po - a.o.po);
   const byes = rows.some(z => z.o.bye > 0 && z.o.bye < 100) || (!s.regDone && rows.some(z => z.o.bye > 0));
-  const cols = [{t: 'Team', l: 1}].concat(s.regDone ? [] : [{t: 'Playoffs'}].concat(byes ? [{t: 'Bye'}] : [])).concat([{t: 'Final'}, {t: 'Title'}]).concat(s.regDone ? [] : [{t: 'Proj. wins'}]);
+  const cols = [{t: 'Team', l: 1}].concat(s.regDone ? [] : [{t: 'Playoffs'}].concat(byes ? [{t: 'Bye'}] : [])).concat([{t: 'Final'}, {t: 'Title'}]).concat(s.regDone ? [] : [{t: 'Projected wins'}]);
   return sec(s.regDone ? 'Title odds' : 'Playoff odds', table(cols, rows.map(z => [tchip(s, z.t.id)].concat(s.regDone ? [] : [oddsCell(z.o.po)].concat(byes ? [oddsCell(z.o.bye)] : [])).concat([oddsCell(z.o.final), oddsCell(z.o.title)]).concat(s.regDone ? [] : [f1(z.o.wins)]))),
     `${live ? '<span class="lv">Live</span>: updates with the scores. ' : ''}From 10,000 simulated finishes to the season. Each team scores around its season average, with the league's usual week-to-week swing${s.regDone ? '; games in play use ESPN\'s projection for what is left to play' : ''}. Our estimate, not ESPN's.`);
 }
@@ -122,15 +122,14 @@ function fitText(c, text, x, y, maxW, size, weight = 700, font = 'Barlow Condens
   do { c.font = `${weight} ${size}px "${font}", "Arial Narrow", Arial, sans-serif`; size -= 2; } while (c.measureText(text).width > maxW && size > 18);
   c.fillText(text, x, y);
 }
-async function drawCard(paint) {
-  const W = 1080, logo = await loadImg('logo.jpg');
+async function drawCard(paint, tc) {   // tc: a team's color for the glow and border (league green when none)
+  const W = 1080, logo = await loadImg('logo.jpg'), rgb = /^#[0-9a-f]{6}$/i.test(tc || '') ? [1, 3, 5].map(i => parseInt(tc.slice(i, i + 2), 16)).join(',') : '57,255,90';
   const base = (c, useImgs) => {
     c.fillStyle = '#030604'; c.fillRect(0, 0, W, W);
-    [[540, -60, 760, .34], [1080, 660, 520, .16], [0, 980, 520, .15]].forEach(([x, y, r, a]) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(57,255,90,${a})`); g.addColorStop(1, 'rgba(57,255,90,0)'); c.fillStyle = g; c.fillRect(0, 0, W, W); });
-    c.strokeStyle = 'rgba(57,255,90,.45)'; c.lineWidth = 3; c.beginPath(); c.roundRect(24, 24, W - 48, W - 48, 44); c.stroke();
+    [[540, -60, 760, .34], [1080, 660, 520, .16], [0, 980, 520, .15]].forEach(([x, y, r, a]) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(0, 0, W, W); });
+    c.strokeStyle = `rgba(${rgb},.55)`; c.lineWidth = 3; c.beginPath(); c.roundRect(24, 24, W - 48, W - 48, 44); c.stroke();
     if (useImgs && logo) { c.save(); c.beginPath(); c.roundRect(64, 60, 104, 104, 22); c.clip(); c.drawImage(logo, 64, 60, 104, 104); c.restore(); }
     c.fillStyle = '#39ff5a'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; fitText(c, (D.siteName || '').toUpperCase(), useImgs && logo ? 192 : 64, 112, 800, 54);
-    c.fillStyle = '#86a08c'; c.font = '500 30px Barlow, Arial, sans-serif'; c.textAlign = 'center'; c.fillText(location.hostname || 'bblflhistory.com', W / 2, W - 62);
   };
   // a fresh canvas each try: once a blocked picture has been drawn on a canvas it can never be saved
   const run = async useImgs => { const cv = document.createElement('canvas'); cv.width = cv.height = W; const c = cv.getContext('2d'); base(c, useImgs); await paint(c, W, useImgs); return new Promise((res, rej) => { try { cv.toBlob(b => b ? res(b) : rej(new Error('no image')), 'image/png'); } catch (e) { rej(e); } }); };
@@ -139,9 +138,9 @@ async function drawCard(paint) {
 // a round team badge: the logo when it can be drawn, otherwise initials
 async function badge(c, s, tid, x, y, r, useImgs) {
   const t = team(s, tid), src = logoOf(s, t), im = useImgs ? await loadImg(src) : null;
-  c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.closePath(); c.fillStyle = '#132018'; c.fill(); c.strokeStyle = mcolor(t.owner); c.lineWidth = 5; c.stroke(); c.clip();
+  c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.closePath(); c.fillStyle = '#132018'; c.fill(); c.strokeStyle = tcolor(s, tid); c.lineWidth = 5; c.stroke(); c.clip();
   let ok = false; if (im) { try { const pad = /\.svg$/.test(src) ? r * .25 : 0; c.drawImage(im, x - r + pad, y - r + pad, 2 * (r - pad), 2 * (r - pad)); ok = true; } catch (e) {} }
-  if (!ok) { c.fillStyle = mcolor(t.owner); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${r * .7}px "Barlow Condensed", Arial, sans-serif`; c.fillText((t.abbrev || t.name).slice(0, 4), x, y + 4); }
+  if (!ok) { c.fillStyle = tcolor(s, tid); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${r * .7}px "Barlow Condensed", Arial, sans-serif`; c.fillText((t.abbrev || t.name).slice(0, 4), x, y + 4); }
   c.restore(); c.textBaseline = 'alphabetic';
 }
 function showShare(blob, name, title) {
@@ -191,7 +190,7 @@ async function shareRecord(id) {
 // ================================================================ MATCHUP PREVIEW (an upcoming game, player by player)
 TITLES.preview = 'Matchup preview';
 // a bench player's points this week with ESPN's projection under them (matchup preview and live box score)
-const benchVal = (pts, proj) => `<span class="bnv"><b>${pts != null ? f2(pts) : '–'}</b>${proj != null ? `<small>proj ${f2(proj)}</small>` : ''}</span>`;
+const benchVal = (pts, proj) => `<span class="bnv"><b>${pts != null ? f2(pts) : '–'}</b>${proj != null ? `<small>projected ${f2(proj)}</small>` : ''}</span>`;
 const shortName = n => { const p = String(n).split(' '); return p.length > 1 && !/D\/ST$/.test(n) ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
 PAGES.preview = (y, p, h) => {
   const s = SY(y), u = s && (s.upcoming || []).find(z => z.p === +p && z.h === +h), i = u ? s.upcoming.indexOf(u) : -1;
@@ -213,7 +212,7 @@ PAGES.preview = (y, p, h) => {
     O[u.h] && O[u.a] && (O[u.h].title || O[u.a].title) ? cmpRow('Title odds', pct0(O[u.h].title), pct0(O[u.a].title), 'hi', O[u.h].title, O[u.a].title) : ''].join('');
   // starters side by side, slot by slot
   const cell = (r, other, side) => { if (!r) return `<div class="pc ${side}"></div>`; const [pi, , pts, proj] = r, val = pts != null ? pts : proj, ov = other ? (other[2] != null ? other[2] : other[3]) : null;
-    return `<a class="pc ${side}${val != null && ov != null && val > ov ? ' up' : ''}" href="#/player/${pi}/${s.year}/w${wk || weeksOf(s, u.p)[0]}">${headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(pn(pi)))}${injTag(pi)}</b><span class="sub">${esc([ppos(pi), pnfl(pi)].filter(Boolean).join(' · '))}</span></span><span class="pcv">${val != null ? f2(val) : '–'}${pts != null && proj != null ? `<small>proj ${f2(proj)}</small>` : ''}</span></a>`; };
+    return `<a class="pc ${side}${val != null && ov != null && val > ov ? ' up' : ''}" href="#/player/${pi}/${s.year}/w${wk || weeksOf(s, u.p)[0]}">${headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(pn(pi)))}${injTag(pi)}</b><span class="sub">${esc([ppos(pi), pnfl(pi)].filter(Boolean).join(' · '))}</span></span><span class="pcv">${val != null ? f2(val) : '–'}${pts != null && proj != null ? `<small>projected ${f2(proj)}</small>` : ''}</span></a>`; };
   const sh = st(H), sa = st(A), n = Math.max(sh.length, sa.length);
   const duel = Array.from({length: n}, (_, k) => `<div class="pr">${cell(sh[k], sa[k], 'l')}<span class="slot">${SLOTN[(sh[k] || sa[k])[1]] || '?'}</span>${cell(sa[k], sh[k], 'r')}</div>`).join('');
   const sum = rows => rows.some(r => r[3] != null) ? rows.reduce((q, r) => q + (r[3] || 0), 0) : null;
@@ -243,6 +242,7 @@ async function shareManager(m, y = 'all') {
     : [['Record', rec(C.w, C.l, C.t)], ['Win %', p3(C.winPct)], ['Titles', C.titles], ['Medals', C.medals], ['Playoff trips', C.playoffApps], ['Points per game', f2(C.ppg)], ['Weekly highs', C.highs], ['League rating', C.rating]];
   const title = t ? t.name : mname(m), sub = t ? `${mname(m)} · ${s.year} season` : `${plural(C.seasons, 'season')} · ${C.years[0]}–${C.years[C.years.length - 1]} · all time`;
   const medalLine = t ? (XS(s.year).awards.champ === t.id ? 'LEAGUE CHAMPION' : XS(s.year).awards.second === t.id ? 'RUNNER-UP' : XS(s.year).awards.third === t.id ? 'THIRD PLACE' : '') : C.titles ? plural(C.titles, 'championship').toUpperCase() : '';
+  const tc = t ? tcolor(s, t.id) : ltid != null ? tcolor(ls, ltid) : '#39ff5a', trgb = [1, 3, 5].map(i => parseInt(tc.slice(i, i + 2), 16)).join(',');
   const blob = await drawCard(async (c, W, useImgs) => {
     if (t || ltid != null) await badge(c, t ? s : ls, t ? t.id : ltid, 170, 300, 92, useImgs);
     c.textAlign = 'left'; c.fillStyle = '#e6f6e8'; fitText(c, title.toUpperCase(), 290, 300, 730, 84);
@@ -250,10 +250,10 @@ async function shareManager(m, y = 'all') {
     if (medalLine) { c.fillStyle = '#e6ff57'; c.font = '600 32px Barlow, Arial, sans-serif'; c.fillText(medalLine, 292, 400); }
     tiles.forEach(([k, v], i) => {
       const col = i % 2, row = Math.floor(i / 2), x = 64 + col * 488, yy = 448 + row * 132;
-      c.fillStyle = 'rgba(57,255,90,.08)'; c.strokeStyle = 'rgba(57,255,90,.28)'; c.lineWidth = 2; c.beginPath(); c.roundRect(x, yy, 464, 112, 26); c.fill(); c.stroke();
+      c.fillStyle = `rgba(${trgb},.10)`; c.strokeStyle = `rgba(${trgb},.38)`; c.lineWidth = 2; c.beginPath(); c.roundRect(x, yy, 464, 112, 26); c.fill(); c.stroke();
       c.textAlign = 'left'; c.fillStyle = '#86a08c'; c.font = '600 28px Barlow, Arial, sans-serif'; c.fillText(String(k).toUpperCase(), x + 28, yy + 68);
-      c.textAlign = 'right'; c.fillStyle = '#39ff5a'; fitText(c, String(v == null ? '–' : v), x + 436, yy + 78, 220, 64);
+      c.textAlign = 'right'; c.fillStyle = /^-\d/.test(String(v)) ? '#ff7466' : '#39ff5a'; fitText(c, String(v == null ? '–' : v), x + 436, yy + 78, 220, 64);   // league green; minus numbers red
     });
-  });
+  }, tc);
   showShare(blob, `bbl-${mname(m).toLowerCase()}-${y}.png`, title);
 }
