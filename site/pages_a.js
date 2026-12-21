@@ -265,9 +265,9 @@ PAGES.team = (y, tid) => {
   `;
 };
 function lineupTable(s, rows, ptsLabel, total) {
-  let sum = 0;
+  let sum = 0, psum = 0, np = 0;
   const hasProj = rows.some(r => r.length > 3);
-  const body = rows.map(r => { const [pi, sl, pts, proj, line] = r; if (!isBench(sl)) sum += pts || 0;
+  const body = rows.map(r => { const [pi, sl, pts, proj, line] = r; if (!isBench(sl)) { sum += pts || 0; if (proj != null) { psum += proj; np++; } }
     const beat = proj != null && pts != null ? (pts >= proj ? 'up' : 'down') : '';
     const r_ = [{h: `<span class="slot">${SLOTN[sl] || '?'}</span>`}, pchip(pi, (s === latest && r.length <= 3 ? injTag(pi) : '') + (line ? ` · <span class="line">${esc(line)}</span>` : '')), {h: `<b class="${beat}">${f2(pts)}</b>`, v: pts}];
     if (hasProj) r_.push(proj != null ? `<span class="sub">${f2(proj)}</span>` : '');
@@ -275,5 +275,5 @@ function lineupTable(s, rows, ptsLabel, total) {
   });
   const cols = [{t: 'Slot', l: 1}, {t: 'Player', l: 1}, {t: ptsLabel}].concat(hasProj ? [{t: 'Proj'}] : []);
   const html = table(cols, body.map((r, i) => Object.assign(r, {cls: isBench(rows[i][1]) ? 'bn' : ''})), {sort: false});
-  return html + (total ? `<div class="tot">Starters: <b>${f2(sum)}</b></div>` : '');
+  return html + (total ? `<div class="tot">Starters: <b>${f2(sum)}</b>${np ? ` · projected <b>${f2(psum)}</b>` : ''}</div>` : '');
 }
