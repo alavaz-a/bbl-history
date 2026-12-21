@@ -2,12 +2,18 @@
 const pct0 = v => v >= 99.95 ? '100%' : v <= 0 ? '–' : v < 1 ? '<1%' : Math.round(v) + '%';
 const oddsCell = v => ({h: `<span class="${v >= 50 ? 'pos' : ''}">${pct0(v)}</span>`, v});
 function oddsSection(s) {
-  const O = XS(s.year).odds; if (!O || s.champ) return '';
+  let O = XS(s.year).odds; if (!O || s.champ) return '';
+  // while games are on, the same live numbers as the Live page's "What it means" (pages_l.js)
+  let live = false;
+  if (s === liveSeason() && LIVE.games && LIVE.games.length) {
+    const {keys, mean} = liveMean(s, LIVE.games);
+    if (mean.length) { live = true; O = {...O}; mean.forEach(m => { O[m.t.tid] = {...O[m.t.tid]}; keys.forEach(([k], i) => { O[m.t.tid][k] = m.now[i]; }); }); }
+  }
   const rows = s.teams.map(t => ({t, o: O[t.id]})).filter(z => z.o && (s.regDone ? z.o.po > 0 : true)).sort((a, b) => b.o.title - a.o.title || b.o.po - a.o.po);
   const byes = rows.some(z => z.o.bye > 0 && z.o.bye < 100) || (!s.regDone && rows.some(z => z.o.bye > 0));
   const cols = [{t: 'Team', l: 1}].concat(s.regDone ? [] : [{t: 'Playoffs'}].concat(byes ? [{t: 'Bye'}] : [])).concat([{t: 'Final'}, {t: 'Title'}]).concat(s.regDone ? [] : [{t: 'Proj. wins'}]);
   return sec(s.regDone ? 'Title odds' : 'Playoff odds', table(cols, rows.map(z => [tchip(s, z.t.id)].concat(s.regDone ? [] : [oddsCell(z.o.po)].concat(byes ? [oddsCell(z.o.bye)] : [])).concat([oddsCell(z.o.final), oddsCell(z.o.title)]).concat(s.regDone ? [] : [f1(z.o.wins)]))),
-    `From 10,000 simulated finishes to the season. Each team scores around its season average, with the league's usual week-to-week swing${s.regDone ? '; games in play use ESPN\'s projection' : ''}. Our estimate, not ESPN's.`);
+    `${live ? '<span class="lv">Live</span>: updates with the scores. ' : ''}From 10,000 simulated finishes to the season. Each team scores around its season average, with the league's usual week-to-week swing${s.regDone ? '; games in play use ESPN\'s projection for what is left to play' : ''}. Our estimate, not ESPN's.`);
 }
 function oddsChart(s) {
   const W = XS(s.year).oddsWeeks; if (!W || W.weeks.length < 2) return '';

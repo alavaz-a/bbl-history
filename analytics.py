@@ -1037,7 +1037,13 @@ def simulate_odds(s, upto, n_sims):
                 actual[(g["p"], frozenset((g["h"], g["a"])))] = g["h"] if g["win"] == "HOME" else g["a"]
         for u in s.get("upcoming", []):
             if u.get("tier") == "WINNERS_BRACKET" and u.get("hp") and u.get("ap"):
-                proj[(u["p"], frozenset((u["h"], u["a"])))] = {u["h"]: u["hp"], u["a"]: u["ap"]}
+                # projected final, points already scored, and the share of the projection still to play:
+                # only that share can still vary (a team that is done keeps its score)
+                pr = {}
+                for t_, pj, lv in ((u["h"], u["hp"], u.get("hl")), (u["a"], u["ap"], u.get("al"))):
+                    lv = lv or 0.0
+                    pr[t_] = (pj, lv, max(0.0, min(1.0, (pj - lv) / pj)) if pj else 1.0)
+                proj[(u["p"], frozenset((u["h"], u["a"])))] = pr
     cnt = {t: dict(po=0, bye=0, final=0, title=0, wins=0.0) for t in tids}
     # The week in play: odds are also counted for every combination of its results ("what it means"
     # on the live page weighs each combination by the live win chances, so every team's odds move).
@@ -1082,8 +1088,12 @@ def simulate_odds(s, upto, n_sims):
                 if key in actual:
                     nxt.append(actual[key]); continue
                 k = wks(p)
-                ma, mb = (proj[key][a], proj[key][b]) if key in proj else (mu[a] * k, mu[b] * k)
-                win_ = a if rng.gauss(ma, sd * k ** .5) > rng.gauss(mb, sd * k ** .5) else b
+                if key in proj:   # in play: vary only what is left, and never below the points already in
+                    (pa_, la, fa), (pb_, lb, fb) = proj[key][a], proj[key][b]
+                    sa_ = max(la, rng.gauss(pa_, sd * (k * fa) ** .5)); sb_ = max(lb, rng.gauss(pb_, sd * (k * fb) ** .5))
+                else:
+                    sa_, sb_ = rng.gauss(mu[a] * k, sd * k ** .5), rng.gauss(mu[b] * k, sd * k ** .5)
+                win_ = a if sa_ > sb_ else b
                 nxt.append(win_)
                 if p == cur_p:
                     res[f"{a}-{b}"] = 1 if win_ == a else 0   # a = the upper slot; the page matches either order
