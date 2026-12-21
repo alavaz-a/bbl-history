@@ -32,7 +32,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .sbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}.sbar input{flex:1;min-width:0;font-size:16px}.sbar button{background:none;border:0;color:var(--acc);font:600 15px var(--body);padding:8px 4px}
 a.li.sr{justify-content:flex-start;color:var(--ink)}a.li.sr .ct{display:flex;flex-direction:column;min-width:0}
 .tabs.pin{position:sticky;top:var(--top,58px);z-index:15;margin:0 -12px 8px;padding:8px 12px;background:rgba(5,12,7,.78);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border-bottom:1px solid var(--line)}
-#main.in{animation:pagein .18s ease-out}@keyframes pagein{from{opacity:0;transform:translateY(4px)}}
+#main.in{animation:pagein .14s ease-out}@keyframes pagein{from{opacity:0}}
 .award.mine{margin-bottom:8px;border-color:rgba(57,255,90,.5)}.award.mine b{font-size:17px}
 .linkbtn{background:none;border:0;padding:6px 2px;color:var(--mut);font:500 13px var(--body);text-decoration:underline}
 tr:has(.chip.me)>td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
@@ -317,17 +317,6 @@ body.tv #ticker{left:0;bottom:0;height:50px}body.tv .tk{font-size:17px}body.tv .
 .pcl{display:block;font-size:11px;line-height:1.3;color:#a9c2ae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* charts on a computer: bigger labels and tooltips to go with the taller charts */
 @media (min-width:1100px){.ax{font-size:12.5px}.vl,.el{font-size:12.5px}.tip{font-size:13.5px;max-width:300px}.legend{font-size:13px}}
-/* page changes: the content slides, the header, sidebar and bottom bar stay put */
-/* only the content gets its own transition layer: a named layer on the header, sidebar or bottom bar
-   would stop their frosted blur from seeing the page behind them (they looked see-through) */
-#main{view-transition-name:main}
-::view-transition-old(root),::view-transition-new(root){animation:none}
-::view-transition-group(main){animation-duration:.24s}
-::view-transition-old(main){animation:vtOut .16s ease-in both}::view-transition-new(main){animation:vtIn .24s cubic-bezier(.2,.8,.2,1) both}
-html[data-vt=back]::view-transition-old(main){animation-name:vtOutB}html[data-vt=back]::view-transition-new(main){animation-name:vtInB}
-@keyframes vtIn{from{opacity:0;transform:translateX(22px)}}@keyframes vtOut{to{opacity:0;transform:translateX(-14px)}}
-@keyframes vtInB{from{opacity:0;transform:translateX(-22px)}}@keyframes vtOutB{to{opacity:0;transform:translateX(14px)}}
-html[data-vt] #main.in{animation:none}
 .pcl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* your sweat list (Live page) */
 .sweat{margin:0 0 12px;padding:14px 16px;border-radius:var(--r);border:1px solid rgba(57,255,90,.45);background:linear-gradient(160deg,rgba(57,255,90,.14),rgba(57,255,90,.03));box-shadow:var(--hi)}

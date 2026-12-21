@@ -484,7 +484,9 @@ function render() {
   const main = $('#main');
   main.innerHTML = html;
   main.dataset.route = render.route || location.hash;
-  main.classList.remove('in'); void main.offsetWidth; main.classList.add('in');   // quick fade-in
+  // a new page fades in quickly (no movement); a choice on the same page (season, week, tab) and the
+  // Live page's refreshes just update in place, so nothing jumps
+  main.classList.remove('in'); if (!(render.keep && key === render.key)) { void main.offsetWidth; main.classList.add('in'); }
   $('#backbtn').hidden = key === 'home';
   document.body.classList.toggle('tv', key === 'live' && parts[1] === 'tv');   // TV mode: the live board alone on the screen
   closeSearch();
@@ -521,17 +523,7 @@ addEventListener('resize', markScroll);
 const SIDE_KEY = {team: 'season', game: 'games', player: 'players', manager: 'managers', record: 'records', preview: 'games', redraft: 'draft'};
 function closeMenu() { document.body.classList.remove('menu'); }
 // remember where the page being left was scrolled to, then draw the new one
-// A new page slides in (from the right going forward, from the left going back) where the browser
-// supports view transitions; a choice on the same page (render.keep) just redraws. Off for reduced
-// motion and in the headless test browser, whose checks read the page straight after a change.
-const VT = !!document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && !/HeadlessChrome/.test(navigator.userAgent);
-addEventListener('hashchange', e => {
-  if (e.oldURL) SCROLL[new URL(e.oldURL).hash] = scrollY;
-  const fwd = !!render.nav; render.depth = Math.max(0, (render.depth || 0) + (fwd ? 1 : -1));
-  if (!VT || render.keep) { render(); return; }
-  document.documentElement.dataset.vt = fwd ? 'fwd' : 'back';
-  document.startViewTransition(() => render()).finished.finally(() => { delete document.documentElement.dataset.vt; });
-});
+addEventListener('hashchange', e => { if (e.oldURL) SCROLL[new URL(e.oldURL).hash] = scrollY; render.depth = Math.max(0, (render.depth || 0) + (render.nav ? 1 : -1)); render(); });
 // header back button: back through this visit's pages, or home when there is nowhere to go back to
 // scroll to a named part of the page (below the sticky header), or to the top
 function scrollToPart(id, instant) {

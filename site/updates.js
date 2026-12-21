@@ -2,6 +2,7 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'Smoother: no more jump when changing pages (the slide is gone; new pages fade in quickly), and picking a season, week or tab, or a Live refresh, updates in place without flicker.',
     'Toilet Bowl bracket drawn the way ESPN runs it, all three weeks at once: game numbers, who goes where (winners of Games 1 and 2 meet in Game 3, the losers in Game 4; then Game 5 for 7th/8th and Game 6 for 9th/10th, the Toilet Bowl), with solid lines for winners and dashed for losers.',
     'Sharper live win chances: each player still to play is simulated on their own, and running backs and receivers can\'t score below zero, so a team ahead with one player left now shows 99%, not 95%.',
     'Bench players in matchup previews and live box scores show their points this week with the projection under them.',
@@ -10,7 +11,6 @@ const UPDATES = [
     'The bottom bar on the Live tab is now about what just happened: red zone trips, scoring plays, lead changes, upset watch, 30-point games, finals and the NFL scores of games with our players. On a phone it shows one item at a time (new plays jump to the front); on a computer and in TV mode it scrolls. Tap an item to open its game.',
     'Your sweat list at the bottom of the Live page (pick your name in Settings): your score and win chance, what you need from your players left, and who is playing now, still to play and done.',
     'Live box scores show each player\'s stat line (yards, catches, touchdowns; field goals for kickers; sacks and takeaways for defenses).',
-    'Pages slide in as you move around (from the right going forward, from the left going back), like an app.',
     'Charts are taller on a computer, with bigger labels and hover tooltips.',
     'Math check across the site: win and all-play percentages are exact (8-20 now shows .286, not .290), playoff trip rates can no longer pass 100%, career playoff points count two-week rounds per week, 2026 draft values use the right share of the season, and luck counts all-play ties.',
     'Two-week playoff rounds are called rounds on the weekly recap, the home page and previews show the same live win chance as the Live page, and the beef meter parts add up to the total.',
