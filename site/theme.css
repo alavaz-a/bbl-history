@@ -360,3 +360,5 @@ html[data-vt] #main.in{animation:none}
 .ngr.lead b{color:var(--acc)}.ngr.trail>span,.ngr.trail b{color:var(--mut)}
 .ng.post .ngr.lead>span{color:var(--ink)}.ng.post small{color:var(--mut)}.ng.post{opacity:.75}
 .ng.ours{border-color:rgba(57,255,90,.5)}.ng.ours.in{border-color:rgba(255,116,102,.7);box-shadow:0 0 12px rgba(255,116,102,.15)}
+/* bench lists: points this week, projection under them */
+.bnv{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.bnv b{font:700 16px/1 var(--disp)}.bnv small{font:500 11px var(--body);color:var(--mut)}

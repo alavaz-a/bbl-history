@@ -452,7 +452,7 @@ function liveGame(h) {
   const slots = [...new Set(starters(g.H).concat(starters(g.A)).map(p => p.slot))].sort((a, b) => slotRank(a) - slotRank(b));
   const duel = slots.flatMap(sl => { const hs = starters(g.H).filter(p => p.slot === sl), as = starters(g.A).filter(p => p.slot === sl);
     return Array.from({length: Math.max(hs.length, as.length)}, (_, k) => `<div class="pr">${cell(hs[k], as[k], 'l')}<span class="slot">${SLOTN[sl] || '?'}</span>${cell(as[k], hs[k], 'r')}</div>`); }).join('');
-  const bench = t => `<div><h3>${esc(team(s, t.tid).name)} bench</h3><div class="list">${t.ros.filter(p => isBench(p.slot)).sort((a, b) => b.pts - a.pts).map(p => `<div class="li bnp">${lhead(p, 26)}<span class="bnn">${esc(p.name)} <span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · ' + pStatus(p)}${p.line ? ' · ' + esc(p.line) : ''}</span></span><b>${f2(p.pts)}</b></div>`).join('') || '<div class="li"><span class="sub">Nobody on the bench.</span></div>'}</div></div>`;
+  const bench = t => `<div><h3>${esc(team(s, t.tid).name)} bench</h3><div class="list">${t.ros.filter(p => isBench(p.slot)).sort((a, b) => b.pts - a.pts).map(p => `<div class="li bnp">${lhead(p, 26)}<span class="bnn">${esc(p.name)} <span class="sub">${esc(p.pos)}${pState(p) === 'none' ? '' : ' · ' + pStatus(p)}${p.line ? ' · ' + esc(p.line) : ''}</span></span>${benchVal(p.pts, p.proj)}</div>`).join('') || '<div class="li"><span class="sub">Nobody on the bench.</span></div>'}</div></div>`;
   const others = liveGames().filter(z => z.H.tid !== g.H.tid);
   const prev = (s.upcoming || []).some(u => u.p === g.p && u.h === g.H.tid);
   return `<div class="tagline">${s.year} · ${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}</div>

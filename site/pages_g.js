@@ -184,6 +184,8 @@ async function shareRecord(id) {
 
 // ================================================================ MATCHUP PREVIEW (an upcoming game, player by player)
 TITLES.preview = 'Matchup preview';
+// a bench player's points this week with ESPN's projection under them (matchup preview and live box score)
+const benchVal = (pts, proj) => `<span class="bnv"><b>${pts != null ? f2(pts) : '–'}</b>${proj != null ? `<small>proj ${f2(proj)}</small>` : ''}</span>`;
 const shortName = n => { const p = String(n).split(' '); return p.length > 1 && !/D\/ST$/.test(n) ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
 PAGES.preview = (y, p, h) => {
   const s = SY(y), u = s && (s.upcoming || []).find(z => z.p === +p && z.h === +h), i = u ? s.upcoming.indexOf(u) : -1;
@@ -209,7 +211,7 @@ PAGES.preview = (y, p, h) => {
   const sh = st(H), sa = st(A), n = Math.max(sh.length, sa.length);
   const duel = Array.from({length: n}, (_, k) => `<div class="pr">${cell(sh[k], sa[k], 'l')}<span class="slot">${SLOTN[(sh[k] || sa[k])[1]] || '?'}</span>${cell(sa[k], sh[k], 'r')}</div>`).join('');
   const sum = rows => rows.some(r => r[3] != null) ? rows.reduce((q, r) => q + (r[3] || 0), 0) : null;
-  const benchList = (tid, rows) => `<div><h3>${esc(team(s, tid).name)} bench</h3><div class="list">${bn(rows).map(r => `<a class="li bnp" href="#/player/${r[0]}">${headshot(r[0], 26)}<span class="bnn">${esc(pn(r[0]))}${injTag(r[0])} <span class="sub">${esc(ppos(r[0]))}${r[1] === 21 ? ' · IR' : ''}</span></span><span class="sub">${r[3] != null ? f2(r[3]) : '–'}</span></a>`).join('') || '<div class="li"><span class="sub">Empty</span></div>'}</div></div>`;
+  const benchList = (tid, rows) => `<div><h3>${esc(team(s, tid).name)} bench</h3><div class="list">${bn(rows).map(r => `<a class="li bnp" href="#/player/${r[0]}">${headshot(r[0], 26)}<span class="bnn">${esc(pn(r[0]))}${injTag(r[0])} <span class="sub">${esc(ppos(r[0]))}${r[1] === 21 ? ' · IR' : ''}</span></span>${benchVal(r[2], r[3])}</a>`).join('') || '<div class="li"><span class="sub">Empty</span></div>'}</div></div>`;
   const others = (s.upcoming || []).map((o, k) => [o, k]).filter(([o, k]) => o.p === u.p && k !== +i);
   return `<div class="tagline">${s.year} · ${periodLabel(s, u.p, u.tier, u)} · ${wkSpan(s, u.p)}${live ? ' · <span class="lv">live</span>' : ' · preview'}</div>
   <div class="mhead">${head(u.h, u.hp, live ? u.hl || 0 : null, hPct)}<span class="vs">vs</span>${head(u.a, u.ap, live ? u.al || 0 : null, hPct == null ? null : 100 - hPct)}</div>
