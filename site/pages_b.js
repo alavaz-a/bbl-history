@@ -64,13 +64,15 @@ PAGES.games = (y, p, scope = 'all') => {
 TITLES.game = 'Matchup';
 // a played week player by player, like the live box score: starters slot against slot, then both benches
 // live (optional): pi -> {sub: game status html, cls: 'on' (playing now) or 'done'}; the live box score uses the same table
-function duelOf(s, y, w, h, a, H, A, live) {
+// opt.pre (matchup preview): injury tags, a dash until a player has points, green by projection until then
+function duelOf(s, y, w, h, a, H, A, live, opt = {}) {
   const st = rows => rows.filter(r => !isBench(r[1])), bn = rows => rows.filter(r => isBench(r[1])).sort((x, z) => (z[2] || 0) - (x[2] || 0));
   const rank = sl => [0, 2, 4, 6, 23, 16, 17].indexOf(sl) < 0 ? 9 : [0, 2, 4, 6, 23, 16, 17].indexOf(sl);
   const href = pi => `#/player/${pi}/${y}/w${w}`;
   const cell = (r, o, side) => { if (!r) return `<div class="pc ${side}"></div>`; const [pi, , pts, proj, line] = r;
     const lv = live && live(pi) || {}, known = typeof pi === 'number', tag = known ? 'a' : 'div', pos = lv.pos || ppos(pi);   // live: a player not in the site's list yet comes with his own name and photo
-    return `<${tag} class="pc ${side}${o && (pts || 0) > (o[2] || 0) ? ' up' : ''}${lv.cls ? ' ' + lv.cls : ''}"${known ? ` href="${href(pi)}"` : ''}>${lv.head || headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(lv.name || pn(pi)))}</b><span class="sub">${lv.sub ? esc(pos) + ' · ' + lv.sub : esc([pos, pnfl(pi)].filter(Boolean).join(' · '))}</span>${line ? `<span class="pcl">${esc(line)}</span>` : ''}</span><span class="pcv">${pts != null ? f2(pts) : '–'}${proj != null ? `<small>${f2(proj)}</small>` : ''}</span></${tag}>`; };
+    const has = r_ => r_ && (r_[2] || r_[4]), val = r_ => !r_ ? 0 : opt.pre && !has(r) && !has(o) ? r_[3] || 0 : r_[2] || 0, show = pts != null && (!opt.pre || has(r) || lv.cls);
+    return `<${tag} class="pc ${side}${o && val(r) > val(o) ? ' up' : ''}${lv.cls ? ' ' + lv.cls : ''}"${known ? ` href="${href(pi)}"` : ''}>${lv.head || headshot(pi, 30)}<span class="pcn"><b>${esc(shortName(lv.name || pn(pi)))}${opt.pre && known ? injTag(pi) : ''}</b><span class="sub">${lv.sub ? esc(pos) + ' · ' + lv.sub : esc([pos, pnfl(pi)].filter(Boolean).join(' · '))}</span>${line ? `<span class="pcl">${esc(line)}</span>` : ''}</span><span class="pcv${!show && opt.pre && proj != null ? ' pj' : ''}">${show ? f2(pts) : opt.pre && proj != null ? f2(proj) : '–'}${proj != null ? `<small>${!show && opt.pre ? 'proj.' : f2(proj)}</small>` : ''}</span></${tag}>`; };
   const slots = [...new Set(st(H).concat(st(A)).map(r => r[1]))].sort((x, z) => rank(x) - rank(z));
   const duel = slots.flatMap(sl => { const hs = st(H).filter(r => r[1] === sl), as = st(A).filter(r => r[1] === sl);
     return Array.from({length: Math.max(hs.length, as.length)}, (_, k) => `<div class="pr">${cell(hs[k], as[k], 'l')}<span class="slot">${SLOTN[sl] || '?'}</span>${cell(as[k], hs[k], 'r')}</div>`); }).join('');
@@ -78,8 +80,8 @@ function duelOf(s, y, w, h, a, H, A, live) {
   // the benches in the same table, below a Bench divider, best bench scorer beside best bench scorer
   const hb = bn(H), ab = bn(A), bench = Array.from({length: Math.max(hb.length, ab.length)}, (_, k) => `<div class="pr bnr">${cell(hb[k], null, 'l')}<span class="slot">${(hb[k] || ab[k])[1] === 21 ? 'IR' : 'BN'}</span>${cell(ab[k], null, 'r')}</div>`).join('');
   if (!H.length && !A.length) return empty('No lineups saved for this week.');
-  return `<div class="duel">${duel}${bench ? `<div class="prsep">Bench</div>${bench}` : ''}</div><div class="tot">Starters: <b>${f2(sum(H, 2))}</b> vs <b>${f2(sum(A, 2))}</b>${hasP ? ` · proj. <b>${f2(sum(H, 3))}</b> vs <b>${f2(sum(A, 3))}</b>` : ''}</div>
-    <p class="note">Points, with ESPN's projection under them. Green = the higher score in that slot. Tap a player for their week.</p>`;
+  return `<div class="duel">${duel}${bench ? `<div class="prsep">Bench</div>${bench}` : ''}</div><div class="tot">${opt.pre && !st(H).concat(st(A)).some(r => r[2] || r[4]) ? 'Starters' : `Starters: <b>${f2(sum(H, 2))}</b> vs <b>${f2(sum(A, 2))}</b>`}${hasP ? ` · proj. <b>${f2(sum(H, 3))}</b> vs <b>${f2(sum(A, 3))}</b>` : ''}</div>
+    <p class="note">${opt.note || "Points, with ESPN's projection under them. Green = the higher score in that slot. Tap a player for their week."}</p>`;
 }
 PAGES.game = (y, i) => {
   const s = SY(y), g = s && G.find(z => z.s === s && z.i === +i); if (!g) return notFound('Game');

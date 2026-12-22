@@ -381,7 +381,22 @@ function lhead(p, size = 30) {
 }
 // short: for the narrow player-by-player cells on a phone (no team names, a compact clock)
 const clockShort = d => String(d).replace(/^(\d+:\d+)\s*-\s*(\d)(st|nd|rd|th)$/, 'Q$2 $1').replace(/\s*-\s*/, ' ');
-function pStatus(p, short) {
+// small tags after a player's game: a house when his NFL team is at home, and the forecast when it could
+// matter (rain, snow, wind; ESPN gives a forecast only before kickoff)
+const wxKind = wx => /snow|flurr|sleet|ice|blizzard/i.test(wx || '') ? 'snow' : /rain|shower|storm|drizzle/i.test(wx || '') ? 'rain' : /wind|breez|gust/i.test(wx || '') ? 'wind' : '';
+function gTags(g) {
+  if (!g) return ''; const k = g.state === 'post' ? '' : wxKind(g.wx);
+  return (g.home ? `<span class="gtag hm" title="Home game" role="img" aria-label="Home game">${ic('home')}</span>` : '') + (k ? `<span class="gtag wx" title="${esc(g.wx)}" role="img" aria-label="Weather: ${esc(g.wx)}">${ic(k)}</span>` : '');
+}
+// for the shared lineup table (duelOf): every player in this week's games -> game status, glow, fade
+function liveInfo(s, wk) {
+  if (s !== liveSeason() || !LIVE.games) return null;
+  const by = {}; LIVE.games.filter(g => g.wk === wk).forEach(g => [g.H, g.A].forEach(t => t.ros.forEach(p => { by[p.pi != null ? p.pi : 'e' + p.id] = p; })));
+  return k => { const p = by[k]; if (!p) return null; const st = pState(p);
+    return {sub: st === 'none' ? '' : pStatus(p, true), cls: st === 'in' ? 'on' : st === 'post' ? 'done' : '', ...(p.pi == null ? {name: p.name, pos: p.pos, head: lhead(p, 30)} : {})}; };
+}
+function pStatus(p, short) { const r = pStatus0(p, short), g = pGame(p); return r && g && pState(p) !== 'bye' && pState(p) !== 'none' ? gTags(g) + r : r; }
+function pStatus0(p, short) {
   const st = pState(p), g = pGame(p);
   if (st === 'none') return p.proj != null ? `proj. ${f2(p.proj)}` : '';
   if (st === 'bye') return 'No game';
@@ -450,9 +465,9 @@ function livePage() {
   const {keys, mean} = liveMean(s, games), top = liveTop(games, 8), plays = playsList();
   // NFL strip: scores on the right in the scoreboard font, the leader in green; games with our starters stand out
   const ours = new Set(games.flatMap(g => [g.H, g.A].flatMap(t => starters(t).map(p => LIVE.nfl && LIVE.nfl[p.pro] && LIVE.nfl[p.pro].ab))).filter(Boolean));
-  const ngRow = (ab, sc, osc, st) => { const lead = st !== 'pre' && +sc > +osc; return `<span class="ngr${lead ? ' lead' : st !== 'pre' && +sc < +osc ? ' trail' : ''}"><span>${esc(ab)}</span><b>${st === 'pre' ? '' : esc(sc)}</b></span>`; };
+  const ngRow = (ab, sc, osc, st, hm) => { const lead = st !== 'pre' && +sc > +osc; return `<span class="ngr${lead ? ' lead' : st !== 'pre' && +sc < +osc ? ' trail' : ''}"><span>${esc(ab)}${hm ? `<span class="gtag hm" title="Home team">${ic('home')}</span>` : ''}</span><b>${st === 'pre' ? '' : esc(sc)}</b></span>`; };
   // NFL games grouped: live now, up next (by kickoff), then finals, each group labeled
-  const ngBox = e => `<span class="ng ${esc(e.state)}${ours.has(e.a) || ours.has(e.h) ? ' ours' : ''}">${ngRow(e.a, e.as, e.hs, e.state)}${ngRow(e.h, e.hs, e.as, e.state)}<small>${e.state === 'pre' ? new Date(e.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'}) : e.state === 'post' ? 'Final' : esc(e.detail)}</small>${e.state === 'pre' && e.wx ? `<small class="wx">${esc(e.wx)}</small>` : ''}</span>`;
+  const ngBox = e => `<span class="ng ${esc(e.state)}${ours.has(e.a) || ours.has(e.h) ? ' ours' : ''}">${ngRow(e.a, e.as, e.hs, e.state)}${ngRow(e.h, e.hs, e.as, e.state, 1)}<small>${e.state === 'pre' ? new Date(e.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'}) : e.state === 'post' ? 'Final' : esc(e.detail)}</small>${e.state === 'pre' && e.wx ? `<small class="wx">${esc(e.wx)}</small>` : ''}</span>`;
   const grp = (st, label) => { const ev = LIVE.events.filter(e => e.state === st).sort((a, b) => a.at.localeCompare(b.at)); return ev.length ? `<span class="ngh ${st}">${st === 'in' ? '<i class="ldot"></i>' : ''}${label}</span>` + ev.map(ngBox).join('') : ''; };
   const nflStrip = LIVE.events.length ? `<div class="nfl">${grp('in', 'Live now')}${grp('pre', 'Up next')}${grp('post', 'Final')}</div>` : '';
   return `<div class="ph"><h1>Live · ${esc(wkTitle)}</h1><div class="row"><button type="button" class="btn go" onclick="syncNow()">${ic('sync')} Sync now</button><a class="btn wide-only" href="#/live/tv">${ic('live')} TV mode</a><a class="btn wide-only" href="#/games">Gamecenter →</a><a class="btn" href="#/settings" aria-label="Settings">${ic('gear')}<span class="wide-only"> Settings</span></a></div></div>
@@ -509,9 +524,7 @@ function liveGame(h) {
   // for players on the field and a fade for players whose game is over
   const key = p => p.pi != null ? p.pi : 'e' + p.id;   // players added since the last site build: keyed by ESPN id
   const rowsOf = t => t.ros.map(p => [key(p), p.slot, p.pts, p.proj, p.line]);
-  const byKey = {}; [g.H, g.A].forEach(t => t.ros.forEach(p => { byKey[key(p)] = p; }));
-  const liveOf = k => { const p = byKey[k]; if (!p) return null; const st = pState(p);
-    return {sub: st === 'none' ? '' : pStatus(p, true), cls: st === 'in' ? 'on' : st === 'post' ? 'done' : '', ...(p.pi == null ? {name: p.name, pos: p.pos, head: lhead(p, 30)} : {})}; };
+  const liveOf = liveInfo(s, g.wk);
   const others = liveGames().filter(z => z.H.tid !== g.H.tid);
   const prev = (s.upcoming || []).some(u => u.p === g.p && u.h === g.H.tid);
   return `<div class="tagline">${s.year} · ${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}</div>

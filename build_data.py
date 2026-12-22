@@ -193,6 +193,10 @@ def breakdown(act):
     out = [[int(k), round(st.get(k, 0), 2), round(v, 2)] for k, v in act["appliedStats"].items() if round(v, 2)]
     return out or None
 
+# ESPN stat ids kept for player pages (season totals): games, passing, rushing, receiving, fumbles, kicking, D/ST
+NFL_STATS = ["210", "0", "1", "3", "4", "20", "23", "24", "25", "58", "53", "42", "43", "68", "72", "19", "26", "44",
+             "83", "84", "86", "87", "99", "95", "96", "105", "120"]
+
 def slot_key(e):
     s = e[1]
     return (SLOT_ORDER.index(s) if s in SLOT_ORDER else 99, -(e[2] or 0))
@@ -378,6 +382,20 @@ def load_season(folder):
                                            round(own["averageDraftPosition"], 1) if own.get("averageDraftPosition") else None,
                                            rt.get("positionalRanking") or None, rt.get("totalRanking") or None]
 
+    # ESPN's NFL season totals for every player who was on a league roster that season (the whole NFL
+    # season, not only his weeks in the league): attempts, targets, touchdowns, fumbles... Player pages.
+    nfl = {}
+    for wk in sorted(weeks):
+        for t in weeks[wk].get("teams", []):
+            for e in t.get("roster", {}).get("entries", []):
+                pl = e.get("playerPoolEntry", {}).get("player", {})
+                tot = next((x for x in pl.get("stats", []) if x.get("seasonId") == year and x.get("statSourceId") == 0
+                            and x.get("statSplitTypeId") == 0 and x.get("scoringPeriodId") == 0), None)
+                if tot and tot.get("stats"):
+                    row = {k: round(tot["stats"][k], 1) for k in NFL_STATS if tot["stats"].get(k)}
+                    if row:
+                        nfl[str(P(e["playerId"]))] = row
+
     # adds, drops and trades, worked out from week-to-week roster changes
     moves, trades = [], []
     if real:
@@ -503,7 +521,7 @@ def load_season(folder):
                 teams=list(teams.values()), regPeriods=reg_periods, playoffTeams=playoff_teams,
                 periodWeeks={str(k): v for k, v in period_weeks.items()},
                 games=games, picks=picks, champ=champ, finalPeriod=final_period, regDone=reg_done,
-                realLineups=real, lineups=lineups, preview=preview, espn=espn,
+                realLineups=real, lineups=lineups, preview=preview, espn=espn, nfl=nfl,
                 seasonPts={str(PIDX[pid]): v for pid, v in season_pts.items() if pid in PIDX}, rosters=rosters, moves=moves, trades=trades,
                 slots=slots, topPerfs=sorted(perfs, key=lambda x: -x["pts"])[:25],
                 upcoming=upcoming, tx=tx, offers={str(k): v for k, v in offers.items()},

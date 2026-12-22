@@ -2,6 +2,9 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-20', [
+    'The matchup preview uses the same lineup table as box scores: stat lines, bench in the same table, projections as the main number until a game starts.',
+    'Player pages have an NFL stats table by season and all time: attempts, targets, catches, yards, touchdowns, fumbles (kickers and defenses get their own).',
+    'A small house marks a player whose NFL team is at home (and the home team in the NFL strip); a rain, snow or wind icon shows when the forecast could matter.',
     'Team pages show this week\'s lineup like the ESPN app: starters and bench, each with points so far and ESPN\'s projection under them (live during games). After the week closes on Tuesday it switches to next week\'s projections. The Your week card on Home links to it.',
     'Player pages say which team the player is on ("On Fat_gezus · Diego"), and the week section says "Started for" or "On the bench for".',
     'The live box score is now the same table as past box scores (bench included, starters\' totals with proj.), plus the game clock, a glow for players on the field and a fade for those done. Tap a player for their week and points breakdown.',

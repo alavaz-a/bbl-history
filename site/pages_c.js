@@ -273,6 +273,24 @@ function pointsTable(pb, total) {
   const sum = pb.reduce((q, x) => q + x[2], 0);
   return `<div class="ptbl">${table([{t: 'Scoring category', l: 1, def: false}, {t: 'Points per', def: false}, {t: 'Number', def: false}, {t: 'Score', def: false}], rows.concat([[{h: '<b>Total</b>'}, '', '', {h: `<b>${f2(total != null ? total : sum)}</b>`}]]), {sort: false, stack: false})}</div>`;
 }
+// NFL stats by season and in total (ESPN's season totals, s.nfl): attempts, targets, touchdowns, fumbles...
+// Whole NFL seasons, whoever had the player; only seasons he was on a league roster are saved.
+const NFL_COLS = {
+  QB: [['Games', '210'], ['Completions', '1'], ['Pass attempts', '0'], ['Passing yards', '3'], ['Passing TD', '4'], ['Interceptions', '20'], ['Rush attempts', '23'], ['Rushing yards', '24'], ['Rushing TD', '25'], ['Fumbles', '68'], ['Fumbles lost', '72']],
+  SK: [['Games', '210'], ['Rush attempts', '23'], ['Rushing yards', '24'], ['Rushing TD', '25'], ['Targets', '58'], ['Catches', '53'], ['Receiving yards', '42'], ['Receiving TD', '43'], ['Fumbles', '68'], ['Fumbles lost', '72']],
+  K: [['Games', '210'], ['Field goals made', '83'], ['Field goal attempts', '84'], ['Extra points made', '86'], ['Extra point attempts', '87']],
+  'D/ST': [['Games', '210'], ['Sacks', '99'], ['Interceptions', '95'], ['Fumbles recovered', '96'], ['Touchdowns', '105'], ['Points allowed', '120']],
+};
+function nflStats(pi) {
+  const rows = S.filter(s => s.nfl && s.nfl[pi]).map(s => [s.year, s.nfl[pi]]); if (!rows.length) return '';
+  const cols = NFL_COLS[ppos(pi)] || NFL_COLS.SK, n = v => v == null ? 0 : v, cell = v => ({h: v ? f0(v) : '<span class="sub">0</span>', v: n(v)});
+  const tot = {}; rows.forEach(([, r]) => cols.forEach(([, k]) => { tot[k] = n(tot[k]) + n(r[k]); }));
+  const body = rows.slice().reverse().map(([y, r]) => [{h: `<a href="#/player/${pi}/${y}">${y}</a>`, v: y}].concat(cols.map(([, k]) => cell(r[k]))));
+  if (rows.length > 1) body.push(Object.assign([{h: '<b>All time</b>', v: 0}].concat(cols.map(([, k]) => ({h: `<b>${f0(tot[k])}</b>`, v: tot[k]}))), {cls: 'totr'}));
+  const live = !latest.champ && rows.some(([y]) => y === latest.year);
+  return sec('NFL stats', table([{t: 'Season', def: false}].concat(cols.map(([t]) => ({t, def: false}))), body, {sort: false, stack: false}),
+    `ESPN's totals for each whole NFL season${rows.length > 1 ? ', and all of them added up' : ''}, whoever had the player in our league. Only seasons with the player on a league roster are saved${live ? `; ${latest.year} is the season so far` : ''}.`);
+}
 // the live week, when the player is on a roster in a game being played now
 function liveWeekOf(pi) {
   const s = liveSeason(), id = PL[pi] && PL[pi][3]; if (!s || !LIVE.games) return null;
@@ -345,6 +363,7 @@ PAGES.player = (pi, y = 'all', wk) => {
   ${journey}
   ${espnNow ? sec('On ESPN right now', `<div class="list">${fact('Status', espnNow[0] ? (INJ[espnNow[0]] || [0, espnNow[0][0] + espnNow[0].slice(1).toLowerCase()])[1] : '')}${fact('Rostered in ESPN leagues', espnNow[1] != null ? espnNow[1] + '%' : '')}${fact('Started in ESPN leagues', espnNow[2] != null ? espnNow[2] + '%' : '')}${fact("ESPN's season rank", espnNow[4] ? `${esc(ppos(pi))}${espnNow[4]}${espnNow[5] ? ' · #' + espnNow[5] + ' overall' : ''}` : '')}</div>`, `From ESPN when the site last updated. Only for players on a ${latest.year} roster.`) : ''}
   ${W.length ? sec('Fantasy points timeline', barChart(W.map(w => 'W' + w.wk), [{label: 'Points', color: (v, i) => isBench(W[i].slot) ? C_DIM : C_ACC, vals: W.map(w => w.pts)}], {legend: [[C_ACC, 'Started'], [C_DIM, 'On the bench']], xgroup: W.map(w => String(w.s.year)), xtitle: i => `${W[i].s.year} · week ${W[i].wk}`, rowLabel: (s_, i) => team(W[i].s, W[i].tid).name}), 'Every week this player was on a league roster.') : ''}
+  ${nflStats(pi)}
   ${seasons.length ? sec('Season by season', table([{t: 'Season'}, {t: 'Team(s)', l: 1}, {t: 'Points'}, {t: 'Average started'}, {t: 'Best'}, {t: 'Starts'}, {t: 'Bench'}, {t: 'Full season'}, {t: 'Rank'}, {t: 'All-Pro'}], seasons, {stack: false})) : ''}
   ${W.length ? sec('Week by week', table([{t: 'Week'}, {t: 'Points'}, {t: 'Slot'}, {t: 'Proj.'}, {t: 'Team'}, {t: 'Stats'}],
     W.slice().reverse().map(w => [{h: gameA(gameAt(w.s.year, w.wk, w.tid), `${w.s.year} · ${w.wk}`), v: w.s.year * 100 + w.wk}, {h: `<b class="${w.proj != null && w.pts != null ? (w.pts >= w.proj ? 'up' : 'down') : ''}">${f2(w.pts)}</b>`, v: w.pts}, {h: `<span class="slot">${SLOTN[w.slot] || '?'}</span>`}, `<span class="sub">${f2(w.proj)}</span>`, `<a href="#/team/${w.s.year}/${w.tid}">${esc(team(w.s, w.tid).name)}</a>`, `<span class="line">${esc(w.line || '')}</span>`])), 'Green beat ESPN\'s projection, red fell short. BN = bench. Tap a week for that game\'s box score.') : ''}

@@ -154,6 +154,10 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    Design helpers (core.js): `spark()` trend lines, `streakTag()` (flame 3+ wins, snowflake 3+
    losses), `moveTag()`, `table(..., {phoneHide: [i]})` to drop a column on phones, `GLOSS` column
    meanings (dotted underline; press and hold on phones), `GOODCOLS` green/red signed numbers.
+   One lineup table everywhere: `duelOf()` (pages_b.js) draws past box scores, the live box score (`liveInfo(s, wk)`
+   adds clocks, glow, fade) and the matchup preview (`{pre: true}`: projection as the main number until kickoff).
+   `gTags(g)` (pages_l.js): house icon for a home NFL game, rain/snow/wind icon from the forecast (`wxKind`).
+   Player pages: `nflStats(pi)` from `season.nfl` (ESPN whole-season totals per rostered player; ids in NFL_STATS).
    Team pages: `teamWeek(s, tid)` (pages_a.js) = this week's lineup ESPN-app style, starters + bench, points and
    proj. (live from LIVE.games, else s.preview, which ESPN moves to next week on Tuesday; `myWeek` is the home card).
    Team pages: `.thead2` header in the manager's color + `.bigrow` scoreboard numbers; player pages:

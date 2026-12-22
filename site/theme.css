@@ -458,3 +458,7 @@ body.tv #totop{display:none}
 .myr .pts{text-align:right;display:flex;flex-direction:column;flex:0 0 auto}.myr .pts b{font:700 19px/1.1 var(--disp,inherit)}.myr .pts small{color:var(--mut);font-size:12.5px}
 .myr.bn{opacity:.82}.myr.on{box-shadow:inset 3px 0 0 var(--acc);background:rgba(57,255,20,.05)}
 @media (hover:hover){a.myr:hover{background:rgba(255,255,255,.05)}}
+/* home-game and weather tags after a player's game */
+.gtag{display:inline-flex;vertical-align:-2px;margin-right:4px}.ngr .gtag{margin:0 0 0 4px}.pcv.pj{opacity:.8}.gtag .ic{width:12px;height:12px;stroke-width:2.2}
+.gtag.hm{color:var(--mut)}.gtag.wx{color:#ffd166}
+.totr td{border-top:2px solid var(--edge);background:rgba(255,255,255,.03)}
