@@ -90,8 +90,15 @@ const medal = place => `<span class="md md${place}" title="${['Champion', 'Runne
 const skull = () => `<span class="md md4" title="Fantasy loser (last place)">${ic('skull')}</span>`;
 const medals = (t, s, b, last) => medal(1).repeat(t || 0) + medal(2).repeat(s || 0) + medal(3).repeat(b || 0) + skull().repeat(last || 0);
 // every section of the site: [link, icon, name] (menu sheet and the home page tiles)
-const SECTIONS = [['#/live', 'live', 'Live'], ['#/news', 'paper', 'News'], ['#/history', 'clock', 'History'], ['#/season', 'calendar', 'Seasons'], ['#/games', 'football', 'Gamecenter'], ['#/recap', 'news', 'Weekly recap'], ['#/wrapped', 'star', 'Season Wrapped'], ['#/playoffs', 'trophy', 'Playoffs'], ['#/draft', 'list', 'Draft'],
-  ['#/moves', 'swap', 'Transactions'], ['#/players', 'user', 'Players'], ['#/versus', 'versus', 'Versus'], ['#/rivalry', 'flame', 'Rivalries'], ['#/compare', 'users', 'Compare'], ['#/records', 'chart', 'Record book'], ['#/champions', 'trophy', 'Hall of Champions'], ['#/report', 'target', 'Scouting report'], ['#/badges', 'award', 'Achievements'], ['#/managers', 'users', 'Managers'], ['#/power', 'flame', 'Power rankings'], ['#/activity', 'star', 'League activity'], ['#/league', 'shield', 'League info'], ['#/about', 'info', 'How stats work'], ['#/settings', 'gear', 'Settings']];
+// Every section, in the order and groups the sidebar, the phone menu and Home's Explore show them: [link, icon, title, group]
+const SECTIONS = [
+  ['#/live', 'live', 'Live', 'This week'], ['#/games', 'football', 'Gamecenter', 'This week'], ['#/recap', 'news', 'Weekly recap', 'This week'], ['#/power', 'flame', 'Power rankings', 'This week'], ['#/news', 'paper', 'News', 'This week'], ['#/activity', 'star', 'League activity', 'This week'],
+  ['#/season', 'calendar', 'Seasons', 'Season'], ['#/playoffs', 'trophy', 'Playoffs', 'Season'], ['#/draft', 'list', 'Draft', 'Season'], ['#/moves', 'swap', 'Transactions', 'Season'], ['#/wrapped', 'star', 'Season Wrapped', 'Season'],
+  ['#/players', 'user', 'Players', 'Players and managers'], ['#/managers', 'users', 'Managers', 'Players and managers'], ['#/report', 'target', 'Scouting report', 'Players and managers'], ['#/versus', 'versus', 'Versus', 'Players and managers'], ['#/rivalry', 'flame', 'Rivalries', 'Players and managers'], ['#/compare', 'users', 'Compare', 'Players and managers'],
+  ['#/history', 'clock', 'History', 'History'], ['#/records', 'chart', 'Record book', 'History'], ['#/champions', 'trophy', 'Hall of Champions', 'History'], ['#/badges', 'award', 'Achievements', 'History'],
+  ['#/league', 'shield', 'League info', 'League'], ['#/about', 'info', 'How stats work', 'League'], ['#/settings', 'gear', 'Settings', 'League']];
+// the sections as html, a heading before each group: one(link, icon, title) draws a link, head(group) a heading
+const navGroups = (one, head) => SECTIONS.map(([h, i, t, g], k) => (k === 0 || SECTIONS[k - 1][3] !== g ? head(g) : '') + one(h, i, t)).join('');
 const hotcold = tag => pill(ic(tag === 'hot' ? 'flame' : 'snow') + ' ' + tag, tag);
 const bicon = kind => ic(kind === 'good' ? 'award' : 'alert', kind === 'good' ? 'good' : 'bad');
 

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Render every page of _site/index.html in headless Chrome and report problems.
-Usage: python3 tests/route_test.py [--limit-players N] [--wide-font]
+Usage: python3 tests/route_test.py [--limit-players N] [--wide-font] [--quick]
+--quick (deploys on push and game days): of the thousands of linked player-week pages, one in 12 is drawn
+(they are one piece of code); every other page is still drawn. The daily run and local sweeps draw them all.
 --wide-font lays the pages out in a wide fallback font, as when the web font fails to load."""
 import json, re, subprocess, sys, tempfile, html as H
 from pathlib import Path
@@ -109,7 +111,9 @@ setTimeout(() => {
   // every link found on any page must lead somewhere real
   const seen = new Set(routes); let followed = 0;
   for (const r of links) {
-    if (seen.has(r)) continue; followed++;
+    if (seen.has(r)) continue;
+    if (__QUICK__) { const m = /^#\/player\/(\d+)\/\d+\/w(\d+)$/.exec(r); if (m && (+m[1] + +m[2]) % 12) continue; }
+    followed++;
     window.__err = []; render.route = r; render();
     const txt = document.getElementById('main').innerText;
     if (window.__err.length) bad.push(r + ' :: linked page throws: ' + window.__err[0].split('\n')[0]);
@@ -130,7 +134,7 @@ def main():
     if "--limit-players" in sys.argv:
         limit = int(sys.argv[sys.argv.index("--limit-players") + 1])
     fix = here / "tests" / "live_fixture.json"   # ESPN's live data for one Sunday (2026 week 15), trimmed: no account ids
-    page = site.read_text().replace("</body>", (f"<script>window.__LIVE_FIX = {fix.read_text()};</script>" if fix.exists() else "") + HARNESS.replace("__PLIMIT__", str(limit)).replace("__WIDE__", "true" if "--wide-font" in sys.argv else "false") + "</body>")
+    page = site.read_text().replace("</body>", (f"<script>window.__LIVE_FIX = {fix.read_text()};</script>" if fix.exists() else "") + HARNESS.replace("__PLIMIT__", str(limit)).replace("__WIDE__", "true" if "--wide-font" in sys.argv else "false").replace("__QUICK__", "true" if "--quick" in sys.argv else "false") + "</body>")
     tmpdir = Path(tempfile.mkdtemp(prefix="bbltest"))
     for f in site.parent.iterdir():
         if f.name != "index.html" and f.is_file():

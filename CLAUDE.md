@@ -160,6 +160,13 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    Player pages: `nflStats(pi)` from `season.nfl` (ESPN whole-season totals per rostered player; ids in NFL_STATS).
    Team pages: `teamWeek(s, tid)` (pages_a.js) = this week's lineup ESPN-app style, starters + bench, points and
    proj. (live from LIVE.games, else s.preview, which ESPN moves to next week on Tuesday; `myWeek` is the home card).
+   Navigation groups (2026-12-23): `SECTIONS` rows are [link, icon, title, group]; `navGroups(one, head)` draws them
+   with a `.navh` heading per group in the sidebar, the phone menu and Home's Explore.
+   Free agents (2026-12-23): `fetch_free_agents.py` saves each week's 300 top scorers in the league's scoring to
+   `free_agents/<season>/fa_NN.json` (public NFL numbers only, committed here; finished weeks are not read again,
+   so commit new files now and then). build_data.py keeps the 150 best who were on no roster that week as
+   `season.fa[wk]`; `playersWeek(..., who)` shows them (`#/players/total/ALL/2026/top/w12/free`). The old league
+   cannot be read any more (ESPN answers 401 without its members' cookies), so 2024-2025 have none.
    Speed on computers (2026-12-23): no `backdrop-filter` on anything that stays on screen while the page scrolls
    (top bar, sidebar, pinned tabs, back-to-top, ticker) for a mouse or a window from 1100px: end of theme.css.
    A blur is redone on every scrolled frame; it made wheel scrolling sluggish on big zoomed monitors. Phones keep the glass.
@@ -192,8 +199,11 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
 Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/data_test.py, tests/route_test.py, tests/scroll_test.py, tests/live_test.py, tests/desktop_test.py and tests/gate_test.py before deploying. It checks out the private repo with a
 read-only deploy key (secret BACKUP_DEPLOY_KEY) and downloads the new league from ESPN with no
 cookies (the league is meant to be "viewable to public"), or with secrets ESPN_S2 / ESPN_SWID if
-set. If the download fails it still deploys from the saved copy, then a "check" job fails the run
-so GitHub emails the owner. It does not commit the fresh download back; snapshot the new league
+set. The download runs with `--strict`; if it fails nothing is published (the saved copy is an old
+snapshot and would roll the site back) and a "check" job fails the run so GitHub emails the owner
+(daily, push and manual runs). A manual run with `use_saved` publishes from the saved copy anyway.
+Pushes and game-day runs call route_test.py with `--quick` (one in 12 linked player-week pages);
+the daily run and manual runs draw every page. It does not commit the fresh download back; snapshot the new league
 into the private repo by hand (e.g. at season end).
 
 Game days (September to January) it also runs every 30 minutes while NFL games are on, for live

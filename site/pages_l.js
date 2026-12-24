@@ -36,8 +36,9 @@ async function getJSON(url, headers) {
 // refreshes (ESPN's fantasy totals settle a little after the NFL feed). force = the Sync button.
 // A refresh already under way is shared, not started twice.
 function liveFetch(force) {
-  if (LIVE.pend) return LIVE.pend;
-  LIVE.pend = liveFetch1(force).finally(() => { LIVE.pend = null; });
+  if (LIVE.pend) return force ? LIVE.pend.then(() => liveFetch(true)) : LIVE.pend;   // Sync during a routine refresh: wait for it, then do the full one
+  const b = document.getElementById('syncbtn'); if (b) b.classList.add('spin');   // the header button turns while ESPN is being read
+  LIVE.pend = liveFetch1(force).finally(() => { LIVE.pend = null; if (b) b.classList.remove('spin'); });
   return LIVE.pend;
 }
 async function liveFetch1(force) {
@@ -74,6 +75,7 @@ function parseNfl(d) {
   (d && d.events || []).forEach(e => {
     const c = e.competitions && e.competitions[0]; if (!c) return;
     const st = c.status || e.status || {}, ty = st.type || {}, q = st.period || 0, clk = st.clock || 0;
+    if (/POSTPONED|CANCELED/.test(ty.name || '')) return;   // not played this week: its players have no game (ESPN marks these 'post', which would read as Final 0-0)
     const frac = ty.state === 'post' ? 1 : ty.state === 'in' ? Math.min(1, Math.max(0, ((Math.min(q, 4) - 1) * 900 + (900 - Math.min(900, clk))) / 3600)) : 0;
     const cs = c.competitors || [], sit = c.situation || {};
     // forecast for games not started yet (ESPN gives temperature and conditions; indoor stadiums are domes)
@@ -414,6 +416,8 @@ function pStatus0(p, short) {
   return short ? `Final ${esc(g.sc)}–${esc(g.osc)}` : `Final ${esc(g.sc)}–${esc(g.osc)} ${vs}`;
 }
 const liveTag = g => liveOver(g) ? 'Final' : liveStarted(g) ? '<span class="lv"><i class="ldot"></i>Live</span>' : 'Not started';
+// a short "as of" for live numbers shown away from the Live page (Home, team pages, previews)
+const liveStamp = () => LIVE.at && liveSeason() ? `Live from ESPN as of ${new Date(LIVE.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}. ` : '';
 function liveUpdated() {
   if (!liveSeason()) return '';
   const every = pollEvery(), when = every < 60e3 ? Math.round(every / 1000) + ' seconds' : every === 60e3 ? 'minute' : Math.round(every / 60e3) + ' minutes';

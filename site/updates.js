@@ -2,6 +2,13 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-23', [
+    'The menu is grouped: This week, Season, Players and managers, History, League. Same pages, easier to find (sidebar on computers, the menu on phones, Explore on Home).',
+    'Home opens with your team and matchup once you pick your name; until then the prompt is one slim line instead of a whole section.',
+    'Team pages: before kickoff each player shows the projection as the main number (as the matchup preview does), and on computers starters and bench sit side by side.',
+    'Players, by week: the 150 best free agents of that week are listed too, in our scoring, with Everyone / On rosters / Free agents tabs (2026 on; ESPN no longer answers for the old league).',
+    'One streak everywhere: standings now show the streak a team is on today, playoff and Toilet Bowl games included, like the team page and Gamecenter.',
+    'Live numbers shown on Home and team pages say what time they are from, and the Sync button turns while ESPN is being read.',
+    'If ESPN cannot be reached the site now stays as it is instead of rebuilding from an older saved copy. Updates after a change also go out a few minutes faster.',
     'Smoother mouse-wheel scrolling on computers: the top bar, sidebar and pinned tabs are solid instead of blurred glass (a blur has to be redone on every scrolled frame, which is slow on big monitors). Phones keep the glass.',
     'Player season totals were stuck at their December 15 numbers for this season (draft value, All-Pro, NFL stats on player pages); they are current again.',
     'Live refreshes no longer close the search box or menu, and no longer scroll the NFL strip or a wide table back to the start.',

@@ -16,13 +16,13 @@ PAGES.home = view => {
   const nextP = Math.min(...(cur.upcoming || []).map(u => u.p)), ups = (cur.upcoming || []).filter(u => u.p === nextP);
   const act = X.feed.filter(f => f.y === X.feed[0].y && f.wk === X.feed[0].wk);   // newest week only
   return `
-  ${a2hsTip()}${typeof liveBanner === 'function' ? liveBanner() : ''}<div class="champs">${champs}</div>
-  ${myWeek(cur)}
+  ${a2hsTip()}${typeof liveBanner === 'function' ? liveBanner() : ''}${render.me ? myWeek(cur) : ''}<div class="champs">${champs}</div>
+  ${render.me ? '' : myWeek(cur)}
   <div class="dk2">
   ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v, false)) : ''}
   ${oddsSection(cur)}
   </div>
-  ${ups.length ? sec(`Up next: ${periodLabel(cur, nextP, ups[0].tier)}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? oddsNote() : '') : ''}
+  ${ups.length ? sec(`Up next: ${periodLabel(cur, nextP, ups[0].tier)}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? (typeof liveStamp === 'function' ? liveStamp() : '') + oddsNote() : '') : ''}
   ${wk.length ? sec(`${periodLabel(cur, lastP, wk[0].tier)} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
     `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier, g) : '')).join('')}</div><div class="row"><button type="button" class="btn" onclick="openChat(${cur.year}, ${lastP})">Group chat recap</button></div>`) : ''}
   <div class="two">
@@ -38,7 +38,7 @@ PAGES.home = view => {
   ${X.feed.length ? sec(`League activity <a class="more" href="#/activity/${X.feed[0].y}">All weeks →</a>`, feedList(act)) : ''}
   ${sec('Milestone watch', `<div class="list">${X.milestones.watch.slice(0, 8).map(w => `<div class="li">${mchip(w.m)}<span>${f0(w.left)} ${X.milestones.labels[w.kind]} away from ${f0(w.next)}</span></div>`).join('')}</div>`)}
   </div>
-  ${sec('Explore', `<div class="tiles">${SECTIONS.map(([h, i, t]) => `<a class="tile" href="${h}">${ic(i)}${t}</a>`).join('')}</div>`)}
+  ${sec('Explore', `<div class="tiles">${navGroups((h, i, t) => `<a class="tile" href="${h}">${ic(i)}${t}</a>`, g => `<div class="navh">${g}</div>`)}</div>`)}
   `;
 };
 function feedList(items) {
@@ -150,7 +150,7 @@ function seasonOverview(s, mockTid) {
   const viaRanks = showMove && s.teams.every(t => rankAt(t.id, lastWk) != null && rankAt(t.id, lastWk - 1) != null);
   const nowP = !showMove ? [] : viaRanks ? s.teams.slice().sort((a, b) => rankAt(a.id, lastWk) - rankAt(b.id, lastWk)).map(t => t.id) : placeAt(lastWk);
   const prevP = !showMove ? [] : viaRanks ? s.teams.slice().sort((a, b) => rankAt(a.id, lastWk - 1) - rankAt(b.id, lastWk - 1)).map(t => t.id) : placeAt(lastWk - 1);
-  const lastP = Math.min(s.regPeriods, Math.max(0, ...G.filter(g => g.s === s && g.reg).map(g => g.p))) + 1;   // regular-season streak
+  const lastP = Math.max(0, ...G.filter(g => g.s === s).map(g => g.p)) + 1;   // the streak a team is on now, playoff and Toilet Bowl games included: the same number every page shows
   const cols = [{t: s.champ ? 'Finish' : 'Seed'}].concat(showMove ? [{t: 'Move'}] : []).concat([{t: 'Team', l: 1}, {t: 'Record'}, {t: 'Streak'}, {t: 'Points for'}, {t: 'Points against'}, {t: 'All-play'}, {t: 'Score'}, {t: 'Luck'}, {t: 'Points by week', l: 1}]).concat(s.champ ? [{t: 'Seed'}] : clinched ? [{t: 'Playoffs', l: 1, def: false}] : []);
   const standings = table(cols,
     ord_.map(t => [(s.champ ? t.rank : t.seed) || '–'].concat(showMove ? [{h: moveTag(prevP.indexOf(t.id) - nowP.indexOf(t.id)), v: prevP.indexOf(t.id) - nowP.indexOf(t.id)}] : []).concat([tchip(s, t.id), rec(t.w, t.l, t.t), {h: streakTag(teamStreak(s, t.id, lastP))}, f2(t.pf), f2(t.pa), rec(T(t.id).apW, T(t.id).apL, T(t.id).apT), T(t.id).score, {h: `<span class="${T(t.id).luck > 0 ? 'pos' : 'negc'}">${sgn(T(t.id).luck)}</span>`, v: T(t.id).luck},
@@ -323,13 +323,13 @@ function teamWeek(s, tid) {
       <span class="slot">${SLOTN[r.slot] || '?'}</span>${known ? headshot(r.pi, 40) : lhead(r.p, 40)}
       <span class="pcn"><b>${esc(name)}</b><span class="sub">${esc([pos, known ? pnfl(r.pi) : ''].filter(Boolean).join(' · '))}${known && s === latest ? injTag(r.pi) : ''}</span>
       ${status ? `<span class="sub">${status}</span>` : ''}${r.line ? `<span class="sub line">${esc(r.line)}</span>` : ''}</span>
-      <span class="pts"><b>${played ? f2(r.pts || 0) : '–'}</b>${r.proj != null ? `<small>${f2(r.proj)}</small>` : ''}</span></${tag}>`;
+      <span class="pts${played ? '' : ' pj'}">${played ? `<b>${f2(r.pts || 0)}</b>${r.proj != null ? `<small>${f2(r.proj)}</small>` : ''}` : r.proj != null ? `<b>${f2(r.proj)}</b><small>proj.</small>` : '<b>–</b>'}</span></${tag}>`;   // not played yet: the projection is the number, as on the matchup preview
   };
   const st = rows.filter(r => !isBench(r.slot)).sort((a, b) => slotRank(a.slot) - slotRank(b.slot)), bn = rows.filter(r => isBench(r.slot)).sort((a, b) => (a.slot === 21) - (b.slot === 21) || (b.pts || 0) - (a.pts || 0) || (b.proj || 0) - (a.proj || 0));
   const sum = k => st.reduce((q, r) => q + (r[k] || 0), 0);
   const title = `${g ? 'Live' : started ? 'This week' : 'Next up'} · Week ${wk}`;
   return sec(title + (href ? ` <a class="more" href="${href}">The matchup →</a>` : ''),
-    `<div class="myl"><div class="myh"><span>Starters</span><span>Score</span></div>${st.map(one).join('')}${bn.length ? `<div class="myh"><span>Bench</span><span>Score</span></div>${bn.map(one).join('')}` : ''}</div>
+    `<div class="myl2"><div class="myl"><div class="myh"><span>Starters</span><span>${started ? 'Score' : 'Proj.'}</span></div>${st.map(one).join('')}</div>${bn.length ? `<div class="myl"><div class="myh"><span>Bench</span><span>${started ? 'Score' : 'Proj.'}</span></div>${bn.map(one).join('')}</div>` : ''}</div>
     <div class="tot">Starters: <b>${started ? f2(sum('pts')) : '–'}</b> · proj. <b>${f2(sum('proj'))}</b></div>`,
-    started ? "Points, with ESPN's projection under them. Tap a player for their week." : "ESPN's projections for the lineup as it is set now. Points fill in once games start.");
+    (typeof liveStamp === 'function' ? liveStamp() : '') + (started ? "Points, with ESPN's projection under them (the projection alone, in gray, for players yet to play). Tap a player for their week." : "ESPN's projections for the lineup as it is set now. Points fill in once games start."));
 }

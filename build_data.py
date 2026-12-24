@@ -402,6 +402,18 @@ def load_season(folder):
                     if row:
                         nfl[str(P(e["playerId"]))] = row
 
+    # Free agents (fetch_free_agents.py): each week's top scorers in this league's scoring who were on no
+    # roster that week, best 150. [name, pos, NFL team, ESPN id, points, projection, stat line, player index or None]
+    fa = {}
+    fdir = Path(__file__).resolve().parent / "free_agents" / str(year)
+    for wk in sorted(weeks):
+        ff = fdir / f"fa_{wk:02d}.json"
+        if not ff.exists(): continue
+        taken = {r[0] for rows in roster_at(wk).values() for r in rows}
+        free = [r for r in json.loads(ff.read_text()) if r[0] not in taken and r[4] > 0]
+        free.sort(key=lambda r: -r[4])
+        fa[wk] = [[r[1], POS.get(r[2], ""), NFL.get(r[3], ""), r[0], r[4], r[5], line_of(r[6], POS.get(r[2], "")), PIDX.get(r[0])] for r in free[:150]]
+
     # adds, drops and trades, worked out from week-to-week roster changes
     moves, trades = [], []
     if real:
@@ -527,7 +539,7 @@ def load_season(folder):
                 teams=list(teams.values()), regPeriods=reg_periods, playoffTeams=playoff_teams,
                 periodWeeks={str(k): v for k, v in period_weeks.items()},
                 games=games, picks=picks, champ=champ, finalPeriod=final_period, regDone=reg_done,
-                realLineups=real, lineups=lineups, preview=preview, espn=espn, nfl=nfl,
+                realLineups=real, lineups=lineups, preview=preview, espn=espn, nfl=nfl, fa=fa,
                 seasonPts={str(PIDX[pid]): v for pid, v in season_pts.items() if pid in PIDX}, rosters=rosters, moves=moves, trades=trades,
                 slots=slots, topPerfs=sorted(perfs, key=lambda x: -x["pts"])[:25],
                 upcoming=upcoming, tx=tx, offers={str(k): v for k, v in offers.items()},

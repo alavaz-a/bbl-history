@@ -12,6 +12,11 @@ on:
     - cron: "0 18-23 * 12,1 6"        # late-season Saturday games, hourly
     - cron: "0 0-5 * 12,1 0"
   workflow_dispatch:        # "Run workflow" button on the Actions tab
+    inputs:
+      use_saved:
+        description: "ESPN cannot be read: publish anyway from the saved copy in the private repo (older data)"
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -30,6 +35,7 @@ jobs:
     outputs:
       download: ${{ steps.download.outcome }}
       go: ${{ steps.go.outputs.go }}
+      report: ${{ steps.go.outputs.report }}
     steps:
       - uses: actions/checkout@v7
 
@@ -47,26 +53,50 @@ jobs:
       - run: pip install requests pillow   # pillow: team colors from the logos (build_data.py)
 
       # Works with no cookies if the league is public on ESPN; otherwise set the
-      # ESPN_S2 and ESPN_SWID secrets. If it fails, the site is still rebuilt from
-      # the saved copy, and the "check" job below marks the run as failed.
+      # ESPN_S2 and ESPN_SWID secrets. --strict: a download that is missing the season summary or a
+      # started week counts as failed.
       - name: Download the new league from ESPN
         id: download
         continue-on-error: true
         env:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
-        run: python3 espn_league_backup.py 642523760
+        run: python3 espn_league_backup.py 642523760 --strict
 
-      # A game-day run with no fresh ESPN data has nothing new to show: skip the rest quietly.
-      # Pushes, manual runs and the daily run always publish (from the saved copy if need be).
+      # Each week's top scorers, for the free agents on the Players page. Finished weeks are saved in
+      # this repo (free_agents/); only the newest two weeks are read again. Not essential: never blocks.
+      - name: Download this week's top scorers (free agents)
+        continue-on-error: true
+        env:
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+        run: python3 fetch_free_agents.py 642523760
+
+      # Publish only with a fresh ESPN download. The saved copy in the private repo is a snapshot from
+      # some weeks back, so building from it would roll the live site back: when ESPN cannot be read
+      # the live site stays as it is, and the "check" job fails the run (daily, push and manual runs
+      # only, so there is no email every 30 minutes on game days). A manual run can force it
+      # (use_saved) if the site must be rebuilt without ESPN.
       - name: Decide whether to publish
         id: go
         run: |
-          if [ "${{ steps.download.outcome }}" = "success" ] || [ "${{ github.event_name }}" != "schedule" ] || [ "${{ github.event.schedule }}" = "0 11 * * *" ]; then
+          if [ "${{ steps.download.outcome }}" = "success" ] || [ "${{ inputs.use_saved }}" = "true" ]; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
             echo "go=false" >> "$GITHUB_OUTPUT"
-            echo "Game-day refresh skipped: ESPN could not be read, so there is nothing new to publish."
+            echo "Not publishing: ESPN could not be read, and the saved copy is older than the live site."
+          fi
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "${{ github.event.schedule }}" = "0 11 * * *" ]; then
+            echo "report=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "report=false" >> "$GITHUB_OUTPUT"
+          fi
+          # the daily run and manual runs draw every page; pushes and game-day refreshes sample the
+          # thousands of player-week pages (same code for each), which takes minutes off a deploy
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event.schedule }}" = "0 11 * * *" ]; then
+            echo "quick=" >> "$GITHUB_OUTPUT"
+          else
+            echo "quick=--quick" >> "$GITHUB_OUTPUT"
           fi
 
       # The published page is encrypted with the site password (secret SITE_PASSWORD).
@@ -82,7 +112,7 @@ jobs:
       # Render every page in headless Chrome; a broken build never replaces the live site
       - name: Test every page
         if: steps.go.outputs.go == 'true'
-        run: python3 tests/data_test.py && python3 tests/route_test.py && python3 tests/scroll_test.py && python3 tests/live_test.py && python3 tests/desktop_test.py
+        run: python3 tests/data_test.py && python3 tests/route_test.py ${{ steps.go.outputs.quick }} && python3 tests/scroll_test.py && python3 tests/live_test.py && python3 tests/desktop_test.py
 
       - name: Test the password page
         if: steps.go.outputs.go == 'true'
@@ -109,9 +139,9 @@ jobs:
   check:
     needs: [build, deploy]
     # only the daily run and manual or push runs report a failed download (no email every 30 minutes)
-    if: needs.build.outputs.download == 'failure' && needs.build.outputs.go == 'true'
+    if: always() && needs.build.outputs.download == 'failure' && needs.build.outputs.report == 'true'
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "::error::Could not download the new league from ESPN, so the site shows the last saved data. Make the league viewable to the public on ESPN, or update the ESPN_S2 / ESPN_SWID secrets."
+          echo "::error::Could not download the new league from ESPN, so the site was not updated (it still shows the last good build). Make the league viewable to the public on ESPN, or update the ESPN_S2 / ESPN_SWID secrets. To publish anyway from the saved copy, run the workflow by hand with use_saved."
           exit 1

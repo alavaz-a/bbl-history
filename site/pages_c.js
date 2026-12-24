@@ -210,22 +210,36 @@ TITLES.players = 'Players';
 const PLISTS = [['total', 'Most points', 'Points', r => r.total, f2], ['avg', 'Best average (started)', 'Average', r => r.avgQ, f2], ['best', 'Best single week', 'Best week', r => r.best ? r.best[0] : null, f2], ['st', 'Most starts', 'Starts', r => r.st],
   ['bench', 'Most bench points', 'Bench points', r => r.bench, f2], ['drafted', 'Most drafted', 'Drafted', r => r.drafted], ['added', 'Most added', 'Added', r => r.added], ['dropped', 'Most dropped', 'Dropped', r => r.dropped], ['keepers', 'Most kept', 'Kept', r => r.keepers], ['rings', 'Championship rings', 'Rings', r => r.rings], ['allpro', 'Most All-Pro picks', 'All-Pro', r => r.allpro], ['value', 'Best draft value', 'Draft value', r => r.dv, v => sgn(v)]];
 // one week of a season: every rostered player's points that week (saved lineups; the week in play from the preview)
-function playersWeek(s, wk, pos, link) {
-  const src = (s.lineups && s.lineups[wk]) || (s.preview && s.preview[wk]) || {};
-  const rows = Object.entries(src).flatMap(([tid, rs]) => rs.map(r => ({pi: r[0], tid: +tid, slot: r[1], pts: r[2], proj: r[3], line: r[4]}))).filter(r => PL[r.pi] && isPos(r.pi, pos));
-  rows.sort((a, b) => (b.pts ?? -99) - (a.pts ?? -99) || (b.proj ?? 0) - (a.proj ?? 0));
-  if (!rows.length) return empty(`No lineups saved for week ${wk}.`);
-  const st = rows.filter(r => !isBench(r.slot) && r.pts != null), top = st[0], beat = st.filter(r => r.proj != null).sort((a, b) => (b.pts - b.proj) - (a.pts - a.proj))[0], bench = rows.filter(r => isBench(r.slot) && r.pts != null)[0];
-  PCTX = `/${s.year}/w${wk}`;   // player links open on this week
-  const cardsH = stats([top ? card('Top scorer', f2(top.pts), plink(top.pi) + ' · ' + esc(mname(mgrOf(s, top.tid)))) : '', beat ? card('Beat the projection by most', sgn(beat.pts - beat.proj, 2), plink(beat.pi)) : '', bench && bench.pts > 0 ? card('Best on a bench', f2(bench.pts), plink(bench.pi) + ' · ' + esc(mname(mgrOf(s, bench.tid)))) : ''].filter(Boolean));
-  const tbl = table([{t: '#'}, {t: 'Player', l: 1}, {t: 'Points'}, {t: 'Proj.'}, {t: 'vs proj.'}, {t: 'Team', l: 1}, {t: 'Slot'}, {t: 'Stats', l: 1}],
-    rows.map((r, i) => [i + 1, pchip(r.pi), {h: r.pts != null ? `<b>${f2(r.pts)}</b>` : '–', v: r.pts ?? -99}, r.proj != null ? f2(r.proj) : '–',
-      r.pts != null && r.proj != null ? {h: `<span class="${r.pts >= r.proj ? 'pos' : 'negc'}">${sgn(r.pts - r.proj, 2)}</span>`, v: r.pts - r.proj} : '–',
-      tchip(s, r.tid), isBench(r.slot) ? '<span class="sub">Bench</span>' : SLOTN[r.slot] || '–', {h: `<span class="sub">${esc(r.line || '')}</span>`}]), {phoneHide: [4, 7]});
-  PCTX = '';
-  return cardsH + tbl;
+// a free agent's chip: a known player links to their page; anyone else gets the photo and name from ESPN's list
+function faChip(f) {
+  const [name, pos, nfl, id, , , , pi] = f;
+  if (pi != null && PL[pi] && X.playersAll[pi]) return pchip(pi);
+  const ab = (nfl || '').toLowerCase(), src = id > 0 ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${id}.png&w=96&h=70&scale=crop&cb=1` : ab && ab !== 'fa' ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500/${ab}.png&w=80&h=80` : '';
+  const ini = name.split(' ').map(w => w[0]).join('').slice(0, 2);
+  return `<span class="chip"><span class="av ${id > 0 ? 'hs' : 'tl'}" style="--s:36px"><b>${esc(ini)}</b>${src ? `<img loading="lazy" alt="" src="${src}" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ''}</span><span class="ct"><span class="cn">${esc(name)}</span><span class="sub">${esc(pos)}${nfl && nfl !== 'FA' ? ' · ' + esc(nfl) : ''}</span></span></span>`;
 }
-PAGES.players = (list = 'total', pos = 'ALL', y = 'all', show = 'top', wk = '') => {
+// one week: every rostered player, plus (who = 'all' or 'free') the best 150 free agents of that week
+function playersWeek(s, wk, pos, link, who = 'all') {
+  const src = (s.lineups && s.lineups[wk]) || (s.preview && s.preview[wk]) || {};
+  const free = ((s.fa || {})[wk] || []).filter(f => pos === 'ALL' || f[1].replace('/', '') === pos).map(f => ({fa: f, pts: f[4], proj: f[5], line: f[6]}));
+  const own = Object.entries(src).flatMap(([tid, rs]) => rs.map(r => ({pi: r[0], tid: +tid, slot: r[1], pts: r[2], proj: r[3], line: r[4]}))).filter(r => PL[r.pi] && isPos(r.pi, pos));
+  const hasFa = !!((s.fa || {})[wk] || []).length; if (!hasFa) who = 'own';
+  const rows = (who === 'free' ? [] : own).concat(who === 'own' ? [] : free);
+  rows.sort((a, b) => (b.pts ?? -99) - (a.pts ?? -99) || (b.proj ?? 0) - (a.proj ?? 0));
+  const whoTabs = hasFa ? tabs([['all', 'Everyone', link('total', pos, s.year, 'top', wk) + '/all'], ['own', 'On rosters', link('total', pos, s.year, 'top', wk) + '/own'], ['free', 'Free agents', link('total', pos, s.year, 'top', wk) + '/free']], who) : '';
+  if (!own.length && !free.length) return empty(`No lineups saved for week ${wk}.`);
+  const st = own.filter(r => !isBench(r.slot) && r.pts != null).sort((a, b) => b.pts - a.pts), top = st[0], beat = st.filter(r => r.proj != null).sort((a, b) => (b.pts - b.proj) - (a.pts - a.proj))[0], bench = own.filter(r => isBench(r.slot) && r.pts != null).sort((a, b) => b.pts - a.pts)[0];
+  PCTX = `/${s.year}/w${wk}`;   // player links open on this week
+  const cardsH = stats([top ? card('Top scorer', f2(top.pts), plink(top.pi) + ' · ' + esc(mname(mgrOf(s, top.tid)))) : '', beat ? card('Beat the projection by most', sgn(beat.pts - beat.proj, 2), plink(beat.pi)) : '', bench && bench.pts > 0 ? card('Best on a bench', f2(bench.pts), plink(bench.pi) + ' · ' + esc(mname(mgrOf(s, bench.tid)))) : '', free[0] ? card('Best free agent', f2(free[0].pts), esc(free[0].fa[0])) : ''].filter(Boolean));
+  const tbl = table([{t: '#'}, {t: 'Player', l: 1}, {t: 'Points'}, {t: 'Proj.'}, {t: 'vs proj.'}, {t: 'Team', l: 1}, {t: 'Slot'}, {t: 'Stats', l: 1}],
+    rows.map((r, i) => [i + 1, r.fa ? faChip(r.fa) : pchip(r.pi), {h: r.pts != null ? `<b>${f2(r.pts)}</b>` : '–', v: r.pts ?? -99}, r.proj != null ? f2(r.proj) : '–',
+      r.pts != null && r.proj != null ? {h: `<span class="${r.pts >= r.proj ? 'pos' : 'negc'}">${sgn(r.pts - r.proj, 2)}</span>`, v: r.pts - r.proj} : '–',
+      r.fa ? '<span class="sub">Free agent</span>' : tchip(s, r.tid), r.fa ? '–' : isBench(r.slot) ? '<span class="sub">Bench</span>' : SLOTN[r.slot] || '–', {h: `<span class="sub">${esc(r.line || '')}</span>`}]), {phoneHide: [4, 7], empty: 'Nobody for this choice.'});
+  PCTX = '';
+  return whoTabs + cardsH + tbl;
+}
+PAGES.players = (list = 'total', pos = 'ALL', y = 'all', show = 'top', wk = '', who = 'all') => {
+  who = ['all', 'own', 'free'].includes(who) ? who : 'all';
   y = yearOf(y); pos = posOf(pos);
   const sy = y === 'all' ? null : SY(y), weeks = sy ? Object.keys(sy.lineups || {}).concat(Object.keys(sy.preview || {})).map(Number).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b) : [];
   wk = /^w\d+$/.test(wk) && weeks.includes(+wk.slice(1)) ? +wk.slice(1) : null;   // a week, once a season is chosen
@@ -249,7 +263,7 @@ PAGES.players = (list = 'total', pos = 'ALL', y = 'all', show = 'top', wk = '') 
   const fmt = (l, r) => { const v = l[3](r); return v == null ? '–' : {h: l[4] ? l[4](v) : v || (l[0] === 'rings' || l[0] === 'keepers' ? '–' : 0), v}; };
   const head = `<div class="ph"><h1>Players</h1><div class="row">${seasonSel(yy => link(list, pos, yy, 'top', null), y)}${sy && weeks.length ? select('Week', [[link(list, pos, y, show, null), 'Whole season']].concat(weeks.map(w => [link(list, pos, y, show, w), `Week ${w}${w > sy.regPeriods ? ' (playoffs)' : ''}`])), link(list, pos, y, show, wk)) : ''}</div></div>
   <div class="search"><input id="psearch" list="plist" placeholder="Find a player…" autocomplete="off" onchange="const i=[...document.querySelectorAll('#plist option')].find(o=>o.value===this.value); if(i) go('#/player/'+i.dataset.pi)"><datalist id="plist">${names.map(pi => `<option data-pi="${pi}" value="${esc(pn(pi))}">`).join('')}</datalist></div>`;
-  if (wk) return head + sec(`Week ${wk} · ${y}`, posTabs(pp => link(list, pp, y), pos) + playersWeek(sy, wk, pos, link), 'Every player on a league roster that week. Tap a player for their week.');
+  if (wk) return head + sec(`Week ${wk} · ${y}`, posTabs(pp => link(list, pp, y) + (who !== 'all' ? '/' + who : ''), pos) + playersWeek(sy, wk, pos, link, who), (sy.fa || {})[wk] ? 'Every player on a league roster that week, plus the 150 best free agents (nobody had them that week), in this league\'s scoring. Tap a rostered player for their week.' : 'Every player on a league roster that week. Tap a player for their week.');
   if (!rows.length) return head + empty(`No lineups saved for ${y}.`);
   const apYears = S.slice().reverse().filter(z => inYear(y, z.year) && XS(z.year).allPro.first.length);
   return head + `${stats([card('Top scorer', f2(ts.total), plink(ts.pi)), av ? card('Best average (started)', f2(av.avg), plink(av.pi)) : '', bw ? card('Best single week', f2(bw.best[0]), plink(bw.pi) + ` · ${gameA(playerGame(bw.pi, bw.best[1], bw.best[2]), when(bw.best))}`) : '', card('Most bench points', f2(bb.bench), plink(bb.pi)), md && md.drafted > 1 ? card('Most drafted', md.drafted + '×', plink(md.pi)) : '', ma && ma.added ? card('Most added', ma.added + '×', plink(ma.pi)) : ''])}

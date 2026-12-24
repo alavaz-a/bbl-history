@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------- start-up (runs last, once the app code is loaded)
 document.querySelectorAll('[data-ic]').forEach(e => { e.outerHTML = ic(e.dataset.ic); });
-$('#sheetgrid').innerHTML = SECTIONS.map(([h, i, t]) => `<a href="${h}">${ic(i)}${t}</a>`).join('');
+$('#sheetgrid').innerHTML = navGroups((h, i, t) => `<a href="${h}">${ic(i)}${t}</a>`, g => `<div class="navh">${g}</div>`);
 // computer screens: every section in a sidebar instead of the phone's bottom bar (shown by CSS from 1100px)
-$('#side').innerHTML = [['#/', 'home', 'Home']].concat(SECTIONS).map(([h, i, t]) => `<a href="${h}" data-k="${h.slice(2) || 'home'}">${ic(i)}<span>${t}</span></a>`).join('');
+{ const one = (h, i, t) => `<a href="${h}" data-k="${h.slice(2) || 'home'}">${ic(i)}<span>${t}</span></a>`; $('#side').innerHTML = one('#/', 'home', 'Home') + navGroups(one, g => `<div class="navh">${g}</div>`); }
 $('#sitename').textContent = D.siteName || 'League history';
 $('#foot').innerHTML = `Data from ESPN Fantasy Football · Seasons ${S[0].year}–${latest.year} · Updated ${D.builtAt ? new Date(D.builtAt).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : esc(D.built)}<br><a href="#/settings">Settings</a> · <a href="#/league">League info</a> · <a href="#/about">How stats work</a>${window.__LOCKED ? ' · <a href="#" onclick="lockSite(); return false">Lock this device</a>' : ''}`;
 $('#q').addEventListener('input', e => runSearch(e.target.value));

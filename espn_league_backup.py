@@ -49,6 +49,7 @@ _ap.add_argument("--seasons", nargs="+", type=int)
 _ap.add_argument("--season-endpoint", action="store_true")
 _ap.add_argument("--out")
 _ap.add_argument("--everything", action="store_true")
+_ap.add_argument("--strict", action="store_true")   # exit with an error if the season summary or a started week could not be read
 ARGS = _ap.parse_args()
 
 LEAGUE_ID = ARGS.league_id
@@ -237,7 +238,7 @@ def main():
         session.cookies.set("SWID", swid)
     session.headers["User-Agent"] = "Mozilla/5.0"
 
-    found, reports = [], {}
+    found, reports, missing = [], {}, []
     for season in SEASONS:
         print(f"Season {season} ...")
         folder = OUT / str(season)
@@ -258,6 +259,7 @@ def main():
         else:
             # ...otherwise one view at a time.
             print("    combined request failed; saving views one by one")
+            missing.append(f"{season} season summary")
             for view in SEASON_VIEWS:
                 part = fetch(session, season, [view], need="id", quiet=True)
                 if part:
@@ -277,6 +279,8 @@ def main():
             if wk:
                 save(folder / f"week_{week:02d}.json", wk)
                 weeks += 1
+            else:
+                missing.append(f"{season} week {week}")
             time.sleep(0.4)          # be polite to ESPN
         print(f"    saved {weeks} weekly files")
         if weeks > 1:
@@ -321,6 +325,9 @@ def main():
                 break
 
     print(f"\nDone. Seasons saved: {found} -> {OUT}")
+    if ARGS.strict and missing:
+        # the site must not be rebuilt from a mix of fresh and old files
+        sys.exit("Incomplete download, missing: " + ", ".join(missing))
     for season, rep in reports.items():
         print(f"  {season}: " + "; ".join(f"{k}: {v}" for k, v in rep.items()))
 
