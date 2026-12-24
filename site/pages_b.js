@@ -78,7 +78,9 @@ function duelOf(s, y, w, h, a, H, A, live, opt = {}) {
     return Array.from({length: Math.max(hs.length, as.length)}, (_, k) => `<div class="pr">${cell(hs[k], as[k], 'l')}<span class="slot">${SLOTN[sl] || '?'}</span>${cell(as[k], hs[k], 'r')}</div>`); }).join('');
   const sum = (rows, i) => st(rows).reduce((q, r) => q + (r[i] || 0), 0), hasP = st(H).concat(st(A)).some(r => r[3] != null);
   // the benches in the same table, below a Bench divider, best bench scorer beside best bench scorer
-  const hb = bn(H), ab = bn(A), bench = Array.from({length: Math.max(hb.length, ab.length)}, (_, k) => `<div class="pr bnr">${cell(hb[k], null, 'l')}<span class="slot">${(hb[k] || ab[k])[1] === 21 ? 'IR' : 'BN'}</span>${cell(ab[k], null, 'r')}</div>`).join('');
+  // (injured reserve gets its own rows after the bench, so a BN label never sits beside an IR player)
+  const side2 = (hs, as, lab) => Array.from({length: Math.max(hs.length, as.length)}, (_, k) => `<div class="pr bnr">${cell(hs[k], null, 'l')}<span class="slot">${lab}</span>${cell(as[k], null, 'r')}</div>`).join('');
+  const ir = r => r[1] === 21, bench = side2(bn(H).filter(r => !ir(r)), bn(A).filter(r => !ir(r)), 'BN') + side2(bn(H).filter(ir), bn(A).filter(ir), 'IR');
   if (!H.length && !A.length) return empty('No lineups saved for this week.');
   return `<div class="duel">${duel}${bench ? `<div class="prsep">Bench</div>${bench}` : ''}</div><div class="tot">${opt.pre && !st(H).concat(st(A)).some(r => r[2] || r[4]) ? 'Starters' : `Starters: <b>${f2(sum(H, 2))}</b> vs <b>${f2(sum(A, 2))}</b>`}${hasP ? ` · proj. <b>${f2(sum(H, 3))}</b> vs <b>${f2(sum(A, 3))}</b>` : ''}</div>
     <p class="note">${opt.note || "Points, with ESPN's projection under them. Green = the higher score in that slot. Tap a player for their week."}</p>`;

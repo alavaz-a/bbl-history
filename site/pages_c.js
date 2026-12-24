@@ -312,7 +312,7 @@ function weekPanel(pi, yr, wk, label) {
   const pts = p ? p.pts : row[2], proj = p ? p.proj : row[3], line = p ? p.line : row[4], slot = p ? p.slot : row[1], pb = p ? p.pb : row[5];
   const g = tid != null ? gameAt(s.year, wk, tid) : null, up = (s.upcoming || []).find(u => weeksOf(s, u.p).includes(wk) && (u.h === tid || u.a === tid));
   const href = lg ? `#/live/game/${lg.H.tid}` : g ? gameLink(g) : up ? `#/preview/${s.year}/${up.p}/${up.h}` : '';
-  const diff = pts != null && proj != null ? pts - proj : null;
+  const diff = pts != null && proj != null && (pts || proj) ? pts - proj : null;   // 0 against 0 (a bench week off) is not a result
   const big = (v, k, d = '') => `<div class="bign"><div class="v">${v}</div><div class="k">${k}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
   const status = p && pState(p) !== 'none' ? pStatus(p) : '';
   return `<section class="sec wkp">${head}${href ? ` <a class="more" href="${href}">${lg ? 'Live matchup' : 'The matchup'} →</a>` : ''}</h2>
@@ -357,7 +357,7 @@ PAGES.player = (pi, y = 'all', wk) => {
   const hdr = (PL[pi][3] > 0 ? `<div class="phead"><div class="phbg">${headshot(pi, 200)}</div><div class="phtx"><div class="k">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}</div><h1>${esc(pn(pi))}</h1>${onTxt ? `<span class="onnow2">${onTxt}</span>` : ''}${rankTxt ? `<span class="sub">${rankTxt}</span>` : ''}</div></div>`
     : `<div class="ph player">${headshot(pi, 84)}<div><h1>${esc(pn(pi))}</h1><div class="sub">${esc(ppos(pi))}${pnfl(pi) ? ' · ' + esc(pnfl(pi)) : ''}${rankTxt ? ' · ' + rankTxt : ''}</div>${onTxt ? `<div class="onnow2">${onTxt}</div>` : ''}</div></div>`);
   return `${hdr}
-  ${wk ? weekPanel(pi, wy, wk) : (lw => lw ? weekPanel(pi, String(lw.s.year), lw.wk, 'Latest week') : '')(liveWeekOf(pi) || previewWeekOf(pi) || (playerWeeks()[pi] || []).slice().sort((a, b) => a.s.year - b.s.year || a.wk - b.wk).pop())}
+  ${wk ? weekPanel(pi, wy, wk) : ((lw, now) => lw ? weekPanel(pi, String(lw.s.year), lw.wk, now ? 'Latest week' : 'Last week on a roster') : '')(liveWeekOf(pi) || previewWeekOf(pi) || (playerWeeks()[pi] || []).slice().sort((a, b) => a.s.year - b.s.year || a.wk - b.wk).pop(), !!(liveWeekOf(pi) || previewWeekOf(pi)))}
   ${yrs.length > 1 ? `<div class="row">${select('Season', [[`#/player/${pi}/all`, 'All time']].concat(yrs.map(z => [`#/player/${pi}/${z}`, String(z)])), `#/player/${pi}/${y}`)}</div>` : ''}
   ${stats([card('Points on rosters', f2(A.total)), card('Average started', f2(A.avg)), card('Best week', A.best ? f2(A.best[0]) : '–', A.best ? gameA(playerGame(pi, A.best[1], A.best[2]), `${A.best[1]} wk ${A.best[2]}`) : ''), card('Starts', A.st || 0), card('Bench points', f2(A.bench)), y === 'all' ? card('Seasons', (A.seasons || []).length) : card('Full-season points', f2(SY(y).seasonPts[pi]), 'on and off rosters'), card('Rings', A.rings || 0, 'title-game starts')])}
   ${journey}

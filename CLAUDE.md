@@ -160,6 +160,12 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    Player pages: `nflStats(pi)` from `season.nfl` (ESPN whole-season totals per rostered player; ids in NFL_STATS).
    Team pages: `teamWeek(s, tid)` (pages_a.js) = this week's lineup ESPN-app style, starters + bench, points and
    proj. (live from LIVE.games, else s.preview, which ESPN moves to next week on Tuesday; `myWeek` is the home card).
+   Speed on computers (2026-12-23): no `backdrop-filter` on anything that stays on screen while the page scrolls
+   (top bar, sidebar, pinned tabs, back-to-top, ticker) for a mouse or a window from 1100px: end of theme.css.
+   A blur is redone on every scrolled frame; it made wheel scrolling sluggish on big zoomed monitors. Phones keep the glass.
+   `render()` knows an in-place redraw (`inPlace`: same page, `render.keep`): it leaves sheets open and restores
+   sideways scroll; `render.key` and `body.tv` are set before the page function runs.
+   build_data.py reads week files only up to `status.latestScoringPeriod` (later files are stale copies).
    Team pages: `.thead2` header in the manager's color + `.bigrow` scoreboard numbers; player pages:
    `.phead` photo header.
    Naming: the owner calls the losers' bracket the "Toilet Bowl" (ESPN tier

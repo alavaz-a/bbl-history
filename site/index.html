@@ -275,6 +275,13 @@ window.__BUILD = '__BUILD__';   // this build's id, for the Sync button's newer-
     checked = Date.now();
     fetch('version.txt?t=' + checked, {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => { if (v.trim() && v.trim() !== '__BUILD__') location.reload(); }).catch(() => {});
   });
+  // a tab that stays in front (a TV, a desk monitor) checks every 30 minutes, and reloads only when nobody has touched it for 5
+  let touched = Date.now(); ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(k => addEventListener(k, () => { touched = Date.now(); }, {passive: true}));
+  setInterval(() => {
+    if (document.visibilityState !== 'visible' || Date.now() - touched < 5 * 60 * 1000) return;
+    checked = Date.now();
+    fetch('version.txt?t=' + checked, {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(v => { if (v.trim() && v.trim() !== '__BUILD__') location.reload(); }).catch(() => {});
+  }, 30 * 60 * 1000);
   const vaultEl = el('vault');
   if (!vaultEl) { start(el('data').textContent, el('app').textContent); return; }
   window.__LOCKED = true;

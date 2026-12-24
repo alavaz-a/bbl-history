@@ -281,12 +281,16 @@ def compute(D, starter_stats):
                     if r[1] not in BENCH:
                         stp[(wk, tid, r[0])] += r[2] or 0
 
-        def gain(team, pi, start_wk):
-            """Starter points a player gave `team` from start_wk until he left it."""
+        def gain(team, pi, start_wk, end_wk=None):
+            """Starter points a player gave `team` from start_wk until he left it (or until end_wk, the
+            team's next pick-up of the same player, so two adds never count the same weeks). A week the
+            team has no lineup (a playoff bye) does not end the stay."""
             tot, joined = 0.0, False
             for wk in weeks_sorted:
-                if wk < start_wk:
+                if wk < start_wk or team not in L[wk]:
                     continue
+                if end_wk is not None and wk >= end_wk:
+                    break
                 if own[wk].get(pi) == team:
                     joined = True
                     tot += stp.get((wk, team, pi), 0)
@@ -300,9 +304,13 @@ def compute(D, starter_stats):
 
         tx_v = []
         team_wv = defaultdict(float)
+        add_wks = defaultdict(set)
+        for x in s.get("tx", []):
+            for pi in x["add"]:
+                add_wks[(x["team"], pi)].add(x.get("wk") or 1)
         for x in s.get("tx", []):
             wk = x.get("wk") or 1
-            g_ = sum(gain(x["team"], pi, wk) for pi in x["add"])
+            g_ = sum(gain(x["team"], pi, wk, min((w for w in add_wks[(x["team"], pi)] if w > wk), default=None)) for pi in x["add"])
             rg = sum(regret(x["team"], pi, wk) for pi in x["drop"])
             tx_v.append(dict(gain=r2(g_), regret=r2(rg), v=r2(g_ - rg)))
             team_wv[x["team"]] += g_ - rg
@@ -363,16 +371,14 @@ def compute(D, starter_stats):
         for v in cands.values():
             v.sort(reverse=True)
         allpro = {"first": [], "second": []}
-        for which, start in (("first", 0), ("second", 1)):
-            used = set()
+        used = set()   # the first team takes the best at each spot, FLEX included; the second team the best of the rest
+        for which in ("first", "second"):
             for pos, _ in STARTER_SLOTS:
-                k = slots.get(pos, 0)
-                for sp, pi in cands[pos][start * k:(start + 1) * k]:
+                for sp, pi in [x for x in cands[pos] if x[1] not in used][:slots.get(pos, 0)]:
                     allpro[which].append([pos, pi, r2(sp)]); used.add(pi)
-            k = slots.get("FLEX", 0)
-            flex = sorted([x for p_ in FLEX_POS for x in cands[p_][(slots.get(p_, 0)) * 2:]], reverse=True)
-            for sp, pi in flex[start * k:(start + 1) * k]:
-                allpro[which].append(["FLEX", pi, r2(sp)])
+            flex = sorted([x for p_ in FLEX_POS for x in cands[p_] if x[1] not in used], reverse=True)
+            for sp, pi in flex[:slots.get("FLEX", 0)]:
+                allpro[which].append(["FLEX", pi, r2(sp)]); used.add(pi)
         # owner = team that had the player the most weeks
         def main_team(pi):
             d = players.get(str(pi), {})

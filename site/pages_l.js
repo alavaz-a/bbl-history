@@ -143,7 +143,7 @@ function pLeft(p) {
   return p.pts ? Math.max(0, p.proj - p.pts) : p.proj;   // no NFL data: what is left of the projection
 }
 const liveStarted = g => [g.H, g.A].some(t => t.pts > 0 || t.ros.some(p => ['in', 'post'].includes(pState(p))));
-const liveOver = g => g.win && g.win !== 'UNDECIDED' || (LIVE.nfl && [g.H, g.A].every(t => starters(t).every(p => ['post', 'bye'].includes(pState(p)))) && liveStarted(g));
+const liveOver = g => g.win && g.win !== 'UNDECIDED' || (LIVE.nfl && [g.H, g.A].every(t => starters(t).length && starters(t).every(p => ['post', 'bye'].includes(pState(p)))) && liveStarted(g));
 function normCdf(z) { const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2), x = z / Math.SQRT2;
   const erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
   return 0.5 * (1 + (z < 0 ? -erf : erf)); }
@@ -214,7 +214,7 @@ function liveAlerts() {
     const say = (id, html, kind, tk) => { if (LIVE.said[id]) return; LIVE.said[id] = 1;
       if (tk) LIVE.swings.unshift({at: Date.now(), id, href: `#/live/game/${g.H.tid}`, html: tk});
       if (alertsOn() && sent < 3) { sent++; toast(`<a href="#/live/game/${g.H.tid}">${html}</a>`, kind); } };
-    if (snap[k].over && !was.over) say('f' + k, `${ic('trophy')}<span><b>Final:</b> ${nm(W)} beats ${nm(L)}, ${sc}</span>`, 'win', `<b class="gold">FINAL</b> ${nm(W)} beats ${nm(L)}, ${sc}`);
+    if (snap[k].over && !was.over) say('f' + k, `${ic('trophy')}<span><b>Final:</b> ${lead ? `${nm(W)} beats ${nm(L)}` : `${nm(g.H)} and ${nm(g.A)} tie`}, ${sc}</span>`, 'win', `<b class="gold">FINAL</b> ${lead ? `${nm(W)} beats ${nm(L)}` : `${nm(g.H)} and ${nm(g.A)} tie`}, ${sc}`);
     else if (lead && was.lead && lead !== was.lead && Math.min(g.H.pts, g.A.pts) > 10) say('l' + k + Math.floor(Date.now() / 600e3), `${ic('swap')}<span><b>Lead change:</b> ${nm(W)} goes ahead of ${nm(L)}, ${sc}</span>`, '', `<b>LEAD CHANGE</b> ${nm(W)} ahead of ${nm(L)}, ${sc}`);
     g.H.ros.concat(g.A.ros).forEach(p => { if (!isBench(p.slot) && p.pts >= 30 && !was.big.has(p.id)) say('b' + p.id + g.wk, `${ic('flame')}<span><b>${esc(p.name)}</b> has ${f2(p.pts)} points for ${nm(g.H.ros.includes(p) ? g.H : g.A)}</span>`, 'hot', `<b class="pos">30+</b> ${esc(shortName(p.name))} has ${f2(p.pts)} for ${nm(g.H.ros.includes(p) ? g.H : g.A)}`); });
     const pre = PRE[k];
@@ -256,7 +256,8 @@ function livePoll() {
   // next refresh: this page's pace counted from the last try (moving between pages never pushes it back)
   const ms = Math.max(5e3, (LIVE.tried || 0) + pollEvery() - Date.now());
   LIVE.timer = setTimeout(async () => {
-    if (document.visibilityState === 'visible' && await liveFetch() && render.key === 'live') { render.keep = true; render(); }
+    if (document.visibilityState !== 'visible') return;   // in the background: stop; coming back restarts it (liveStart)
+    if (await liveFetch() && render.key === 'live') { render.keep = true; render(); }
     livePoll();
   }, ms);
 }
@@ -268,7 +269,8 @@ function liveStart() {
     if (render.key === 'live' && Date.now() - LIVE.at > 60e3) liveFetch().then(ok => { if (ok && render.key === 'live') { render.keep = true; render(); } livePoll(); });
     else livePoll();
   }, 0));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - LIVE.at > 60e3) liveFetch().then(ok => { if (ok && render.key === 'live') { render.keep = true; render(); } livePoll(); }); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return;
+    if (Date.now() - LIVE.at > 60e3) liveFetch().then(ok => { if (ok && render.key === 'live') { render.keep = true; render(); } livePoll(); }); else livePoll(); });
 }
 // header button: newest scores from ESPN now, and a reload if a newer build of the site is out
 async function syncNow() {
@@ -312,9 +314,11 @@ function whyText(pos, d) {
 }
 function logPlays(games) {
   const s = liveSeason() || latest, prev = LIVE.ptsPrev, prevSt = LIVE.stPrev || {}, now = {}, nowSt = {};
+  // after a long gap (the tab was in the background) everything scored since would land as one play stamped now: start over instead
+  const gap = !LIVE.ptsAt || Date.now() - LIVE.ptsAt > 4 * 60e3; LIVE.ptsAt = Date.now();
   games.forEach(g => [g.H, g.A].forEach(t => starters(t).forEach(p => {
     const k = g.wk + ':' + p.id; now[k] = p.pts; nowSt[k] = p.st || {};
-    if (prev && prev[k] != null && p.pts - prev[k] >= 1.5) {
+    if (!gap && prev && prev[k] != null && p.pts - prev[k] >= 1.5) {
       const before = prevSt[k] || {}, d = {}; Object.keys(nowSt[k]).forEach(id => { d[id] = (+nowSt[k][id] || 0) - (+before[id] || 0); });
       LIVE.plays.unshift({at: Date.now(), name: p.name, pos: p.pos, d: p.pts - prev[k], pts: p.pts, m: mname(mgrOf(s, t.tid)), tid: g.H.tid, why: whyText(p.pos, d)});
     }
@@ -369,7 +373,11 @@ function updateTicker(key) {
     return;
   }
   const html = `<div class="tkrun" style="--dur:${Math.max(25, items.length * 7)}s">${[0, 1].map(() => items.map(x => `<a class="tk${x.hot ? ' hot' : ''}" href="${x.href}">${x.html}</a>`).join('')).join('')}</div>`;
-  const win = el.querySelector('.tkwin'); if (win.dataset.h !== html) { win.innerHTML = html; win.dataset.h = html; }   // unchanged: keep scrolling where it is
+  const win = el.querySelector('.tkwin'); if (win.dataset.h === html) return;   // unchanged: keep scrolling where it is
+  // new numbers: swap the text but carry on from the same point of the loop, so the end of the bar is reached too
+  let at = 0; try { const o = win.querySelector('.tkrun'), an = o && o.getAnimations()[0], tm = an && an.effect.getComputedTiming(); if (tm && tm.progress != null) at = tm.progress; } catch (e) {}
+  win.innerHTML = html; win.dataset.h = html;
+  try { const an = win.querySelector('.tkrun').getAnimations()[0]; if (an && at) an.currentTime = at * an.effect.getComputedTiming().duration; } catch (e) {}
 }
 let _tkRz = 0; addEventListener('resize', () => { clearTimeout(_tkRz); _tkRz = setTimeout(() => updateTicker(render.key), 200); });
 
@@ -506,7 +514,8 @@ function liveMean(s, games) {
   return {keys, mean};
 }
 function meanTable(s, keys, mean) {
-  const delta = (n, w) => { const d = n - w; return Math.abs(d) < 0.5 ? '<span class="sub">–</span>' : `<span class="${d > 0 ? 'pos' : 'negc'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(0)}</span>`; };
+  const moved = (LIVE.games || []).some(liveStarted);   // before kickoff the two numbers differ only by method, not by anything that happened
+  const delta = (n, w) => { const d = n - w; return !moved || Math.abs(d) < 0.5 ? '<span class="sub">–</span>' : `<span class="${d > 0 ? 'pos' : 'negc'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(0)}</span>`; };
   return table([{t: 'Team', l: 1}, {t: 'Win now'}, ...keys.map(([, l]) => ({t: l}))],
     mean.map(m => [tchip(s, m.t.tid), m.bye ? '<span class="sub">bye</span>' : m.p == null ? '–' : Math.round(m.p * 100) + '%', ...m.now.map((v, i) => `${pct0(v)} ${delta(v, m.was[i])}`)]), {sort: false});
 }

@@ -463,6 +463,14 @@ function entryWho(e) {
   if (e.pi != null) who = pchip(e.pi, ` · ${esc(mname(e.m))}`);
   return who;
 }
+// ' wk 7', or ' · Semifinal' for a matchup record set in the playoffs (those store the round, not an NFL week)
+function wkTxt(e, word = 'wk') {
+  if (!e.wk) return '';
+  const es = e.y ? SY(e.y) : null;
+  return e.score && es && e.wk > es.regPeriods ? ' · ' + periodLabel(es, e.wk, 'WINNERS_BRACKET') : ` ${word} ${e.wk}`;
+}
+// rating history is kept per matchup period: name playoff rounds instead of calling them a week
+function eloWhen(y, p) { const es = SY(y); return es && p > es.regPeriods ? periodLabel(es, p, 'WINNERS_BRACKET') : 'week ' + p; }
 function entryWhen(e) {
   const parts = [];
   if (e.y) parts.push(e.y);
@@ -498,6 +506,7 @@ const TITLES = {};
 const SCROLL = {};
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 document.addEventListener('click', e => {
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // opening in a new tab or window: this page does not move
   const a = e.target.closest('a[href^="#"]'); if (!a) return;
   const same = a.getAttribute('href') === (location.hash || '#/') || (a.getAttribute('href') === '#/' && location.hash === '#');
   if (same) {   // already on that page: no navigation will happen, so tidy up here
@@ -514,7 +523,13 @@ function render() {
   try { parts = h.split('/').filter(Boolean).map(decodeURIComponent).map(p => /^[\w.-]+$/.test(p) ? p : ''); } catch (e) {}
   const key = parts[0] || 'home';
   const fn = PAGES[key] || PAGES.home;
-  const y = render.keep && key === render.key ? scrollY : !render.nav && SCROLL[location.hash] != null ? SCROLL[location.hash] : 0;
+  // inPlace: the same page drawn again (a tab or dropdown choice, or fresh live numbers): nothing the
+  // reader has open or scrolled sideways may move
+  const inPlace = !!render.keep && key === render.key, sx = {};
+  if (inPlace) document.querySelectorAll('#main .nfl, #main .tw, #main .champs').forEach((n, i) => { if (n.scrollLeft) sx[n.className.split(' ')[0] + i] = n.scrollLeft; });
+  render.key = key;   // set before the page is built, so the page knows where it is (the Live page's refresh pace)
+  document.body.classList.toggle('tv', key === 'live' && parts[1] === 'tv');   // TV mode: the live board alone on the screen
+  const y = inPlace ? scrollY : !render.nav && SCROLL[location.hash] != null ? SCROLL[location.hash] : 0;
   let html;
   CH.length = 0; PCTX = '';
   render.me = me();
@@ -525,10 +540,9 @@ function render() {
   main.dataset.route = render.route || location.hash;
   // a new page fades in quickly (no movement); a choice on the same page (season, week, tab) and the
   // Live page's refreshes just update in place, so nothing jumps
-  main.classList.remove('in'); if (!(render.keep && key === render.key)) { void main.offsetWidth; main.classList.add('in'); }
+  main.classList.remove('in'); if (!inPlace) { void main.offsetWidth; main.classList.add('in'); }
   $('#backbtn').hidden = key === 'home';
-  document.body.classList.toggle('tv', key === 'live' && parts[1] === 'tv');   // TV mode: the live board alone on the screen
-  closeSearch();
+  if (!inPlace) closeSearch();
   try { drawCharts(); drawBrackets(); markScroll(); const pin = main.querySelector('.tabs.pin'); document.documentElement.style.setProperty('--pin', pin ? pin.offsetHeight + 'px' : '0px'); if (typeof fillPlayerNews === 'function') fillPlayerNews(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   document.querySelectorAll('.bnav a').forEach(a => a.classList.toggle('on', (a.dataset.k || '').split(' ').includes(key)));
   if (typeof updateTicker === 'function') updateTicker(key);   // the moving bar at the bottom of the Live tab
@@ -537,11 +551,12 @@ function render() {
   document.querySelectorAll('.tabs').forEach(n => { const on = n.querySelector('.on'); if (on) n.scrollLeft = on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2; });
   $('#ptitle').textContent = TITLES[key] || '';
   document.title = (TITLES[key] ? TITLES[key] + ' · ' : '') + (D.siteName || 'League history');
-  closeMenu(); if (typeof closeShare === 'function') closeShare();
+  if (!inPlace) { closeMenu(); if (typeof closeShare === 'function') closeShare(); }
+  else document.querySelectorAll('#main .nfl, #main .tw, #main .champs').forEach((n, i) => { const v = sx[n.className.split(' ')[0] + i]; if (v) n.scrollLeft = v; });
   window.scrollTo(0, y);
   if (render.to) scrollToPart(render.to, true);
   SCROLL[location.hash] = scrollY;
-  render.nav = render.keep = false; render.to = null; render.key = key;
+  render.nav = render.keep = false; render.to = null;
 }
 // tables wider than the screen fade out on the side that has more to scroll to
 function markScroll() {

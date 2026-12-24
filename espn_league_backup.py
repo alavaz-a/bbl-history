@@ -60,7 +60,7 @@ BASE = "https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl"
 HERE = Path(__file__).resolve().parent
 OUT = Path(ARGS.out).resolve() if ARGS.out else HERE / "backups" / f"league_{LEAGUE_ID}_backup"
 # The old league's backup may be the only copy left: never write over it.
-PROTECTED = HERE / "backups" / "league_1042925420_backup"
+PROTECTED = [HERE / "backups" / "league_1042925420_backup", HERE / "backups" / "league_1042925420_full"]
 
 SEASON_VIEWS = [
     "mTeam", "mRoster", "mSettings", "mStandings", "mMatchupScore",
@@ -218,7 +218,7 @@ def weekly_check(folder):
 
 
 def main():
-    if OUT == PROTECTED and any(OUT.glob("*/season.json")):
+    if OUT in PROTECTED and any(OUT.glob("*/season.json")):
         sys.exit(f"{OUT} already holds the old league's backup, which may be the only copy.\n"
                  "Use --out to save into a new folder instead.")
     s2 = os.environ.get("ESPN_S2", "").strip()

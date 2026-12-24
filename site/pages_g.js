@@ -9,7 +9,7 @@ function oddsSection(s) {
     const {keys, mean} = liveMean(s, LIVE.games);
     if (mean.length) { live = true; O = {...O}; mean.forEach(m => { O[m.t.tid] = {...O[m.t.tid]}; keys.forEach(([k], i) => { O[m.t.tid][k] = m.now[i]; }); }); }
   }
-  const rows = s.teams.map(t => ({t, o: O[t.id]})).filter(z => z.o && (s.regDone ? z.o.po > 0 : true)).sort((a, b) => b.o.title - a.o.title || b.o.po - a.o.po);
+  const rows = s.teams.map(t => ({t, o: O[t.id]})).filter(z => z.o && (s.regDone ? z.o.final > 0 || z.o.title > 0 : true)).sort((a, b) => b.o.title - a.o.title || b.o.po - a.o.po);
   const byes = rows.some(z => z.o.bye > 0 && z.o.bye < 100) || (!s.regDone && rows.some(z => z.o.bye > 0));
   const cols = [{t: 'Team', l: 1}].concat(s.regDone ? [] : [{t: 'Playoffs'}].concat(byes ? [{t: 'Bye'}] : [])).concat([{t: 'Final'}, {t: 'Title'}]).concat(s.regDone ? [] : [{t: 'Projected wins'}]);
   return sec(s.regDone ? 'Title odds' : 'Playoff odds', table(cols, rows.map(z => [tchip(s, z.t.id)].concat(s.regDone ? [] : [oddsCell(z.o.po)].concat(byes ? [oddsCell(z.o.bye)] : [])).concat([oddsCell(z.o.final), oddsCell(z.o.title)]).concat(s.regDone ? [] : [f1(z.o.wins)]))),
@@ -44,7 +44,7 @@ function weeklyAwards(s, p, L, wg) {
   }
   // worst benching: biggest gap between a bench player and the starter he could have replaced
   let miss = null;
-  wg.flatMap(g => [g.h, g.a]).forEach(t => { const rows = L[t] || []; rows.filter(r => r[1] === 20 && r[2] != null).forEach(b => rows.filter(r => !isBench(r[1]) && ppos(r[0]) === ppos(b[0]) && r[2] != null).forEach(o => { const d = b[2] - o[2]; if (d > 0 && (!miss || d > miss.d)) miss = {t, b, o, d}; })); });
+  wg.flatMap(g => [g.h, g.a]).forEach(t => { const m = benchMissOf(L, t); if (m && (!miss || m.d > miss.d)) miss = {t, b: m.b, o: m.o, d: m.d}; });
   if (miss) aw('alert', 'lose', 'Benching of the week', P(miss.b[0]), `${f2(miss.b[2])} on ${esc(team(s, miss.t).name)}'s bench while ${esc(pn(miss.o[0]))} started for ${f2(miss.o[2])}`, `#/team/${s.year}/${miss.t}`);
   if (wg[0] && wg[0].reg) {
     const row = tid => (x.tw[tid] || []).find(z => z.wk === p), res = wg.filter(g => g.win !== 'TIE').map(g => ({w: g.win === 'HOME' ? g.h : g.a, l: g.win === 'HOME' ? g.a : g.h, g}));
@@ -76,7 +76,7 @@ PAGES.compare = (a, b, y = 'all') => {
   const hist = m => (X.elo.history[m] || []).filter(q => inYear(y, q[0]));
   const keys = [...new Set([a, b].flatMap(m => hist(m).map(q => q[0] * 100 + q[1])))].sort((p, q) => p - q);
   const series = [a, b].map((m, i) => ({label: mname(m), color: i ? C_BLUE : C_ACC, pts: hist(m).map(q => [keys.indexOf(q[0] * 100 + q[1]), q[2]])}));
-  const rating = keys.length > 1 ? sec('League rating' + (y === 'all' ? ' over time' : span), lineChart(series, keys.map(k => 'W' + (k % 100)), {ref: 1500, xgroup: keys.map(k => String(Math.floor(k / 100))), xtitle: i => `${Math.floor(keys[i] / 100)} · week ${keys[i] % 100}`}), 'Elo rating after every game. The dashed line is the 1500 everyone starts at.') : '';
+  const rating = keys.length > 1 ? sec('League rating' + (y === 'all' ? ' over time' : span), lineChart(series, keys.map(k => 'W' + (k % 100)), {ref: 1500, xgroup: keys.map(k => String(Math.floor(k / 100))), xtitle: i => `${Math.floor(keys[i] / 100)} · ${eloWhen(Math.floor(keys[i] / 100), keys[i] % 100)}`}), 'Elo rating after every game. The dashed line is the 1500 everyone starts at.') : '';
   const seasons = sec('Season by season', table([{t: 'Season'}, {t: esc(mname(a)), l: 1}, {t: esc(mname(b)), l: 1}], S.slice().reverse().map(s => { const cell = m => { const t = s.teams.find(t => t.owner === m); return t ? `<a href="#/team/${s.year}/${t.id}">${esc(t.name)}</a><div class="sub">${rec(t.w, t.l, t.t)} · ${s.champ ? ord(t.rank) : 'seed ' + (t.seed || '–')}</div>` : '<span class="sub">–</span>'; }; return [`<a href="${link(a, b, s.year)}">${s.year}</a>`, cell(a), cell(b)]; }), {sort: false, stack: false}), 'Tap a year to compare just that season.');
   const title = `<div class="ph"><h1>Compare managers</h1></div>${picks}`;
   if (y !== 'all') {   // one season: their two teams side by side

@@ -247,9 +247,15 @@ def load_season(folder):
             as_=round(a.get("totalPoints", 0), 2), win=m["winner"]))
 
     # weekly rosters
+    # A season in progress: files for weeks that have not started are left over from an earlier download
+    # (ESPN answers a future week with a copy of the roster of the day it was asked) and are never
+    # refreshed, so their season totals would overwrite today's. Read only the weeks that have begun.
+    last_wk = d.get("status", {}).get("latestScoringPeriod")
     weeks = {}
     for wf in sorted(folder.glob("week_*.json")):
-        weeks[int(wf.stem.split("_")[1])] = json.loads(wf.read_text())
+        n = int(wf.stem.split("_")[1])
+        if last_wk and n > last_wk: continue
+        weeks[n] = json.loads(wf.read_text())
     season_pts = {}
     for wk, w in weeks.items():
         for t in w.get("teams", []):

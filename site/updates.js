@@ -1,6 +1,18 @@
 // ================================================================ UPDATE LOG (shown on the Settings page, collapsed)
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
+  ['2026-12-23', [
+    'Smoother mouse-wheel scrolling on computers: the top bar, sidebar and pinned tabs are solid instead of blurred glass (a blur has to be redone on every scrolled frame, which is slow on big monitors). Phones keep the glass.',
+    'Player season totals were stuck at their December 15 numbers for this season (draft value, All-Pro, NFL stats on player pages); they are current again.',
+    'Live refreshes no longer close the search box or menu, and no longer scroll the NFL strip or a wide table back to the start.',
+    'The moving bar on Live and TV mode carries on from where it was after a refresh, so the items at the end get their turn.',
+    'News: small thumbnails instead of full-size photos (about a tenth of the data), none with data saver on, and the list refreshes itself after 10 minutes.',
+    'Box scores: injured-reserve players get their own IR rows instead of sharing a BN label. Two-week playoff recaps no longer say a player was benched behind himself.',
+    'Teams knocked out of the playoffs drop off the title odds table (their page says Out). The season Playoffs tab takes its top score from the playoff bracket only. Records set in a two-week round show the round name, not a week number.',
+    'Add and trade value: a playoff bye no longer cuts a player\'s credit short, picking the same player up twice no longer counts twice, and the All-Pro first team\'s FLEX is the best player left.',
+    'Live: a tie is called a tie, "What it means" shows no movement before kickoff, a long gap away no longer shows up as one giant scoring play, and a screen left on all day picks up new builds by itself.',
+    'Opening a link in a new tab (Ctrl or Cmd click) no longer confuses the back button.',
+  ]],
   ['2026-12-20', [
     'The matchup preview uses the same lineup table as box scores: stat lines, bench in the same table, projections as the main number until a game starts.',
     'Player pages have an NFL stats table by season and all time: attempts, targets, catches, yards, touchdowns, fumbles (kickers and defenses get their own).',

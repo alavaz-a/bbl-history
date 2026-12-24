@@ -10,13 +10,17 @@ function weekLineups(s, p) {
   wks.forEach(w => Object.entries(s.lineups[w] || {}).forEach(([tid, rows]) => rows.forEach(r => {
     const t = out[tid] = out[tid] || {}, k = r[0] + (isBench(r[1]) ? 'b' : 's'); const q = t[k] = t[k] || [r[0], r[1], 0, null, ''];
     q[2] += r[2] || 0; })));
-  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Object.values(v)]));
+  const m = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Object.values(v)]));
+  Object.defineProperty(m, '_weeks', {value: wks.map(w => s.lineups[w] || {})});   // each week on its own, for start/sit calls
+  return m;
 }
 // the worst start/sit call on a team that week: a bench player who outscored a starter at his position
 function benchMissOf(L, tid) {
-  const rows = L[tid] || []; let best = null;
-  rows.filter(r => r[1] === 20 && r[2] != null).forEach(b => rows.filter(r => !isBench(r[1]) && ppos(r[0]) === ppos(b[0]) && r[2] != null)
-    .forEach(o => { const d = b[2] - o[2]; if (d > 0 && (!best || d > best.d)) best = {b, o, d}; }));
+  let best = null;
+  // a two-week round is judged one week at a time: the same player can sit one week and start the next
+  (L._weeks || [L]).forEach(W => { const rows = W[tid] || [];
+    rows.filter(r => r[1] === 20 && r[2] != null).forEach(b => rows.filter(r => !isBench(r[1]) && r[0] !== b[0] && ppos(r[0]) === ppos(b[0]) && r[2] != null)
+      .forEach(o => { const d = b[2] - o[2]; if (d > 0 && (!best || d > best.d)) best = {b, o, d}; })); });
   return best;
 }
 

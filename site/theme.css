@@ -462,3 +462,15 @@ body.tv #totop{display:none}
 .gtag{display:inline-flex;vertical-align:-2px;margin-right:4px}.ngr .gtag{margin:0 0 0 4px}.pcv.pj{opacity:.8}.gtag .ic{width:12px;height:12px;stroke-width:2.2}
 .gtag.hm{color:var(--mut)}.gtag.wx{color:#ffd166}
 .totr td{border-top:2px solid var(--edge);background:rgba(255,255,255,.03)}
+/* Smooth wheel scrolling on computers (2026-12-23). A blurred-glass bar makes the graphics card blur the
+   page behind it again on every scrolled frame, and a big monitor (zoomed up to 2x) multiplies the cost.
+   With a mouse or a wide window the bars are solid instead; phones keep the glass. Card shadows are
+   shorter too, so new parts of the page draw faster as they scroll in. */
+@media (min-width:1100px),(hover:hover) and (pointer:fine){
+ :root{--hi:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px rgba(0,0,0,.3)}
+ .top{background:rgba(6,11,8,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
+ .sidenav{background:linear-gradient(180deg,#0a1c0f,#060c08 45%);-webkit-backdrop-filter:none;backdrop-filter:none}
+ .tabs.pin{background:rgba(5,12,7,.95);-webkit-backdrop-filter:none;backdrop-filter:none}
+ #totop{background:#0e1811;-webkit-backdrop-filter:none;backdrop-filter:none}
+ #ticker{background:#050a07;-webkit-backdrop-filter:none;backdrop-filter:none}
+}

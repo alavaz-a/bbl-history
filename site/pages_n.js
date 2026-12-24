@@ -109,9 +109,11 @@ function tagList(ours, me, cap = 3) {
 }
 const safeUrl = u => /^https:\/\//.test(u) ? u : '';
 TITLES.news = 'News';
+// ESPN's story photos are 1296px wide (~120 KB each); its resizer serves the small picture the list shows
+const newsThumb = u => { const m = /^https:\/\/a\d?\.espncdn\.com(\/photo\/[\w\/.-]+\.(?:jpe?g|png))$/i.exec(u); return m ? `https://a.espncdn.com/combiner/i?img=${m[1]}&w=192&h=144&scale=crop` : u; };
 PAGES.news = (f = 'all') => {
   f = ['all', 'league', 'mine'].includes(f) ? f : 'all';
-  if (!NEWS.items && !NEWS.err) setTimeout(() => loadNews(), 0);
+  if (!NEWS.err && (!NEWS.items || Date.now() - NEWS.at > 10 * 60e3)) setTimeout(() => loadNews(), 0);   // first visit, or stories over 10 minutes old
   const own = rosterOwners(), me = render.me;
   const head = `<div class="ph"><h1>News</h1><div class="row"><button type="button" class="btn" onclick="loadNews(true)">${ic('sync')} Refresh</button></div></div>`;
   const tb = tabs([['all', 'All NFL', '#/news/all'], ['league', 'League players', '#/news/league'], ['mine', me ? `${mname(me)}'s players` : 'My players', '#/news/mine']], f);
@@ -120,7 +122,7 @@ PAGES.news = (f = 'all') => {
   const items = NEWS.items.map(a => ({...a, ours: a.ath.map(id => own[id] && {...own[id], id}).filter(Boolean)}))
     .filter(a => f === 'all' || (f === 'league' ? a.ours.length : a.ours.some(o => o.m === me)));
   const card = a => { const u = safeUrl(a.url), tag = u ? 'a' : 'div';
-    return `<${tag} class="nart"${u ? ` href="${esc(u)}" target="_blank" rel="noopener"` : ''}>${safeUrl(a.img) ? `<img loading="lazy" alt="" src="${esc(a.img)}">` : '<span></span>'}<div><b>${esc(a.h)}</b>${a.d && a.d !== a.h ? `<p>${esc(a.d)}</p>` : ''}
+    return `<${tag} class="nart"${u ? ` href="${esc(u)}" target="_blank" rel="noopener"` : ''}>${safeUrl(a.img) && !(typeof saver === 'function' && saver()) ? `<img loading="lazy" alt="" src="${esc(newsThumb(a.img))}">` : '<span></span>'}<div><b>${esc(a.h)}</b>${a.d && a.d !== a.h ? `<p>${esc(a.d)}</p>` : ''}
       <div class="sub">${esc(ago(a.at))}${a.ours.length ? ' · ' + tagList(a.ours, me) : ''}</div></div></${tag}>`; };
   return head + tb + (items.length ? `<div class="news">${items.map(card).join('')}</div>` : empty(f === 'mine' ? 'No stories about your players right now.' : 'No stories about league players right now.'))
     + `<p class="note">From ESPN's NFL news. Stories open on ESPN. League players are the players on ${latest.year} rosters.</p>`;
