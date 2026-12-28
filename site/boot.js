@@ -17,7 +17,7 @@ document.addEventListener('click', e => {
 });
 // Escape closes whatever sheet is open (search, menu, share card, chat recap)
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const b = document.body.classList;
-  if (b.contains('searching')) closeSearch(); else if (b.contains('sharing')) closeShare(); else if (b.contains('chatting')) closeChat(); else if (b.contains('menu')) closeMenu(); });
+  if (b.contains('searching')) closeSearch(); else if (b.contains('sharing')) closeShare(); else if (b.contains('ranking')) closeRank(); else if (b.contains('chatting')) closeChat(); else if (b.contains('menu')) closeMenu(); });
 // pinned tab rows sit just under the top bar, whatever its height on this phone
 const setTop = () => document.documentElement.style.setProperty('--top', document.querySelector('.top').offsetHeight + 'px');
 setTop(); addEventListener('resize', setTop);

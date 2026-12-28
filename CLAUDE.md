@@ -167,6 +167,13 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    projections on rosters. Shown as bar items (`board: 1`; on phones `tkShow` slides a wide item and times the
    next flip itself) and as `leaderBoards()` on the Live page (`#ldrs`). `liveFixture(F)` loads a saved answer
    ({league, nfl, fa}) for tests and screenshots.
+   Awards (pages_o.js): `#/awards/year` and `#/awards/year/playoffs` (`seasonAwards`, `playoffAwards`). Every award
+   is a ranked list (`awCard(key, label, rows, opts)`): the card shows only the winner (number + manager), a tap
+   opens the whole ranking in a small window (`openRank`, `#ranksheet`), and explanations sit behind "i" buttons
+   there (`rankWhy`: the title's for how the award works, a row's for that team's reasons), as the owner asked:
+   no explanatory text on the cards. `fraudFile(s)` scores every playoff team 0-100 for "Biggest playoff fraud"
+   and "Lucky to be here" (parts and caps in the comment above it); the champion is listed only for cheap wins.
+   The owner did not want a verdict card, asterisk, roast line, share picture or a tag that follows the team.
    site/pages_o.js (added 2026-12-27): Season awards (`#/awards/year`), Draft habits (`#/habits`, `#/habits/manager`,
    `habitData`), pickups on the recap (`pickupsOf`: players added for a week and what they scored in it), the
    playoff picture on Home (`scenSection` from analytics' `clinch_scenarios`: every combination of the remaining

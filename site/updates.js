@@ -2,6 +2,9 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-27', [
+    'Season awards has a Playoffs tab: playoff MVP, best playoff game, the no-show, most and fewest playoff points, biggest upset, Cinderella, the biggest playoff fraud, lucky to be here, best score in a loss, the game lost on the bench, Toilet Bowl highs and lows, and a playoff all-league team.',
+    'Tap any award, season or playoff, to see the full ranking for it in a small window: every team for team awards, the top dozen for players and games. Tap a row to open that team, player or box score.',
+    'The fraud and luck awards are scores out of 100 built from several things (scoring collapse, losing to a lower seed or after a bye, cheap wins, an opponent\'s bad week, losing as the favorite, a lucky regular season, points left on the bench, a blowout exit); the ranking lists each team\'s reasons.',
     'New page: Season awards (in the menu under Season). MVP, steal and bust of the draft, pickup of the year, costliest drop, luckiest team, biggest blowout, closest game, the all-league team and more, for every season.',
     'New page: Draft habits (from the Draft and Managers pages). When each manager usually takes a quarterback, tight end, kicker and defense, what they do with their first three picks, their best and worst picks, and players they keep drafting.',
     'Weekly recap: "Fresh off the wire" shows what the players picked up for that week scored in it.',

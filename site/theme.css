@@ -569,3 +569,18 @@ a.ml{-webkit-touch-callout:none}
 @media (hover:hover){.rowtap{cursor:pointer}tr.rowtap:hover td{background-image:linear-gradient(rgba(57,255,90,.07),rgba(57,255,90,.07))}}
 /* phones: the taller table rows keep their old width, so as many columns fit as before */
 @media (max-width:640px){table:not(.stack):not(.grid) th,table:not(.stack):not(.grid) td{padding:12px 8px}}
+/* Awards: a card is a button that opens the full ranking in a small window (openRank, pages_o.js) */
+button.award{font:inherit;text-align:left;cursor:pointer;width:100%;-webkit-appearance:none;appearance:none}
+@media (hover:hover){button.award:hover{border-color:rgba(57,255,90,.55)}}
+body.ranking #ranksheet{display:block}body.ranking{overflow:hidden}
+.rkh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.rkh h3{margin:0;font:700 20px/1.15 var(--disp);text-transform:uppercase}
+.rkl .li.rk{display:grid;grid-template-columns:20px auto minmax(0,1fr) auto;gap:10px;align-items:center;color:var(--ink)}
+.rkl .li.rk>i{font:700 12px/1 var(--body);font-style:normal;color:var(--mut);text-align:center}
+.rkn{display:flex;flex-direction:column;gap:2px;min-width:0}.rkn b{overflow-wrap:anywhere}.rkn .sub{font-size:12.5px;white-space:normal}
+.rkv{font:700 17px/1.1 var(--disp);white-space:nowrap;text-align:right}
+.rkr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--line)}.rkr:last-child{border-bottom:0}.rkr>.li{border:0}
+.rkr.rk1{background:rgba(57,255,90,.08)}.rkr.rk1 .rkv{color:var(--acc)}
+.rkw{flex:none;width:32px;height:32px;margin-right:8px;border-radius:50%;border:1px solid var(--edge);background:none;color:var(--mut);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.rkw .ic{width:16px;height:16px}.rkw.on{color:var(--acc);border-color:var(--acc)}.rkh .rkw{margin:0 0 0 auto}
+.rkx{grid-column:1/-1;margin:0;padding:0 14px 12px 44px;font-size:13px;line-height:1.45;color:var(--mut)}.rkx[hidden]{display:none}
+p.note.rkx{padding:0 2px 10px}
