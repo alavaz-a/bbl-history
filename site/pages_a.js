@@ -27,17 +27,20 @@ PAGES.home = view => {
   ${ups.length ? sec(`${ups.some(u => u.hl != null || u.al != null) ? 'In play' : 'Up next'}: ${periodLabel(cur, nextP, tierOf(ups))}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? (typeof liveStamp === 'function' ? liveStamp() : '') + oddsNote() : '') : ''}
   ${wk.length ? sec(`${periodLabel(cur, lastP, tierOf(wk))} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
     `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier, g) : '')).join('')}</div><div class="row"><button type="button" class="btn" onclick="openChat(${cur.year}, ${lastP})">Group chat recap</button></div>`) : ''}
+  ${sec(`${cur.year} standings <a class="more" href="#/season/${cur.year}">Season →</a>`, (TT => table(
+    [{t: cur.champ ? 'Finish' : 'Seed'}, {t: 'Team', l: 1}, {t: 'Record'}, {t: 'Streak', def: 'Wins or losses in a row in the regular season. Playoff and Toilet Bowl games are not counted here.'}, {t: 'Points for'}, {t: 'Points against'}, {t: 'All-play'}, {t: 'Score'}, {t: 'Luck'}, {t: 'Points by week', l: 1}],
+    (cur.champ ? cur.teams.slice().sort((a, b) => (a.rank || 99) - (b.rank || 99)) : standings).map(t => [(cur.champ ? t.rank : t.seed) || '–', tchip(cur, t.id), rec(t.w, t.l, t.t), {h: streakTag(teamStreak(cur, t.id, Math.min(cur.regPeriods, lastP) + 1))}, f2(t.pf), f2(t.pa),
+      TT(t.id).apW != null ? rec(TT(t.id).apW, TT(t.id).apL, TT(t.id).apT) : '–', TT(t.id).score != null ? TT(t.id).score : '–', TT(t.id).luck != null ? {h: `<span class="${TT(t.id).luck > 0 ? 'pos' : 'negc'}">${sgn(TT(t.id).luck)}</span>`, v: TT(t.id).luck} : '–',
+      {h: spark(((cx.tw || {})[t.id] || []).map(z => z.pts), mcolor(t.owner))}]), {phoneHide: [9]}))(tid => (cx.team || {})[tid] || {}),
+    'Regular season. Press and hold (or hover) a column name with a dotted line for what it means. On a phone, slide the table sideways for the rest.')}
   <div class="two">
-  ${sec(`${cur.year} standings <a class="more" href="#/season/${cur.year}">Season →</a>`, table(
-    [{t: '#'}, {t: 'Team', l: 1}, {t: 'Record'}, {t: 'Points for'}],
-    standings.map(t => [t.seed || '–', tchip(cur, t.id), rec(t.w, t.l, t.t), f2(t.pf)]), {sort: false}))}
   ${sec(`Power rankings${regWeeks.length ? ' · week ' + regWeeks[regWeeks.length - 1] : ''} <a class="more" href="#/power/${cur.year}">All weeks →</a>`, table(
     [{t: '#'}, {t: 'Team', l: 1}, {t: 'Score', def: 'Power score: 45% all-play win %, 25% win %, 30% scoring over the last three weeks.'}],
     pw.map(([tid, sc, tag], i) => [i + 1, pwChip(cur, tid, regWeeks[regWeeks.length - 1], tag), f1(sc)]), {sort: false}),
     'Tap the i for commentary. Our formula: all-play record, win %, and the last three weeks of scoring.')}
+  ${X.feed.length ? sec(`League activity <a class="more" href="#/activity/${X.feed[0].y}">All weeks →</a>`, feedList(act)) : ''}
   </div>
   <div class="dk2">
-  ${X.feed.length ? sec(`League activity <a class="more" href="#/activity/${X.feed[0].y}">All weeks →</a>`, feedList(act)) : ''}
   ${sec('Milestone watch', `<div class="list">${X.milestones.watch.slice(0, 8).map(w => `<div class="li">${mchip(w.m)}<span>${f0(w.left)} ${X.milestones.labels[w.kind]} away from ${f0(w.next)}</span></div>`).join('')}</div>`)}
   </div>
   ${installHint()}

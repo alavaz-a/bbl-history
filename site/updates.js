@@ -1,6 +1,9 @@
 // ================================================================ UPDATE LOG (shown on the Settings page, collapsed)
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
+  ['2026-12-28', [
+    'Home: the standings table now has the whole regular season in it: record, streak, points for and against, all-play record, season score, luck and the points-by-week line. On a phone, slide it sideways.',
+  ]],
   ['2026-12-27', [
     'Awards: Postseason now sits next to Season, and games in play this week count in the points awards (most points, MVP, best game, all-league team) with their scores so far, for playoff and Toilet Bowl teams alike.',
     'Hall of Champions: the road to the title is now a path, round by round, with the opponent, both scores and the margin, ending at the trophy.',
