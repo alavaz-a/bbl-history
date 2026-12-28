@@ -516,3 +516,56 @@ body.tv #totop{display:none}
 @media (min-width:1100px){#toasts{bottom:80px}body.ticking #toasts{bottom:118px}}
 /* Live: a section alone in the two-column row takes the whole row */
 .two>.sec:only-child{grid-column:1/-1}
+/* Look polish (2026-12-27, the owner's picks from the before/after pictures) */
+/* one card style: the same corners everywhere, one border and shadow for plain cards; a team header shows its color as a stripe */
+:root{--r:16px}
+.thead2,.stat,.bigrow>*,.myl,.tw,.award,.box,.lcard,.sweat,.ldb{border-radius:16px}
+.stat,.myl,.tw,.box,.ldb{border:1px solid rgba(57,255,90,.22);box-shadow:inset 0 1px 0 rgba(160,255,180,.12),0 6px 18px rgba(0,0,0,.3)}
+.thead2{border:1px solid rgba(57,255,90,.22);border-left:4px solid var(--tc);box-shadow:inset 0 1px 0 rgba(160,255,180,.12),0 6px 18px rgba(0,0,0,.3)}
+/* phones: stat cards three across, a little smaller, so what follows comes up the screen */
+@media (max-width:640px){
+ .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .stat{padding:11px 10px;overflow-wrap:anywhere}.stat .k{font-size:10px}.stat .v{font-size:21px;margin:4px 0 1px}.stat .d{font-size:11.5px}
+}
+/* position colors (data-p from tagLook in core.js) */
+[data-p=QB]{--pc:#ff6b8a}[data-p=RB]{--pc:#3ee6a8}[data-p=WR]{--pc:#5db8ff}[data-p=TE]{--pc:#ffb14a}[data-p=K]{--pc:#c79bff}[data-p=DST]{--pc:#c9a27a}[data-p=FLEX]{--pc:#e6e6e6}[data-p=BN]{--pc:#8fa896}
+.slot[data-p]{font-weight:700;color:var(--pc);background:color-mix(in srgb,var(--pc) 16%,transparent);border:1px solid color-mix(in srgb,var(--pc) 38%,transparent)}
+.tabs a[data-p]:not(.on){color:var(--pc);border-color:color-mix(in srgb,var(--pc) 45%,transparent)}
+.tabs a[data-p].on{background:var(--pc);color:#06100a;box-shadow:none}
+.ldb h3[data-p]{color:var(--pc)}
+/* cleaner tables: taller rows, even digits, faint stripes, a dimmer rank number, points in the scoreboard font */
+table:not(.stack):not(.grid) th,table:not(.stack):not(.grid) td{padding:12px 10px;font-variant-numeric:tabular-nums}
+table:not(.stack):not(.grid) tbody tr:nth-child(even) td{background-image:linear-gradient(rgba(255,255,255,.028),rgba(255,255,255,.028))}
+table:not(.stack):not(.grid) td:first-child:not(.l){color:#8fa896}
+td.ptcol{font:700 17px/1 var(--disp);color:var(--ink)}
+/* loading placeholders shimmer (news list, a player's news) */
+@keyframes skm{to{background-position:-200% 0}}
+.nart.sk i,.nart.sk>span{background:linear-gradient(90deg,rgba(255,255,255,.06) 25%,rgba(255,255,255,.15) 40%,rgba(255,255,255,.06) 55%);background-size:200% 100%;animation:skm 1.4s linear infinite}
+@media (prefers-reduced-motion:reduce){.nart.sk i,.nart.sk>span{animation:none}}
+/* Batch of 2026-12-27 (pages_o.js and Live extras) */
+/* Live cards: starters as dots (done, playing, to play) and a tag for the closest game, a blowout, the game of the week */
+.pdots{display:inline-flex;gap:3px;vertical-align:1px;margin-right:5px}
+.pdots i{width:7px;height:7px;border-radius:50%;background:var(--acc)}.pdots i.on{background:var(--neg)}.pdots i.dn{background:rgba(255,255,255,.22)}
+.pdn{white-space:nowrap}@media (max-width:640px){.pdn{display:none}}
+.ltag{display:inline-block;margin-left:4px;padding:2px 7px;border-radius:99px;border:1px solid var(--edge);font:700 10px/1.3 var(--body);letter-spacing:.06em;color:var(--mut);white-space:nowrap}
+.ltag.hot{color:var(--neg);border-color:rgba(255,116,102,.6)}.ltag.gold{color:var(--gold);border-color:rgba(230,255,87,.5)}
+/* playoff picture rows */
+.scen .li{align-items:flex-start}.scen .li>span:first-child{min-width:0}.scen .pill{flex:none}
+/* manager quick look (press and hold a name; rest the mouse on it) */
+a.ml{-webkit-touch-callout:none}
+#mpeek{position:fixed;z-index:70;width:300px;max-width:calc(100vw - 24px);padding:14px;border-radius:16px;border:1px solid rgba(57,255,90,.4);background:#0b1710;box-shadow:0 18px 50px rgba(0,0,0,.6);color:var(--ink)}
+#mpeek[hidden]{display:none}
+#mpeek.sheetlike{left:12px;right:12px;top:auto;width:auto;max-width:none;bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 22px)}
+.pk-h{display:flex;align-items:center;gap:10px}.pk-h>span{flex:1;min-width:0;display:flex;flex-direction:column}.pk-h b{font:700 20px/1.1 var(--disp)}
+.pk-x{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--edge);background:none;color:var(--mut);font-size:18px;line-height:1;cursor:pointer}
+.pk-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.pk-s span{display:flex;flex-direction:column;font-size:11.5px;color:var(--mut)}.pk-s b{font:700 18px/1.1 var(--disp);color:var(--ink)}
+.pk-v{display:flex;flex-direction:column;gap:2px;padding:8px 10px;margin-bottom:10px;border-radius:10px;background:rgba(57,255,90,.08)}.pk-v .k{font:600 10.5px/1.2 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+#mpeek .row{margin:0}
+/* "add to Home Screen" tip: one quiet line */
+.a2hs{display:flex;align-items:center;gap:8px;margin:14px 0;padding:8px 10px;border:1px dashed var(--edge);border-radius:12px;font-size:12.5px;color:var(--mut)}
+.a2hs .ic{flex:none;width:15px;height:15px}.a2hs span{flex:1;min-width:0}.a2hs b{color:var(--ink);font-weight:600}
+.a2x,.a2go{flex:none;border:0;background:none;color:var(--mut);font:inherit;cursor:pointer;padding:6px 8px}.a2go{color:var(--acc);font-weight:600}.a2x{font-size:17px;line-height:1}
+/* easier player taps: the whole row answers (boot.js); the name's own target is taller too */
+#main td a[href^="#/player/"],#main .li a[href^="#/player/"]{position:relative}
+#main td a[href^="#/player/"]::after,#main .li a[href^="#/player/"]::after{content:"";position:absolute;inset:-11px -6px}
+@media (hover:hover){#main tbody tr:has(a[href^="#/player/"]),#main div.li:has(a[href^="#/player/"]){cursor:pointer}#main tbody tr:has(a[href^="#/player/"]):hover td{background-image:linear-gradient(rgba(57,255,90,.07),rgba(57,255,90,.07))}}

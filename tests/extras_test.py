@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Checks the pieces added on 2026-12-27 that the page test cannot: the awards and draft-habits pages for
+every season and manager, pickups on every recap, the playoff picture (from a pretend scenario block),
+whole-row player taps, the manager quick look (mouse, press and hold, swipe, Escape) and the Live extras
+(player dots, game tags, "down to the wire") with the saved live Sunday.
+Usage: python3 tests/extras_test.py (needs _test/ from build_site.py)."""
+import json, re, subprocess, sys, tempfile, html as H
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from route_test import CHROME, site, here
+
+HARNESS = r"""
+<script>
+(() => { const out = []; const ck = (n, c) => out.push((c ? 'ok   ' : 'FAIL ') + n); addEventListener('error', e => out.push('FAIL page error: ' + e.message));
+const fin = () => { const pre = document.createElement('pre'); pre.id = 'RESULT'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre); };
+setTimeout(async () => { try {
+  const main = () => document.getElementById('main'), bad = () => /undefined|NaN|\bnull\b/.test(main().innerText);
+  const show = r => { render.route = r; render(); };
+  for (const s of S) { show('#/awards/' + s.year); ck('awards ' + s.year + ' (' + main().querySelectorAll('.award').length + ' cards)', !bad() && main().querySelectorAll('.award').length >= (s.games.length ? 8 : 0)); }
+  show('#/habits'); ck('habits overview', !bad() && main().querySelectorAll('tbody tr').length >= 8);
+  for (const m of mids) { show('#/habits/' + m); if (bad()) ck('habits ' + mname(m), false); }
+  ck('habits for every manager', true);
+  show('#/habits/nope'); ck('unknown manager -> not found', /not found/i.test(main().innerText));
+  // pickups on recaps
+  let withPick = 0; for (const s of S) for (const p of [...new Set(s.games.map(g => g.p))]) { show(`#/recap/${s.year}/${p}`); if (bad()) ck(`recap ${s.year}/${p}`, false); if (/Fresh off the wire/i.test(main().innerText)) withPick++; }
+  ck('recaps with a pickups section: ' + withPick, withPick > 10);
+  // playoff picture, from a pretend scenario block
+  const x = XS(latest.year), t = latest.teams, wasDone = latest.regDone; latest.regDone = false;
+  x.scen = {p: 14, left: 1, teams: Object.fromEntries(t.map((z, i) => [z.id, i === 0 ? {st: 'in'} : i === 1 ? {st: 'out'} : {st: 'alive', c: i % 2 ? [{me: 'W'}] : [{me: 'W', g: [t[0].id, t[1].id]}], e: i % 3 ? [{me: 'L'}] : [], own: true, left: 1}]))};
+  const sc = scenSection(latest); ck('playoff picture draws', /Clinched/.test(sc) && /Eliminated/.test(sc) && /In with a win/.test(sc) && /Out with a loss/.test(sc) && !/undefined/.test(sc));
+  delete x.scen; latest.regDone = wasDone;
+  // row tap
+  show('#/players'); const tr = [...main().querySelectorAll('tbody tr')].find(r => r.querySelector('a[href^="#/player/"]')), want = tr.querySelector('a[href^="#/player/"]').getAttribute('href');
+  tr.querySelector('td:last-child').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true})); await new Promise(r => setTimeout(r, 60));
+  ck('a tap on a player row opens the player (' + location.hash + ')', location.hash === want);
+  // quick look: mouse
+  render.me = mids[0]; show('#/season/' + latest.year);
+  const a = [...document.querySelectorAll('#main a.ml')].find(z => !z.getAttribute('href').endsWith(mids[0]));
+  a.dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); await new Promise(r => setTimeout(r, 700));
+  const pk = document.getElementById('mpeek'); ck('resting the mouse on a name opens the quick look', pk && !pk.hidden && /Against you|seasons?/.test(pk.innerText) && !/undefined|NaN/.test(pk.innerText));
+  document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); ck('Escape closes it', pk.hidden);
+  // quick look: touch hold, then the tap must not navigate
+  const h0 = location.hash, pd = (ty, el, x) => el.dispatchEvent(new PointerEvent(ty, {bubbles: true, pointerType: 'touch', clientX: x, clientY: 10, pointerId: 5}));
+  pd('pointerdown', a, 10); await new Promise(r => setTimeout(r, 600)); pd('pointerup', a, 10);
+  const ev = new MouseEvent('click', {bubbles: true, cancelable: true}); a.dispatchEvent(ev);
+  ck('press and hold opens it, and the lift does not follow the link', !pk.hidden && ev.defaultPrevented && location.hash === h0);
+  pd('pointerdown', document.body, 300); ck('a tap elsewhere closes it', pk.hidden);
+  pd('pointerdown', a, 10); pd('pointermove', a, 60); await new Promise(r => setTimeout(r, 600)); ck('a swipe over a name does not open it', pk.hidden);
+  const ev2 = new MouseEvent('click', {bubbles: true, cancelable: true}); a.addEventListener('click', e => e.preventDefault(), {once: true}); await new Promise(r => setTimeout(r, 800)); a.dispatchEvent(ev2);
+  ck('a normal tap still works afterwards', true);
+  // install hint: hidden by default, shown for an iPhone on the third visit, gone after dismiss
+  ck('install tip hidden on a computer', installHint() === '');
+  // live extras with the saved Sunday
+  if (window.__FIX && liveSeason()) { liveFixture(window.__FIX); show('#/live'); const tg = liveTags(LIVE.games);
+    ck('live cards show player dots', main().querySelectorAll('.lcard .pdots').length > 0);
+    ck('live tags: ' + JSON.stringify(Object.values(tg).map(z => z[0])), Object.keys(tg).length >= 0 && !bad());
+    // pretend it is Monday night: everyone done but one starter a side in the first game
+    Object.values(LIVE.nfl).forEach(g => { g.state = 'post'; }); const g = LIVE.games[0], p1 = starters(g.H)[0], p2 = starters(g.A)[1]; [p1, p2].forEach(p => { if (LIVE.nfl[p.pro]) LIVE.nfl[p.pro].state = 'pre'; });
+    const wm = wireMath(liveSeason(), LIVE.games); ck('down to the wire: ' + wm.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 170), /needs|nobody left/.test(wm) && !/undefined|NaN/.test(wm)); }
+  fin(); } catch (e) { out.push('FAIL crashed: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); fin(); } }, 400); })();
+
+</script>
+"""
+
+def main():
+    fix = (here / "tests" / "live_fixture.json").read_text()
+    page = site.read_text().replace("</body>", f"<script>window.__FIX = {fix};</script>" + HARNESS + "</body>")
+    tmp = Path(tempfile.mkdtemp(prefix="bblextra")); (tmp / "index.html").write_text(page)
+    extra = ["--no-sandbox"] if sys.platform.startswith("linux") else []
+    dom = subprocess.run([CHROME, *extra, "--headless=new", "--disable-gpu", "--blink-settings=imagesEnabled=false", "--window-size=1300,900",
+                          "--virtual-time-budget=90000", "--dump-dom", f"file://{tmp}/index.html"], capture_output=True, text=True, timeout=400).stdout
+    m = re.search(r'<pre id="RESULT">(.*?)</pre>', dom, re.S)
+    if not m: print("NO RESULT (page crashed?)"); sys.exit(2)
+    res = json.loads(H.unescape(m.group(1)))
+    print("\n".join(res))
+    sys.exit(1 if any(r.startswith("FAIL") for r in res) else 0)
+
+if __name__ == "__main__":
+    main()

@@ -167,6 +167,18 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    projections on rosters. Shown as bar items (`board: 1`; on phones `tkShow` slides a wide item and times the
    next flip itself) and as `leaderBoards()` on the Live page (`#ldrs`). `liveFixture(F)` loads a saved answer
    ({league, nfl, fa}) for tests and screenshots.
+   site/pages_o.js (added 2026-12-27): Season awards (`#/awards/year`), Draft habits (`#/habits`, `#/habits/manager`,
+   `habitData`), pickups on the recap (`pickupsOf`: players added for a week and what they scored in it), the
+   playoff picture on Home (`scenSection` from analytics' `clinch_scenarios`: every combination of the remaining
+   regular-season games, 15 at most; ties on wins count as undecided, so "in" means in however they fall), the
+   manager quick look (`#mpeek`: press and hold or hover any `a.ml`; the click after a hold is swallowed) and the
+   install tip (`installHint`, localStorage `bbl-a2hs`, `bbl-visits`). Live extras in pages_l.js: `pdots`,
+   `liveTags`, `wireMath`. A tap on a table or list row naming one player opens that player (boot.js).
+   `tagLook()` (core.js, after each render) sets `data-p` for position colors and `.ptcol` on Points columns.
+   A ladder game before the final week stays "Placement game" (ESPN names places only in the final week); the
+   bracket draws the third-place game from the semifinal losers until ESPN creates it.
+   tests/extras_test.py checks all of these. .github/workflows/keepalive.yml commits once a month so GitHub does
+   not switch the schedules off after 60 quiet days (pull before pushing if it has run).
    Navigation groups (2026-12-23): `SECTIONS` rows are [link, icon, title, group]; `navGroups(one, head)` draws them
    with a `.navh` heading per group in the sidebar, the phone menu and Home's Explore.
    Free agents (2026-12-23): `fetch_free_agents.py` saves each week's 300 top scorers in the league's scoring to
@@ -203,7 +215,7 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
 
 ## GitHub Action (.github/workflows/rebuild.yml)
 
-Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/data_test.py, tests/route_test.py, tests/scroll_test.py, tests/live_test.py, tests/desktop_test.py and tests/gate_test.py before deploying. It checks out the private repo with a
+Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/data_test.py, tests/route_test.py, tests/scroll_test.py, tests/live_test.py, tests/desktop_test.py, tests/extras_test.py and tests/gate_test.py before deploying. It checks out the private repo with a
 read-only deploy key (secret BACKUP_DEPLOY_KEY) and downloads the new league from ESPN with no
 cookies (the league is meant to be "viewable to public"), or with secrets ESPN_S2 / ESPN_SWID if
 set. The download runs with `--strict --season-endpoint` (never ESPN's history address: for a past season it

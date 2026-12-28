@@ -126,7 +126,7 @@ PAGES.draft = (m = 'all', y = 'all', pos = 'ALL') => {
   const link = (mm, yy, pp) => `#/draft/${mm}/${yy}/${pp}`;
   const all = allPicks().filter(q => inYear(y, q.s.year));
   const mine = m === 'all' ? all : all.filter(q => q.m === m);
-  const head = `<div class="ph"><h1>The draft</h1></div><div class="row">${select('Manager', [[link('all', y, pos), 'All managers']].concat(mids.map(k => [link(k, y, pos), mname(k)])), link(m, y, pos))}${seasonSel(yy => link(m, yy, pos), y)}</div>`;
+  const head = `<div class="ph"><h1>The draft</h1><div class="row"><a class="btn" href="#/habits">Draft habits →</a></div></div><div class="row">${select('Manager', [[link('all', y, pos), 'All managers']].concat(mids.map(k => [link(k, y, pos), mname(k)])), link(m, y, pos))}${seasonSel(yy => link(m, yy, pos), y)}</div>`;
   if (!mine.length) return head + empty(y === 'all' ? 'No picks.' : `No picks in ${y}.`);
   const redraftBtn = `<div class="row"><a class="btn" href="#/redraft${y === 'all' ? '' : '/' + y}">Redraft board: the draft with hindsight →</a></div>`;
   const vals = mine.map(q => q.v.v || 0);
@@ -384,5 +384,5 @@ PAGES.player = (pi, y = 'all', wk) => {
   ${picks.length ? sec('Draft history', table([{t: 'Season'}, {t: 'Team', l: 1}, {t: 'Pick'}, {t: 'Preseason rank'}, {t: 'Value'}], picks.map(q => [q.s.year, tchip(q.s, q.p.team), pickLabel(q.s, q.p) + (q.p.keeper ? ' (keeper)' : '') + (q.p.auto ? ' (auto)' : ''), q.v.rk || '–', vv(q.v.v)]))) : ''}
   ${Object.keys(fr).length ? sec('By manager', table([{t: 'Manager', l: 1}, {t: 'Weeks'}, {t: 'Starts'}, {t: 'Points as a starter'}, {t: 'Best'}], Object.entries(fr).map(([m, v]) => [mchip(m), v.wk, v.st, f2(v.pts), f2(v.best)]).sort((a, b) => parseFloat(b[3]) - parseFloat(a[3])))) : ''}
   ${trades.length ? sec('Trades', trades.map(z => tradeCard(z.s, z.t, z.v)).join('')) : ''}
-  ${PL[pi] && PL[pi][3] > 0 ? sec('News', `<div class="pnews" data-espn="${PL[pi][3]}"><p class="note">Loading news…</p></div>`) : ''}`;
+  ${PL[pi] && PL[pi][3] > 0 ? sec('News', `<div class="pnews" data-espn="${PL[pi][3]}"><div class="nart sk" role="status" aria-label="Loading news"><span></span><div><i></i><i></i><i></i></div></div></div>`) : ''}`;
 };

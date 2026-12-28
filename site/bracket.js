@@ -65,9 +65,13 @@ function bracketHTML(s, cards = true) {   // cards: the champion / runner-up / t
   const place = poEntries(s).filter(e => e.tier === 'WINNERS_CONSOLATION_LADDER').sort((a, b) => b.p - a.p);
   const A = XS(s.year).awards, tm = id => id != null ? s.teams.find(t => t.id === id) : null, finE = fin.e && fin.e.done ? fin.e : null;
   const podium = `<div class="awards">${bAward(s, `${s.year} champion`, tm(A.champ), finE ? `won the final ${f2(Math.max(finE.hs, finE.as))}–${f2(Math.min(finE.hs, finE.as))}` : '', 'win')}${bAward(s, 'Runner-up', tm(A.second), '', '')}${bAward(s, 'Third place', tm(A.third), '', '')}</div>`;
+  // the third-place game before ESPN has made it (it appears when the semifinals end): the two semifinal losers
+  const semis = W.R >= 2 ? W.rounds[W.R - 2] : [], loserOf = nd => nd.win != null && !nd.bye ? (nd.sides.find(x => x.tid !== nd.win) || {}).tid : null;
+  const third = !s.champ && semis.length === 2 && !place.some(e => e.p === s.finalPeriod) ? `<div class="bm"><div class="bl">Third-place game · ${wkSpan(s, s.finalPeriod)}</div>${semis.map(nd => { const l = loserOf(nd), k = nd.sides.map(x => x.tid).filter(t => t != null).map(t => team(s, t).seed);
+    return bSide(s, l, null, '', l == null ? (k.length === 2 ? `Loser of ${k[0]} vs ${k[1]}` : 'To be decided') : ''); }).join('')}</div>` : '';
   return `${cards ? podium : ''}<div class="tw bkw"><div class="bkg" style="--n:${W.R}">${head}${boxes}</div>
-    ${place.length ? `<div class="bpl">${place.map(e => bGame(s, e, placeLabel(s, e) || periodLabel(s, e.p, e.tier, e))).join('')}</div>` : ''}</div>
-    <p class="note">${champ != null ? `${esc(team(s, champ).name)} won the ${s.year} title.` : 'Updates as each round finishes.'} Numbers are playoff seeds. Tap a game: a finished one opens its box score (every player, bench included), one still to be played opens its matchup preview.</p>`;
+    ${place.length || third ? `<div class="bpl">${third}${place.map(e => bGame(s, e, placeLabel(s, e) || periodLabel(s, e.p, e.tier, e))).join('')}</div>` : ''}</div>
+    <p class="note">${champ != null ? `${esc(team(s, champ).name)} won the ${s.year} title.` : 'Updates as each round finishes. ESPN sets the last week\'s placement games (third place and below) when this round ends.'} Numbers are playoff seeds. Tap a game: a finished one opens its box score (every player, bench included), one still to be played opens its matchup preview.</p>`;
 }
 // The Toilet Bowl (ESPN's losers' consolation ladder) drawn as a bracket. Teams that missed the
 // playoffs keep playing: winners move up (solid lines), losers move down (dashed lines). Whoever

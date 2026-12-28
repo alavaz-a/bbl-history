@@ -239,6 +239,7 @@ PAGES.recap = (y, p, bt) => {
   ${weeklyAwards(s, p, L, wg)}
   ${sec('Matchup recaps', wg.map(story).join(''))}
   ${bestOfWeek(s, p, bt)}
+  ${pickupsSection(s, p)}
   ${wg[0].reg ? `<div class="two">${sec(`Standings after week ${p}`, table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Record'}, {t: 'Points for'}], st.map(([t, r], i) => [i + 1, tchip(s, t), rec(r.w, r.l, r.t), f2(r.pf)]), {sort: false}))}
   ${pw ? sec('Power rankings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'Score', def: 'Power score: 45% all-play win %, 25% win %, 30% scoring over the last three weeks.'}], pw.map(([t, v, tag], i) => [i + 1, pwChip(s, t, p, tag), f1(v)]), {sort: false}), 'Tap the i for commentary.') : ''}</div>
   ${sec('All-play standings', table([{t: '#'}, {t: 'Team', l: 1}, {t: 'All-play'}], st.slice().sort((a, b) => b[1].apW - a[1].apW).map(([t, r], i) => [i + 1, tchip(s, t), rec(r.apW, r.apL)]), {sort: false}))}` : ''}

@@ -1,0 +1,25 @@
+name: Keep the schedule alive
+
+# GitHub switches off scheduled workflows in a public repository after 60 days without a commit, and
+# the site's own workflow never commits, so in the off-season the daily rebuild would quietly stop.
+# Once a month this writes the month into .github/keepalive and commits it. A push made with the
+# workflow's own token does not start the "Rebuild site" workflow, so nothing is published by it.
+on:
+  schedule:
+    - cron: "17 9 1 * *"   # the 1st of every month, 09:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          date -u +%Y-%m > .github/keepalive
+          git add .github/keepalive
+          if git diff --cached --quiet; then echo "Already touched this month."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Monthly keep-alive (keeps the daily rebuild scheduled)"
+          git push

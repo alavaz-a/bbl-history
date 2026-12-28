@@ -513,14 +513,45 @@ function liveUpdated() {
   if (LIVE.at) return `${LIVE.err ? 'ESPN is not answering. Last update' : 'Updated'} ${new Date(LIVE.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit', second: '2-digit'})} from ESPN · refreshes every ${when}${saver() ? ' (data saver)' : ''}`;
   return `${LIVE.err ? LIVE.err + '. ' : ''}Showing the scores saved at the last site build${D.builtAt ? ' (' + new Date(D.builtAt).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) + ')' : ''}. Tap Sync for the newest.`;
 }
-function liveCard(s, g, big) {
+// a team's starters as dots: done (dim), playing now (red), still to play (green)
+const pdots = c => `<span class="pdots" role="img" aria-label="${c.post} done, ${c.in} playing, ${c.pre} to play">${'<i class="dn"></i>'.repeat(c.post)}${'<i class="on"></i>'.repeat(c.in)}${'<i></i>'.repeat(c.pre)}</span><span class="pdn">${c.pre + c.in} left</span>`;
+// tags for the game cards: before kickoff the closest game on paper is the game of the week; once games
+// are on, the tightest one still in play is the closest game, and one all but decided is a blowout
+function liveTags(games) {
+  const out = {}, open = games.filter(g => !liveOver(g));
+  if (!open.length) return out;
+  if (!games.some(liveStarted)) {
+    const pre = open.map(g => [g, PRE[g.p + ':' + g.H.tid]]).filter(z => z[1] != null).sort((a, b) => Math.abs(a[1] - .5) - Math.abs(b[1] - .5))[0];
+    if (pre && games.length > 1) out[pre[0].H.tid] = ['Game of the week', 'gold'];
+    return out;
+  }
+  const on = open.filter(liveStarted).map(g => [g, liveChance(g)]).filter(z => z[1] != null);
+  on.forEach(([g, wc]) => { if (wc >= 0.93 || wc <= 0.07) out[g.H.tid] = ['Blowout', '']; });
+  const close = on.slice().sort((a, b) => Math.abs(a[1] - .5) - Math.abs(b[1] - .5))[0];
+  if (close && Math.abs(close[1] - .5) <= 0.15 && on.length > 1) out[close[0].H.tid] = ['Closest game', 'hot'];
+  return out;
+}
+// Down to the wire: games still open with only a few starters left, as plain arithmetic: who needs how
+// much from whom. (The classic Monday-night question.)
+function wireMath(s, games) {
+  const left = t => starters(t).filter(p => ['pre', 'in'].includes(pState(p)));
+  const names = ps => ps.map(p => `${esc(shortName(p.name))}${pState(p) === 'in' ? ' (playing)' : ''}`).join(', ');
+  const rows = games.filter(g => liveStarted(g) && !liveOver(g)).map(g => { const lh = left(g.H), la = left(g.A), n = lh.length + la.length; if (!n || n > 4) return '';
+    const [L, T, lL, lT] = g.H.pts >= g.A.pts ? [g.H, g.A, lh, la] : [g.A, g.H, la, lh], gap = L.pts - T.pts, nm = t => esc(mname(mgrOf(s, t.tid)));
+    const text = !lT.length ? `<b>${nm(L)}</b> leads ${nm(T)} by ${f2(gap)}, and ${nm(T)} has nobody left. ${nm(L)} still has ${names(lL)}.`
+      : `<b>${nm(T)}</b> needs ${f2(gap + 0.01)} more from ${names(lT)} to pass ${nm(L)}${lL.length ? `, who still has ${names(lL)}` : ', who is done'}.`;
+    const proj = t => t.proj != null ? f2(t.proj) : '–';
+    return `<a class="li gl" href="#/live/game/${g.H.tid}"><span>${text}<br><span class="sub">${nm(g.H)} ${f2(g.H.pts)} (proj. ${proj(g.H)}) · ${nm(g.A)} ${f2(g.A.pts)} (proj. ${proj(g.A)})</span></span></a>`; }).filter(Boolean);
+  return rows.length ? sec('Down to the wire', `<div class="list">${rows.join('')}</div>`, 'Games still open with four or fewer starters left between the two teams.') : '';
+}
+function liveCard(s, g, big, tag) {
   const wc = liveChance(g), hp = wc == null ? null : Math.round(wc * 100), over = liveOver(g);
   const row = (t, pct) => { const c = counts(t), lead = (t === g.H ? g.H.pts > g.A.pts : g.A.pts > g.H.pts);
-    return `<div class="lrow${lead ? ' lead' : ''}" style="--tc:${tcolor(s, t.tid)}">${tlogo(s, t.tid, big ? 52 : 34)}<span class="lname"><b>${esc(team(s, t.tid).name)}</b><span class="sub">${esc(mname(mgrOf(s, t.tid)))}${LIVE.nfl && !over ? ` · ${c.pre} to play · ${c.in} playing` : ''}</span></span>
+    return `<div class="lrow${lead ? ' lead' : ''}" style="--tc:${tcolor(s, t.tid)}">${tlogo(s, t.tid, big ? 52 : 34)}<span class="lname"><b>${esc(team(s, t.tid).name)}</b><span class="sub">${esc(mname(mgrOf(s, t.tid)))}${LIVE.nfl && !over ? ` · ${pdots(c)}` : ''}</span></span>
       <span class="lsc"><b>${f2(t.pts)}</b><span class="sub">${over ? '' : t.proj != null ? 'proj. ' + f2(t.proj) : ''}${pct != null && !over ? ` · <span class="${pct >= 50 ? 'pos' : ''}">${pct}%</span>` : ''}</span></span></div>`; };
   const onNow = big ? g.H.ros.concat(g.A.ros).filter(p => !isBench(p.slot) && pState(p) === 'in').sort((a, b) => b.pts - a.pts).slice(0, 4) : [];
   const bl = betLine(g.H.proj0, g.A.proj0);
-  return `<a class="lcard${over ? ' over' : ''}" href="#/live/game/${g.H.tid}"><span class="tag">${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}${bl ? ` · <span class="bline">${lineText(s, bl, g.H.tid, g.A.tid)}</span>` : ''}</span>
+  return `<a class="lcard${over ? ' over' : ''}" href="#/live/game/${g.H.tid}"><span class="tag">${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}${bl ? ` · <span class="bline">${lineText(s, bl, g.H.tid, g.A.tid)}</span>` : ''}${tag ? ` <span class="ltag ${tag[1]}">${tag[0]}</span>` : ''}</span>
     ${row(g.H, hp)}${row(g.A, hp == null ? null : 100 - hp)}
     ${hp != null ? `<div class="wp${big ? ' big' : ''}"${wpStyle(s, g.H.tid, g.A.tid)} role="img" aria-label="Win chance ${hp}% to ${100 - hp}%"><i style="width:${hp}%"></i></div>` : ''}
     ${onNow.length ? `<div class="onnow">${onNow.map(p => `<span>${esc(shortName(p.name))} <b>${f2(p.pts)}</b></span>`).join('')}</div>` : ''}</a>`;
@@ -563,7 +594,7 @@ function sweatList(s, games) {
 function livePage() {
   const s = liveSeason(), games = liveGames(); if (!s || !games.length) return liveNone();
   const wkTitle = periodLabel(s, games[0].p, games[0].tier);
-  const {keys, mean} = liveMean(s, games), top = liveTop(games, 8), plays = playsList();
+  const {keys, mean} = liveMean(s, games), top = liveTop(games, 8), plays = playsList(), tags = liveTags(games);
   // NFL strip: scores on the right in the scoreboard font, the leader in green; games with our starters stand out
   const ours = new Set(games.flatMap(g => [g.H, g.A].flatMap(t => starters(t).map(p => LIVE.nfl && LIVE.nfl[p.pro] && LIVE.nfl[p.pro].ab))).filter(Boolean));
   const ngRow = (ab, sc, osc, st, hm) => { const lead = st !== 'pre' && +sc > +osc; return `<span class="ngr${lead ? ' lead' : st !== 'pre' && +sc < +osc ? ' trail' : ''}"><span>${esc(ab)}${hm ? `<span class="gtag hm" title="Home team">${ic('home')}</span>` : ''}</span><b>${st === 'pre' ? '' : esc(sc)}</b></span>`; };
@@ -575,7 +606,8 @@ function livePage() {
   <p class="note" id="liveat">${liveUpdated()}</p>
   ${nflStrip}
   ${rzBanner()}
-  <div class="lgames">${games.map(g => liveCard(s, g)).join('')}</div>
+  <div class="lgames">${games.map(g => liveCard(s, g, false, tags[g.H.tid])).join('')}</div>
+  ${wireMath(s, games)}
   ${plays ? sec('Latest scoring', plays, 'Points jumps for starters since the page opened, newest first.') : ''}
   <div class="two">
   ${mean.length ? sec('What it means', meanTable(s, keys, mean),
@@ -646,7 +678,7 @@ function liveTV() {
   return `<div class="tvbar"><img src="logo.jpg" alt=""><div><b>BBL Live</b><span>${esc(periodLabel(s, games[0].p, games[0].tier))} · ${liveUpdated()}</span></div>
     <button type="button" class="btn" onclick="document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen()">Full screen</button><a class="btn" href="#/live">Exit TV mode</a></div>
   ${rzBanner()}
-  <div class="tvgrid" style="--cols:${games.length <= 4 ? 2 : 3}">${games.map(g => liveCard(s, g, true)).join('')}</div>
+  <div class="tvgrid" style="--cols:${games.length <= 4 ? 2 : 3}">${(tg => games.map(g => liveCard(s, g, true, tg[g.H.tid])).join(''))(liveTags(games))}</div>
   <div class="tvlow">${liveTop(games, 1).length ? `<div class="sec"><h2>On fire</h2>${topList(s, liveTop(games, 6))}</div>` : ''}
     ${(m => m.mean.length ? `<div class="sec"><h2>What it means</h2>${meanTable(s, m.keys, m.mean)}</div>` : '')(liveMean(s, games))}
     ${LIVE.plays.length ? `<div class="sec"><h2>Latest scoring</h2>${playsList()}</div>` : ''}</div>

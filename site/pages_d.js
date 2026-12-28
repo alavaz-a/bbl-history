@@ -169,7 +169,7 @@ PAGES.badges = (m = 'all', kind = 'good', y = 'all') => {
 // ================================================================ MANAGERS
 TITLES.managers = 'Managers';
 TITLES.manager = 'Manager';
-PAGES.managers = () => `<div class="ph"><h1>Managers</h1></div><div class="cards">${mids.map(m => { const C = X.managers[m];
+PAGES.managers = () => `<div class="ph"><h1>Managers</h1><div class="row"><a class="btn" href="#/habits">Draft habits →</a></div></div><div class="cards">${mids.map(m => { const C = X.managers[m];
   return `<a class="tcard" href="#/manager/${m}">${mlogo(m, 48)}<div><b>${esc(mname(m))}</b><div class="sub">${C.years.join(', ')} · ${rec(C.w, C.l, C.t)} · rating ${C.rating}</div><div class="sub">${medals(C.titles, C.second, C.third, C.lastPlace)} ${C.playoffApps} playoff trip${C.playoffApps === 1 ? '' : 's'}</div></div></a>`; }).join('')}</div>`;
 PAGES.manager = m => {
   const C = X.managers[m]; if (!C) return notFound('Manager');

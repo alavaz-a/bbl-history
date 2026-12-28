@@ -989,6 +989,8 @@ def compute(D, starter_stats):
         if not s["champ"]:
             x["odds"] = simulate_odds(s, None, 10000)
             if "_live" in x["odds"]: x["oddsLive"] = x["odds"].pop("_live")   # odds for each combination of this week's results
+            sc = clinch_scenarios(s)
+            if sc: x["scen"] = sc
         hist = {w: simulate_odds(s, w, 1500) for w in weeks}
         x["oddsWeeks"] = dict(weeks=weeks, po={str(t["id"]): [hist[w][str(t["id"])]["po"] for w in weeks] for t in s["teams"]},
                               title={str(t["id"]): [hist[w][str(t["id"])]["title"] for w in weeks] for t in s["teams"]})
@@ -1002,6 +1004,71 @@ def seed_order(B):
         n = len(o) * 2 + 1
         o = [v for i, x in enumerate(o) for v in ((n - x, x) if i % 2 else (x, n - x))]
     return o
+
+
+def clinch_scenarios(s, upto=None):
+    """The playoff picture for the last weeks of a regular season: who is in, who is out, and what this
+    week's results decide for everyone else ("in with a win", "out with a loss and a Rob win").
+    Every combination of the remaining regular-season games is played out (15 games at most, so the
+    last three weeks of a 10-team league); future ties are not considered. Teams level on wins are
+    separated by a tiebreak we cannot know ahead (points), so a team is "in" in an outcome only if it
+    is in whoever wins the tiebreaks, and "out" only if it is out whoever wins them.
+    upto = w: as things stood after week w (for the tests). Returns None when there is nothing to say."""
+    reg = [g for g in s["games"] if g["tier"] == "NONE"]
+    if upto is None:
+        if s.get("regDone") or s.get("champ"): return None
+        played = reg
+        rest = [(u["p"], u["h"], u["a"]) for u in s.get("upcoming", []) if u.get("tier", "NONE") == "NONE"]
+    else:
+        played = [g for g in reg if g["p"] <= upto]
+        rest = [(g["p"], g["h"], g["a"]) for g in reg if g["p"] > upto]
+    rest.sort()
+    n = len(rest)
+    if not n or n > 15: return None
+    tids = [t["id"] for t in s["teams"]]
+    n_po = s["playoffTeams"]
+    w0 = {t: 0.0 for t in tids}
+    for g in played:
+        if g["win"] == "HOME": w0[g["h"]] += 1
+        elif g["win"] == "AWAY": w0[g["a"]] += 1
+        else: w0[g["h"]] += .5; w0[g["a"]] += .5
+    P = rest[0][0]
+    IN = {t: bytearray(1 << n) for t in tids}
+    OUT = {t: bytearray(1 << n) for t in tids}
+    for mask in range(1 << n):            # bit i set: the home team of game i wins
+        w = dict(w0)
+        for i, (_, h, a) in enumerate(rest):
+            w[h if mask >> i & 1 else a] += 1
+        for t in tids:
+            ge = sum(1 for o in tids if o != t and w[o] >= w[t])
+            gt = sum(1 for o in tids if o != t and w[o] > w[t])
+            IN[t][mask] = ge <= n_po - 1
+            OUT[t][mask] = gt >= n_po
+    week = [i for i, g in enumerate(rest) if g[0] == P]
+    every = range(1 << n)
+    out = {}
+    for t in tids:
+        mine = [i for i, g in enumerate(rest) if t in (g[1], g[2])]
+        won = lambda m, i: bool(m >> i & 1) == (rest[i][1] == t)         # t won game i in outcome m
+        if all(IN[t][m] for m in every): out[str(t)] = dict(st="in"); continue
+        if all(OUT[t][m] for m in every): out[str(t)] = dict(st="out"); continue
+        gi = next((i for i in mine if i in week), None)
+        res = lambda j, home: [rest[j][1], rest[j][2]] if home else [rest[j][2], rest[j][1]]   # [winner, loser]
+        others = [(j, home) for j in week if j != gi for home in (True, False)]
+        def conds(arr, me):   # the simplest results this week that settle it: own result alone, or with one other game
+            ms = [m for m in every if gi is None or won(m, gi) == (me == "W")] if me else list(every)
+            if me and gi is None: return []
+            if ms and all(arr[m] for m in ms): return [dict(me=me)] if me else []
+            got = []
+            for j, home in others:
+                sub = [m for m in ms if bool(m >> j & 1) == home]
+                if sub and all(arr[m] for m in sub): got.append(dict(me=me, g=res(j, home)))
+            return got
+        c = conds(IN[t], "W") or conds(IN[t], None)
+        e = conds(OUT[t], "L") or conds(OUT[t], None)
+        own = bool(mine) and all(IN[t][m] for m in every if all(won(m, i) for i in mine))
+        out[str(t)] = dict(st="alive", c=c[:3], e=e[:3], own=own, left=len(mine))
+    return dict(p=P, left=len({g[0] for g in rest}), teams=out)
 
 
 def simulate_odds(s, upto, n_sims):

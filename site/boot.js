@@ -7,6 +7,15 @@ $('#sitename').textContent = D.siteName || 'League history';
 $('#foot').innerHTML = `Data from ESPN Fantasy Football · Seasons ${S[0].year}–${latest.year} · Updated ${D.builtAt ? new Date(D.builtAt).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : esc(D.built)}<br><a href="#/settings">Settings</a> · <a href="#/league">League info</a> · <a href="#/about">How stats work</a>${window.__LOCKED ? ' · <a href="#" onclick="lockSite(); return false">Lock this device</a>' : ''}`;
 $('#q').addEventListener('input', e => runSearch(e.target.value));
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const a = document.querySelector('#qres a'); if (a) a.click(); } else if (e.key === 'Escape') closeSearch(); });
+// Easier player taps: a tap anywhere on a table row or list row that names exactly one player opens that player
+// (the name itself was a small target). Links, buttons and form controls in the row keep their own job.
+document.addEventListener('click', e => {
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || !e.target.closest) return;
+  if (e.target.closest('a, button, select, input, label, th, summary, .tip, [onclick]')) return;
+  const row = e.target.closest('#main tbody tr, #main .li, #main .ldr'); if (!row || String(getSelection()).length) return;
+  const hrefs = [...new Set([...row.querySelectorAll('a[href^="#/player/"]')].map(a => a.getAttribute('href')))];
+  if (hrefs.length === 1) go(hrefs[0]);
+});
 // Escape closes whatever sheet is open (search, menu, share card, chat recap)
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const b = document.body.classList;
   if (b.contains('searching')) closeSearch(); else if (b.contains('sharing')) closeShare(); else if (b.contains('chatting')) closeChat(); else if (b.contains('menu')) closeMenu(); });

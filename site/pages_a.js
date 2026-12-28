@@ -21,6 +21,7 @@ PAGES.home = view => {
   <div class="dk2">
   ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v, false)) : ''}
   ${oddsSection(cur)}
+  ${scenSection(cur)}
   </div>
   ${ups.length ? sec(`${ups.some(u => u.hl != null || u.al != null) ? 'In play' : 'Up next'}: ${periodLabel(cur, nextP, tierOf(ups))}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? (typeof liveStamp === 'function' ? liveStamp() : '') + oddsNote() : '') : ''}
   ${wk.length ? sec(`${periodLabel(cur, lastP, tierOf(wk))} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
@@ -38,6 +39,7 @@ PAGES.home = view => {
   ${X.feed.length ? sec(`League activity <a class="more" href="#/activity/${X.feed[0].y}">All weeks →</a>`, feedList(act)) : ''}
   ${sec('Milestone watch', `<div class="list">${X.milestones.watch.slice(0, 8).map(w => `<div class="li">${mchip(w.m)}<span>${f0(w.left)} ${X.milestones.labels[w.kind]} away from ${f0(w.next)}</span></div>`).join('')}</div>`)}
   </div>
+  ${installHint()}
   ${sec('Explore', `<div class="tiles">${navGroups((h, i, t) => `<a class="tile" href="${h}">${ic(i)}${t}</a>`, g => `<div class="navh">${g}</div>`)}</div>`)}
   `;
 };

@@ -35,13 +35,16 @@ const periodLabel = (s, p, tier, g) => {
   if (!tier || tier === 'NONE') return 'Week ' + p;
   if (tier === 'WINNERS_BRACKET') { const back = s.finalPeriod - p; return ['Championship', 'Semifinal', 'Quarterfinal'][back] || 'Playoffs'; }
   if (tier === 'WINNERS_CONSOLATION_LADDER') {
-    if (p !== s.finalPeriod) return 'Placement game';
+    if (p !== s.finalPeriod) return 'Placement game';   // not yet for a place: ESPN names the places in the final week (third, fifth)
     if (!g) return 'Third-place game';
     // third place is played by the two semifinal losers; any other game that week is for a lower place
-    const semi = s.games.filter(z => z.tier === 'WINNERS_BRACKET' && z.p === s.finalPeriod - 1).flatMap(z => [z.h, z.a]);
+    const semi = s.games.concat(s.upcoming || []).filter(z => z.tier === 'WINNERS_BRACKET' && z.p === s.finalPeriod - 1).flatMap(z => [z.h, z.a]);
     if (!semi.length || (semi.includes(g.h) && semi.includes(g.a))) return 'Third-place game';
     const rk = Math.min(team(s, g.h).rank || 99, team(s, g.a).rank || 99);
-    return s.champ && rk < 99 ? `${ord(rk)}-place game` : 'Placement game';
+    if (s.champ && rk < 99) return `${ord(rk)}-place game`;
+    // before the final standings exist: with exactly two playoff teams outside the semifinals (six-team
+    // playoffs: the quarterfinal losers), their final-week game is for the next place down (5th)
+    return s.playoffTeams - semi.length === 2 && !semi.includes(g.h) && !semi.includes(g.a) ? `${ord(semi.length + 1)}-place game` : 'Placement game';
   }
   return 'Toilet Bowl';
 };
@@ -95,7 +98,7 @@ const medals = (t, s, b, last) => medal(1).repeat(t || 0) + medal(2).repeat(s ||
 // Every section, in the order and groups the sidebar, the phone menu and Home's Explore show them: [link, icon, title, group]
 const SECTIONS = [
   ['#/live', 'live', 'Live', 'This week'], ['#/games', 'football', 'Gamecenter', 'This week'], ['#/recap', 'news', 'Weekly recap', 'This week'], ['#/power', 'flame', 'Power rankings', 'This week'], ['#/news', 'paper', 'News', 'This week'], ['#/activity', 'star', 'League activity', 'This week'],
-  ['#/season', 'calendar', 'Seasons', 'Season'], ['#/playoffs', 'trophy', 'Playoffs', 'Season'], ['#/draft', 'list', 'Draft', 'Season'], ['#/moves', 'swap', 'Transactions', 'Season'], ['#/wrapped', 'star', 'Season Wrapped', 'Season'],
+  ['#/season', 'calendar', 'Seasons', 'Season'], ['#/playoffs', 'trophy', 'Playoffs', 'Season'], ['#/draft', 'list', 'Draft', 'Season'], ['#/moves', 'swap', 'Transactions', 'Season'], ['#/wrapped', 'star', 'Season Wrapped', 'Season'], ['#/awards', 'award', 'Season awards', 'Season'],
   ['#/players', 'user', 'Players', 'Players and managers'], ['#/managers', 'users', 'Managers', 'Players and managers'], ['#/report', 'target', 'Scouting report', 'Players and managers'], ['#/versus', 'versus', 'Versus', 'Players and managers'], ['#/rivalry', 'flame', 'Rivalries', 'Players and managers'], ['#/compare', 'users', 'Compare', 'Players and managers'],
   ['#/history', 'clock', 'History', 'History'], ['#/records', 'chart', 'Record book', 'History'], ['#/champions', 'trophy', 'Hall of Champions', 'History'], ['#/badges', 'award', 'Achievements', 'History'],
   ['#/league', 'shield', 'League info', 'League'], ['#/about', 'info', 'How stats work', 'League'], ['#/settings', 'gear', 'Settings', 'League']];
@@ -394,6 +397,14 @@ DRAW.scatter = (w, {points, o}) => {
   return {H, svg, hit, top: pt, bottom: pt + ph};
 };
 
+// after each render: position colors (a lineup slot or position tab gets data-p, colored in theme.css)
+// and the points column of a table in the scoreboard font (.ptcol)
+const POS_KEY = {QB: 'QB', RB: 'RB', WR: 'WR', TE: 'TE', K: 'K', 'D/ST': 'DST', FLEX: 'FLEX', BN: 'BN', IR: 'BN'};
+function tagLook() {
+  document.querySelectorAll('#main .slot, #main .tabs a, #main .ldb h3').forEach(e => { const k = POS_KEY[e.textContent.trim()]; if (k) e.dataset.p = k; });
+  document.querySelectorAll('#main .tw table:not(.stack):not(.grid)').forEach(t => { const i = [...t.querySelectorAll('thead th')].findIndex(h => h.textContent.trim() === 'Points');
+    if (i >= 0) t.querySelectorAll('tbody tr').forEach(r => { if (r.children[i]) r.children[i].classList.add('ptcol'); }); });
+}
 function drawCharts() {
   document.querySelectorAll('.chart[data-c]').forEach(el => {
     const c = CH[+el.dataset.c]; if (!c) return;
@@ -552,7 +563,7 @@ function render() {
   main.classList.remove('in'); if (!inPlace) { void main.offsetWidth; main.classList.add('in'); }
   $('#backbtn').hidden = key === 'home';
   if (!inPlace) closeSearch();
-  try { drawCharts(); drawBrackets(); markScroll(); const pin = main.querySelector('.tabs.pin'); document.documentElement.style.setProperty('--pin', pin ? pin.offsetHeight + 'px' : '0px'); if (typeof fillPlayerNews === 'function') fillPlayerNews(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
+  try { drawCharts(); drawBrackets(); markScroll(); tagLook(); const pin = main.querySelector('.tabs.pin'); document.documentElement.style.setProperty('--pin', pin ? pin.offsetHeight + 'px' : '0px'); if (typeof fillPlayerNews === 'function') fillPlayerNews(); } catch (err) { console.error(err); window.__err = (window.__err || []).concat(String(err && err.stack || err)); }
   document.querySelectorAll('.bnav a').forEach(a => a.classList.toggle('on', (a.dataset.k || '').split(' ').includes(key)));
   if (typeof updateTicker === 'function') updateTicker(key);   // the moving bar at the bottom of the Live tab
   const sk = SIDE_KEY[key] || key; document.querySelectorAll('#side a').forEach(a => a.classList.toggle('on', a.dataset.k === sk));

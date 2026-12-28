@@ -2,6 +2,19 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-27', [
+    'New page: Season awards (in the menu under Season). MVP, steal and bust of the draft, pickup of the year, costliest drop, luckiest team, biggest blowout, closest game, the all-league team and more, for every season.',
+    'New page: Draft habits (from the Draft and Managers pages). When each manager usually takes a quarterback, tight end, kicker and defense, what they do with their first three picks, their best and worst picks, and players they keep drafting.',
+    'Weekly recap: "Fresh off the wire" shows what the players picked up for that week scored in it.',
+    'Live: each team\'s starters show as dots (grey done, red playing, green to play), cards are tagged Closest game, Blowout or Game of the week, and "Down to the wire" spells out who needs how much from whom when only a few players are left.',
+    'Playoff picture: in the last weeks of a regular season Home shows who has clinched, who is out, and what this week decides for everyone else ("in with a win").',
+    'Press and hold a manager\'s name (or rest the mouse on it) for a quick look: record, titles, and the series against you.',
+    'Players are easier to open: tap anywhere on a player\'s row in a table or list, not only the name.',
+    'The bracket shows the third-place game before ESPN creates it (the two semifinal losers).',
+    'On a phone browser, a small one-line tip at the bottom of Home explains how to add the site to the Home Screen. Tap the × and it never comes back.',
+    'A tidier look: every card has the same corners and border, team headers show their color as a stripe, and on phones stat cards sit three across so pages are shorter.',
+    'Position colors: QB, RB, WR, TE, K and D/ST each have their own color on lineup slots, position tabs and the Top 5 boards.',
+    'Tables are easier to read: taller rows, faint stripes, and the points column in the scoreboard font.',
+    'News shows shimmering placeholders while it loads, on the News page and on player pages.',
     'Live: Top 5 boards. The bottom bar now cycles this week\'s five highest scorers at each position (QB, RB, WR, TE, K, D/ST), RedZone-style, and the Live page has the full boards with stat lines. Free agents are included and tagged FA; bench players are tagged BN; teams on a bye count too. Before the first kickoff the boards show the highest projections.',
     'On phones a board slides sideways on the bar so all five names can be read; tap it to jump to the full boards.',
     'Live numbers on Home, team pages, Gamecenter and matchup previews now refresh by themselves while games are on, not only on the Live page.',
