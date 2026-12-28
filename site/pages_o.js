@@ -24,7 +24,7 @@ PAGES.awards = y => {
     T(A.bestTrader).tradeValue > 0 ? tm('Best trader', A.bestTrader, `${sgn(T(A.bestTrader).tradeValue)} value from trades`) : '',
     tm('Best lineup setter', A.bestCoach, `${f1(T(A.bestCoach).coach)}% of the best possible lineup`),
     tm('Luckiest', A.luckiest, `${sgn(T(A.luckiest).luck)} wins above expectation`),
-    tm('Unluckiest', A.unluckiest, `${sgn(T(A.unluckiest).luck)} wins against expectation`),
+    tm('Unluckiest', A.unluckiest, `${f1(Math.abs(T(A.unluckiest).luck))} wins below expectation`),
     tm('Hardest schedule', A.hardest, `opponents averaged ${f2(T(A.hardest).sos)}`),
     tm('Most points left on the bench', Object.keys(x.team).sort((a, b) => (T(b).optMissed || 0) - (T(a).optMissed || 0))[0], `${f2(T(Object.keys(x.team).sort((a, b) => (T(b).optMissed || 0) - (T(a).optMissed || 0))[0]).optMissed)} points short of perfect lineups`),
     s.champ && A.last != null ? tm(`${skull()} Fantasy Loser`, A.last, 'last place' + (punishment(y) ? ' · ' + esc(punishment(y)) : '')) : '',
@@ -36,27 +36,27 @@ PAGES.awards = y => {
   const picks = (s.picks || []).map((p, i) => ({p, v: (x.picks || [])[i] || {}})).filter(z => z.v.v != null && !z.p.keeper);
   const steal = picks.slice().sort((a, b) => b.v.v - a.v.v)[0], bust = picks.slice().sort((a, b) => a.v.v - b.v.v)[0];
   const moves = (s.tx || []).map((t, i) => ({t, v: (x.tx || [])[i] || {}})).filter(z => (z.t.add || []).length || (z.t.drop || []).length);
-  const pickup = moves.filter(z => z.t.add.length && z.v.gain > 0).sort((a, b) => b.v.gain - a.v.gain)[0];
-  const drop = moves.filter(z => z.t.drop.length && z.v.regret > 0).sort((a, b) => b.v.regret - a.v.regret)[0];
+  const pickup = moves.filter(z => z.t.add.length === 1 && z.v.gain > 0).sort((a, b) => b.v.gain - a.v.gain)[0];
+  const drop = moves.filter(z => z.t.drop.length === 1 && z.v.regret > 0).sort((a, b) => b.v.regret - a.v.regret)[0];
   const who = tid => esc(mname(mgrOf(s, tid)));
   const playerAwards = [
     mvp ? pl('Most valuable player', mvp.pi, `${f2(mvp.pts)} points in ${plural(mvp.st, 'start')} for ${who(mvp.tid)}`) : '',
     bestWk ? pl('Best single game', bestWk.pi, `${f2(bestWk.best[0])} in week ${bestWk.best[1]} for ${who(bestWk.tid)}`, bestWk.best[1]) : '',
     steal ? pl('Steal of the draft', steal.p.pi, `round ${steal.p.r}, pick ${steal.p.n} by ${who(steal.p.team)} · ${sgn(steal.v.v)} points over a usual pick there`) : '',
-    bust && bust.v.v < 0 ? pl('Bust of the draft', bust.p.pi, `round ${bust.p.r}, pick ${bust.p.n} by ${who(bust.p.team)} · ${sgn(bust.v.v)} points against a usual pick there`) : '',
+    bust && bust.v.v < 0 ? pl('Bust of the draft', bust.p.pi, `round ${bust.p.r}, pick ${bust.p.n} by ${who(bust.p.team)} · ${f1(Math.abs(bust.v.v))} points below a usual pick there`) : '',
     pickup ? pl('Pickup of the year', pickup.t.add[0], `added by ${who(pickup.t.team)} in week ${pickup.t.wk} · ${f2(pickup.v.gain)} points in the lineup since`) : '',
     drop ? pl('Costliest drop', drop.t.drop[0], `dropped by ${who(drop.t.team)} in week ${drop.t.wk} · ${f2(drop.v.regret)} points for others since`) : '',
   ].join('');
   // game awards
-  const gs = G.filter(g => g.s === s), reg = gs.filter(g => g.reg), sides = gs.flatMap(g => [{g, tid: g.h, pts: g.hs}, {g, tid: g.a, pts: g.as}]).filter(z => weeksOf(s, z.g.p).length === 1);
+  const gs = G.filter(g => g.s === s), gs1 = gs.filter(g => weeksOf(s, g.p).length === 1), reg = gs.filter(g => g.reg), sides = gs.flatMap(g => [{g, tid: g.h, pts: g.hs}, {g, tid: g.a, pts: g.as}]).filter(z => weeksOf(s, z.g.p).length === 1);
   const hi = sides.slice().sort((a, b) => b.pts - a.pts)[0], lo = sides.slice().sort((a, b) => a.pts - b.pts)[0];
   const when = g => esc(periodLabel(s, g.p, g.tier, g));
   const one = (label, z, word) => !z ? '' : card(label, tlogo(s, z.tid, 34), f2(z.pts), `${esc(team(s, z.tid).name)} · ${when(z.g)} · ${word}`, gameLink(z.g));
   const vs = (g, w, l) => `${esc(mname(mgrOf(s, w)))} over ${esc(mname(mgrOf(s, l)))} · ${when(g)}`;
   const gameAwards = [
     one('Highest score', hi, 'the best week anyone had'), one('Lowest score', lo, 'the worst week anyone had'),
-    gm('Biggest blowout', gs.slice().sort((a, b) => b.margin - a.margin)[0], (g, w, l) => `${vs(g, w, l)} · by ${f2(g.margin)}`),
-    gm('Closest game', gs.filter(g => g.margin > 0).sort((a, b) => a.margin - b.margin)[0], (g, w, l) => `${vs(g, w, l)} · by ${f2(g.margin)}`),
+    gm('Biggest blowout', gs1.slice().sort((a, b) => b.margin - a.margin)[0], (g, w, l) => `${vs(g, w, l)} · by ${f2(g.margin)}`),
+    gm('Closest game', gs1.filter(g => g.margin > 0).sort((a, b) => a.margin - b.margin)[0], (g, w, l) => `${vs(g, w, l)} · by ${f2(g.margin)}`),
     gm('Highest-scoring game', reg.slice().sort((a, b) => b.comb - a.comb)[0], (g, w, l) => `${vs(g, w, l)} · ${f2(g.comb)} combined`),
   ].join('');
   const AP = x.allPro && x.allPro.first;
@@ -167,31 +167,32 @@ function peekHtml(m) {
     ${hh ? `<div class="pk-v"><span class="k">Against you</span><b>${hh.w > hh.l ? 'You lead' : hh.w < hh.l ? `${esc(mname(m))} leads` : 'Level'} ${rec(Math.max(hh.w, hh.l), Math.min(hh.w, hh.l), hh.t)}</b>${last ? `<span class="sub">Last: ${last[0]}, you ${last[4] === 'W' ? 'won' : last[4] === 'L' ? 'lost' : 'tied'} ${f2(last[2])}–${f2(last[3])}</span>` : ''}</div>` : ''}
     <div class="row"><a class="btn" href="#/manager/${m}" onclick="peekHide()">Profile →</a>${hh ? `<a class="btn" href="#/rivalry/${me}/${m}" onclick="peekHide()">Rivalry →</a>` : ''}</div>`;
 }
-const PEEK = {t: 0, hideT: 0, el: null, from: null, block: 0};
+const PEEK = {t: 0, hideT: 0, el: null, from: null, swallow: false};
 function peekHide() { clearTimeout(PEEK.t); clearTimeout(PEEK.hideT); if (PEEK.el) PEEK.el.hidden = true; PEEK.from = null; }
 function peekShow(a, touch) {
   const m = (/#\/manager\/([\w.-]+)/.exec(a.getAttribute('href') || '') || [])[1], html = m ? peekHtml(m) : ''; if (!html) return;
   if (!PEEK.el) { PEEK.el = document.createElement('div'); PEEK.el.id = 'mpeek'; PEEK.el.setAttribute('role', 'dialog'); PEEK.el.setAttribute('aria-label', 'Manager quick look'); document.body.appendChild(PEEK.el);
     PEEK.el.addEventListener('mouseenter', () => clearTimeout(PEEK.hideT)); PEEK.el.addEventListener('mouseleave', () => { if (!PEEK.touch) peekHide(); }); }
   const el = PEEK.el; el.innerHTML = html; el.hidden = false; PEEK.from = a; PEEK.touch = touch;
-  el.classList.toggle('sheetlike', !!touch || innerWidth < 700);
-  if (touch || innerWidth < 700) { el.style.left = el.style.top = ''; return; }   // phones: a card above the bottom bar, no position math
-  // computers: under the name (above it near the bottom of the window); rects are in screen pixels, the card in zoomed ones
+  const narrow = innerWidth < 700; el.classList.toggle('sheetlike', narrow);
+  if (narrow) { el.style.left = el.style.top = ''; return; }   // phones: a card above the bottom bar, no position math
+  // wider screens: beside the name (to its right, or its left when there is no room), so the names above and
+  // below stay free; rects are in screen pixels, the card in zoomed ones
   const z = zoomOf(), r = a.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, vw = innerWidth / z, vh = innerHeight / z;
-  const x = Math.max(8, Math.min(vw - w - 8, r.left / z)), below = r.bottom / z + 6;
-  el.style.left = x + 'px'; el.style.top = (below + h > vh - 8 ? Math.max(8, r.top / z - h - 6) : below) + 'px';
+  const right = r.right / z + 12, x = right + w <= vw - 8 ? right : r.left / z - w - 12 >= 8 ? r.left / z - w - 12 : Math.max(8, vw - w - 8);
+  el.style.left = x + 'px'; el.style.top = Math.max(8, Math.min(vh - h - 8, r.top / z - 14)) + 'px';
 }
 (function peekInit() {
   const link = e => e.target && e.target.closest ? e.target.closest('a.ml') : null;
   let x0 = 0, y0 = 0;
   // touch: hold for half a second without moving; the tap that ends the hold does not open the link
-  document.addEventListener('pointerdown', e => { if (PEEK.el && !PEEK.el.hidden && !PEEK.el.contains(e.target)) peekHide();
+  document.addEventListener('pointerdown', e => { PEEK.swallow = false; if (PEEK.el && !PEEK.el.hidden && !PEEK.el.contains(e.target)) peekHide();
     const a = e.pointerType === 'mouse' ? null : link(e); if (!a) return; x0 = e.clientX; y0 = e.clientY; clearTimeout(PEEK.t);
-    PEEK.t = setTimeout(() => { PEEK.block = Date.now(); peekShow(a, true); }, 480); });
+    PEEK.t = setTimeout(() => { PEEK.swallow = true; peekShow(a, true); }, 480); });   // the click that ends this hold, however long, must not open the link
   document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(PEEK.t); });
   ['pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, e => { if (e.pointerType !== 'mouse') clearTimeout(PEEK.t); }));
-  document.addEventListener('click', e => { if (Date.now() - PEEK.block < 700 && link(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
-  document.addEventListener('contextmenu', e => { if (link(e) && Date.now() - PEEK.block < 1500) e.preventDefault(); });   // the phone's own long-press menu
+  document.addEventListener('click', e => { if (PEEK.swallow && link(e)) { PEEK.swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('contextmenu', e => { if (link(e) && PEEK.swallow) e.preventDefault(); });   // the phone's own long-press menu
   // mouse: rest on the name for a moment
   document.addEventListener('mouseover', e => { const a = link(e); if (!a || !matchMedia('(hover:hover)').matches) return; clearTimeout(PEEK.hideT); if (PEEK.from === a) return;
     clearTimeout(PEEK.t); PEEK.t = setTimeout(() => peekShow(a, false), 550); });

@@ -33,6 +33,9 @@ setTimeout(async () => { try {
   show('#/players'); const tr = [...main().querySelectorAll('tbody tr')].find(r => r.querySelector('a[href^="#/player/"]')), want = tr.querySelector('a[href^="#/player/"]').getAttribute('href');
   tr.querySelector('td:last-child').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true})); await new Promise(r => setTimeout(r, 60));
   ck('a tap on a player row opens the player (' + location.hash + ')', location.hash === want);
+  { const multi = [...document.querySelectorAll('#main .rowtap')].length; show('#/season/' + latest.year + '/moves/log');
+    const two = [...main().querySelectorAll('tbody tr')].find(r => new Set([...r.querySelectorAll('a[href^="#/player/"]')].map(z => z.getAttribute('href'))).size > 1);
+    ck('a row naming two players is not a tap target', !two || !two.classList.contains('rowtap')); }
   // quick look: mouse
   render.me = mids[0]; show('#/season/' + latest.year);
   const a = [...document.querySelectorAll('#main a.ml')].find(z => !z.getAttribute('href').endsWith(mids[0]));
@@ -41,7 +44,7 @@ setTimeout(async () => { try {
   document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); ck('Escape closes it', pk.hidden);
   // quick look: touch hold, then the tap must not navigate
   const h0 = location.hash, pd = (ty, el, x) => el.dispatchEvent(new PointerEvent(ty, {bubbles: true, pointerType: 'touch', clientX: x, clientY: 10, pointerId: 5}));
-  pd('pointerdown', a, 10); await new Promise(r => setTimeout(r, 600)); pd('pointerup', a, 10);
+  pd('pointerdown', a, 10); await new Promise(r => setTimeout(r, 2600)); pd('pointerup', a, 10);   // a long hold: the lift still must not follow the link
   const ev = new MouseEvent('click', {bubbles: true, cancelable: true}); a.dispatchEvent(ev);
   ck('press and hold opens it, and the lift does not follow the link', !pk.hidden && ev.defaultPrevented && location.hash === h0);
   pd('pointerdown', document.body, 300); ck('a tap elsewhere closes it', pk.hidden);

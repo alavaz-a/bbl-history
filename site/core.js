@@ -98,7 +98,7 @@ const medals = (t, s, b, last) => medal(1).repeat(t || 0) + medal(2).repeat(s ||
 // Every section, in the order and groups the sidebar, the phone menu and Home's Explore show them: [link, icon, title, group]
 const SECTIONS = [
   ['#/live', 'live', 'Live', 'This week'], ['#/games', 'football', 'Gamecenter', 'This week'], ['#/recap', 'news', 'Weekly recap', 'This week'], ['#/power', 'flame', 'Power rankings', 'This week'], ['#/news', 'paper', 'News', 'This week'], ['#/activity', 'star', 'League activity', 'This week'],
-  ['#/season', 'calendar', 'Seasons', 'Season'], ['#/playoffs', 'trophy', 'Playoffs', 'Season'], ['#/draft', 'list', 'Draft', 'Season'], ['#/moves', 'swap', 'Transactions', 'Season'], ['#/wrapped', 'star', 'Season Wrapped', 'Season'], ['#/awards', 'award', 'Season awards', 'Season'],
+  ['#/season', 'calendar', 'Seasons', 'Season'], ['#/playoffs', 'trophy', 'Playoffs', 'Season'], ['#/draft', 'list', 'Draft', 'Season'], ['#/habits', 'target', 'Draft habits', 'Season'], ['#/moves', 'swap', 'Transactions', 'Season'], ['#/wrapped', 'star', 'Season Wrapped', 'Season'], ['#/awards', 'award', 'Season awards', 'Season'],
   ['#/players', 'user', 'Players', 'Players and managers'], ['#/managers', 'users', 'Managers', 'Players and managers'], ['#/report', 'target', 'Scouting report', 'Players and managers'], ['#/versus', 'versus', 'Versus', 'Players and managers'], ['#/rivalry', 'flame', 'Rivalries', 'Players and managers'], ['#/compare', 'users', 'Compare', 'Players and managers'],
   ['#/history', 'clock', 'History', 'History'], ['#/records', 'chart', 'Record book', 'History'], ['#/champions', 'trophy', 'Hall of Champions', 'History'], ['#/badges', 'award', 'Achievements', 'History'],
   ['#/league', 'shield', 'League info', 'League'], ['#/about', 'info', 'How stats work', 'League'], ['#/settings', 'gear', 'Settings', 'League']];
@@ -401,6 +401,10 @@ DRAW.scatter = (w, {points, o}) => {
 // and the points column of a table in the scoreboard font (.ptcol)
 const POS_KEY = {QB: 'QB', RB: 'RB', WR: 'WR', TE: 'TE', K: 'K', 'D/ST': 'DST', FLEX: 'FLEX', BN: 'BN', IR: 'BN'};
 function tagLook() {
+  if (typeof peekHide === 'function') peekHide();   // a quick look left open would point at a name that is gone
+  // rows that name exactly one player open that player on a tap anywhere (boot.js)
+  document.querySelectorAll('#main tbody tr, #main div.li, #main .ldr').forEach(r => { const a = r.querySelectorAll('a[href^="#/player/"]'); if (!a.length) return;
+    const h = a[0].getAttribute('href'); for (let i = 1; i < a.length; i++) if (a[i].getAttribute('href') !== h) return; r.classList.add('rowtap'); r.dataset.go = h; });
   document.querySelectorAll('#main .slot, #main .tabs a, #main .ldb h3').forEach(e => { const k = POS_KEY[e.textContent.trim()]; if (k) e.dataset.p = k; });
   document.querySelectorAll('#main .tw table:not(.stack):not(.grid)').forEach(t => { const i = [...t.querySelectorAll('thead th')].findIndex(h => h.textContent.trim() === 'Points');
     if (i >= 0) t.querySelectorAll('tbody tr').forEach(r => { if (r.children[i]) r.children[i].classList.add('ptcol'); }); });

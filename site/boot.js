@@ -12,9 +12,8 @@ $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const a = do
 document.addEventListener('click', e => {
   if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || !e.target.closest) return;
   if (e.target.closest('a, button, select, input, label, th, summary, .tip, [onclick]')) return;
-  const row = e.target.closest('#main tbody tr, #main .li, #main .ldr'); if (!row || String(getSelection()).length) return;
-  const hrefs = [...new Set([...row.querySelectorAll('a[href^="#/player/"]')].map(a => a.getAttribute('href')))];
-  if (hrefs.length === 1) go(hrefs[0]);
+  const row = e.target.closest('#main .rowtap'); if (!row || !row.dataset.go || String(getSelection()).length) return;
+  render.nav = true; location.hash = row.dataset.go;   // a new page, from the top (not go(): that keeps the scroll position)
 });
 // Escape closes whatever sheet is open (search, menu, share card, chat recap)
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const b = document.body.classList;

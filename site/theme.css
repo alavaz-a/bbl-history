@@ -565,7 +565,7 @@ a.ml{-webkit-touch-callout:none}
 .a2hs{display:flex;align-items:center;gap:8px;margin:14px 0;padding:8px 10px;border:1px dashed var(--edge);border-radius:12px;font-size:12.5px;color:var(--mut)}
 .a2hs .ic{flex:none;width:15px;height:15px}.a2hs span{flex:1;min-width:0}.a2hs b{color:var(--ink);font-weight:600}
 .a2x,.a2go{flex:none;border:0;background:none;color:var(--mut);font:inherit;cursor:pointer;padding:6px 8px}.a2go{color:var(--acc);font-weight:600}.a2x{font-size:17px;line-height:1}
-/* easier player taps: the whole row answers (boot.js); the name's own target is taller too */
-#main td a[href^="#/player/"],#main .li a[href^="#/player/"]{position:relative}
-#main td a[href^="#/player/"]::after,#main .li a[href^="#/player/"]::after{content:"";position:absolute;inset:-11px -6px}
-@media (hover:hover){#main tbody tr:has(a[href^="#/player/"]),#main div.li:has(a[href^="#/player/"]){cursor:pointer}#main tbody tr:has(a[href^="#/player/"]):hover td{background-image:linear-gradient(rgba(57,255,90,.07),rgba(57,255,90,.07))}}
+/* easier player taps: a row naming one player answers a tap anywhere (boot.js; .rowtap is set by tagLook) */
+@media (hover:hover){.rowtap{cursor:pointer}tr.rowtap:hover td{background-image:linear-gradient(rgba(57,255,90,.07),rgba(57,255,90,.07))}}
+/* phones: the taller table rows keep their old width, so as many columns fit as before */
+@media (max-width:640px){table:not(.stack):not(.grid) th,table:not(.stack):not(.grid) td{padding:12px 8px}}
