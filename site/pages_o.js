@@ -189,12 +189,13 @@ function peekShow(a, touch) {
   document.addEventListener('pointerdown', e => { PEEK.swallow = false; if (PEEK.el && !PEEK.el.hidden && !PEEK.el.contains(e.target)) peekHide();
     const a = e.pointerType === 'mouse' ? null : link(e); if (!a) return; x0 = e.clientX; y0 = e.clientY; clearTimeout(PEEK.t);
     PEEK.t = setTimeout(() => { PEEK.swallow = true; peekShow(a, true); }, 480); });   // the click that ends this hold, however long, must not open the link
-  document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(PEEK.t); });
+  document.addEventListener('pointermove', e => { PEEK.mouse = e.pointerType === 'mouse'; if (e.pointerType !== 'mouse' && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(PEEK.t); });
   ['pointerup', 'pointercancel'].forEach(k => document.addEventListener(k, e => { if (e.pointerType !== 'mouse') clearTimeout(PEEK.t); }));
   document.addEventListener('click', e => { if (PEEK.swallow && link(e)) { PEEK.swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
   document.addEventListener('contextmenu', e => { if (link(e) && PEEK.swallow) e.preventDefault(); });   // the phone's own long-press menu
+  document.addEventListener('pointerdown', e => { PEEK.mouse = e.pointerType === 'mouse'; }, true);
   // mouse: rest on the name for a moment
-  document.addEventListener('mouseover', e => { const a = link(e); if (!a || !matchMedia('(hover:hover)').matches) return; clearTimeout(PEEK.hideT); if (PEEK.from === a) return;
+  document.addEventListener('mouseover', e => { const a = link(e); if (!a || !PEEK.mouse) return;   // only a real mouse (its last movement), not the mouse events a phone makes up after a tap clearTimeout(PEEK.hideT); if (PEEK.from === a) return;
     clearTimeout(PEEK.t); PEEK.t = setTimeout(() => peekShow(a, false), 550); });
   document.addEventListener('mouseout', e => { if (!link(e)) return; clearTimeout(PEEK.t); if (PEEK.el && !PEEK.el.hidden && !PEEK.touch) PEEK.hideT = setTimeout(peekHide, 250); });
   addEventListener('scroll', () => { if (PEEK.el && !PEEK.el.hidden) peekHide(); else clearTimeout(PEEK.t); }, {passive: true, capture: true});

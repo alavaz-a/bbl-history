@@ -39,7 +39,7 @@ setTimeout(async () => { try {
   // quick look: mouse
   render.me = mids[0]; show('#/season/' + latest.year);
   const a = [...document.querySelectorAll('#main a.ml')].find(z => !z.getAttribute('href').endsWith(mids[0]));
-  a.dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); await new Promise(r => setTimeout(r, 700));
+  document.dispatchEvent(new PointerEvent('pointermove', {bubbles: true, pointerType: 'mouse', clientX: 5, clientY: 5})); a.dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); await new Promise(r => setTimeout(r, 700));
   const pk = document.getElementById('mpeek'); ck('resting the mouse on a name opens the quick look', pk && !pk.hidden && /Against you|seasons?/.test(pk.innerText) && !/undefined|NaN/.test(pk.innerText));
   document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); ck('Escape closes it', pk.hidden);
   // quick look: touch hold, then the tap must not navigate
