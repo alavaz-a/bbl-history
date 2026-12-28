@@ -2,6 +2,7 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-27', [
+    'Awards: Postseason now sits next to Season, and games in play this week count in the points awards (most points, MVP, best game, all-league team) with their scores so far, for playoff and Toilet Bowl teams alike.',
     'Hall of Champions: the road to the title is now a path, round by round, with the opponent, both scores and the margin, ending at the trophy.',
     'When a season ends, Home opens with that season\'s champion until the next season starts.',
     'Season standings: the Streak column now counts regular-season games only, like the rest of that table (a Toilet Bowl win no longer shows as W1 beside a 5–9 record). Team pages and Gamecenter still show the current streak.',
