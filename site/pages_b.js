@@ -44,10 +44,10 @@ PAGES.games = (y, p, scope = 'all') => {
   const imp = g => g.comb / wk1(g) / 10 - g.margin / wk1(g) + (g.tier === 'WINNERS_BRACKET' ? 40 + (g.p === g.s.finalPeriod ? 40 : 0) : 0);
   const sc = wg.flatMap(g => [g.hs, g.as]);
   return `<div class="ph"><h1>Gamecenter</h1></div>
-  <div class="row">${select('Season', S.slice().reverse().map(z => [`#/games/${z.year}/latest/${scope}`, String(z.year)]), `#/games/${y}/latest/${scope}`)}${!ps.length ? '' : select('Week', ps.map(q => [`#/games/${y}/${q}/${scope}`, periodLabel(s, q, (G.find(g => g.s === s && g.p === q) || {}).tier)]), `#/games/${y}/${p}/${scope}`)}</div>
+  <div class="row">${select('Season', S.slice().reverse().map(z => [`#/games/${z.year}/latest/${scope}`, String(z.year)]), `#/games/${y}/latest/${scope}`)}${!ps.length ? '' : select('Week', ps.map(q => [`#/games/${y}/${q}/${scope}`, periodLabel(s, q, tierOf(G.filter(g => g.s === s && g.p === q)))]), `#/games/${y}/${p}/${scope}`)}</div>
   ${sc.length ? stats([card('Average score', f2(sc.reduce((a, b) => a + b, 0) / sc.length)), card('High', f2(Math.max(...sc))), card('Low', f2(Math.min(...sc))), card('Total points', f2(sc.reduce((a, b) => a + b, 0)))]) : ''}
-  ${!ps.length ? `<p class="lede">No ${y} games have been played yet.</p>` : sec(`${periodLabel(s, p, (wg[0] || {}).tier)} matchups <a class="more" href="#/recap/${y}/${p}">Recap →</a>`, `<div class="games">${wg.map(g => { const hh = h2hBefore(g); return gameCard(g, `${g.tier !== 'NONE' ? periodLabel(s, g.p, g.tier, g) + ' · ' : ''}H2H before: ${esc(mname(g.hm))} ${rec(hh.w, hh.l, hh.t)}`); }).join('')}</div>`)}
-  ${(s.upcoming || []).length ? sec('Up next', `<div class="games">${s.upcoming.filter(u => u.p === Math.min(...s.upcoming.map(x => x.p))).map(u => matchupPreview(s, u)).join('')}</div>`, s.upcoming.some(u => u.hp != null) ? oddsNote() : '') : ''}
+  ${!ps.length ? `<p class="lede">No ${y} games have been played yet.</p>` : sec(`${periodLabel(s, p, tierOf(wg))} matchups <a class="more" href="#/recap/${y}/${p}">Recap →</a>`, `<div class="games">${wg.map(g => { const hh = h2hBefore(g); return gameCard(g, `${g.tier !== 'NONE' ? periodLabel(s, g.p, g.tier, g) + ' · ' : ''}H2H before: ${esc(mname(g.hm))} ${rec(hh.w, hh.l, hh.t)}`); }).join('')}</div>`)}
+  ${(s.upcoming || []).length ? sec(s.upcoming.some(u => u.hl != null || u.al != null) ? 'In play' : 'Up next', `<div class="games">${s.upcoming.filter(u => u.p === Math.min(...s.upcoming.map(x => x.p))).map(u => matchupPreview(s, u)).join('')}</div>`, s.upcoming.some(u => u.hp != null) ? oddsNote() : '') : ''}
   ${(h => h ? sec(`Against the line ${seasonSel(yy => `#/games/${y}/${p || 'latest'}/${yy}`, scope, 'From')}`, h, 'Each game\'s line comes from ESPN\'s projections before kickoff: spread = the projected gap, O/U = the projected total, rounded to the half point. Covered = the favorite won by more than the spread.') : '')(linesSummary(GA))}
   ${sec('Average matchup score by season', barChart(SG.map(z => String(z.year)), [{label: 'Low', color: C_DIM, vals: avgBy.map(a => a[2])}, {label: 'Average', color: C_ACC, vals: avgBy.map(a => a[0])}, {label: 'High', color: C_BLUE, vals: avgBy.map(a => a[1])}]), 'Lowest, average and highest team score in a regular-season week.')}
   ${sec(`Games to remember ${seasonSel(yy => `#/games/${y}/${p || 'latest'}/${yy}`, scope, 'From')}`,
@@ -121,7 +121,7 @@ PAGES.game = (y, i) => {
   <div class="mhead">${head('h')}<span class="vs">vs</span>${head('a')}</div>
   ${comp}
   <div class="row"><button type="button" class="btn" onclick="shareGame(${y}, ${g.i})">Share this result</button><a class="btn" href="#/compare/${g.hm}/${g.am}">Compare the managers →</a></div>
-  ${sec('Lineups', lineups, 'Green points beat the player\'s ESPN projection; red fell short. BN = bench.')}
+  ${sec('Lineups', lineups, 'BN = bench.')}
   ${posRows.length ? sec('By position', table([{t: 'Position', l: 1}, {t: esc(team(s, g.h).name)}, {t: esc(team(s, g.a).name)}], posRows, {sort: false})) : ''}
   ${sec('Rivalry', hh ? `${stats([card(esc(mname(g.hm)) + ' vs ' + esc(mname(g.am)), rec(hh.w, hh.l, hh.t), 'all-time'), card('Points', f2(hh.pf) + '–' + f2(hh.pa)), card('Current streak', hh.streak || '–', esc(mname(g.hm)) + "'s view")])}
     <div class="row">${prev ? `<a class="btn" href="${gameLink(prev)}">← Previous meeting (${prev.y} ${gameWhen(prev.s, prev.p, prev.tier, prev)})</a>` : ''}${next ? `<a class="btn" href="${gameLink(next)}">Next meeting (${next.y} ${gameWhen(next.s, next.p, next.tier, next)}) →</a>` : ''}<a class="btn" href="#/versus/${g.hm}/${g.am}" data-to="rivalry">Full rivalry →</a></div>` : empty('First meeting.'))}
@@ -229,9 +229,9 @@ PAGES.recap = (y, p, bt) => {
   const pw = x.power[p] || null;
   const nextP = Math.min(...(s.upcoming || []).map(u => u.p).concat(G.filter(g => g.s === s && g.p > p).map(g => g.p)));
   const nextGames = isFinite(nextP) ? (G.filter(g => g.s === s && g.p === nextP).map(g => ({p: g.p, h: g.h, a: g.a, tier: g.tier})).concat((s.upcoming || []).filter(u => u.p === nextP))) : [];
-  const head = `${y} · ${periodLabel(s, p, wg[0].tier)}`, unit = weeksOf(s, p).length > 1 ? 'round' : 'week';   // two-week playoff rounds: totals for both weeks
+  const head = `${y} · ${periodLabel(s, p, tierOf(wg))}`, unit = weeksOf(s, p).length > 1 ? 'round' : 'week';   // two-week playoff rounds: totals for both weeks
   return `<div class="ph"><h1>Weekly recap</h1></div>
-  <div class="row">${select('Season', S.slice().reverse().map(z => [`#/recap/${z.year}`, String(z.year)]), `#/recap/${y}`)}${select('Week', ps.map(q => [`#/recap/${y}/${q}`, periodLabel(s, q, (G.find(g => g.s === s && g.p === q) || {}).tier)]), `#/recap/${y}/${p}`)}</div>
+  <div class="row">${select('Season', S.slice().reverse().map(z => [`#/recap/${z.year}`, String(z.year)]), `#/recap/${y}`)}${select('Week', ps.map(q => [`#/recap/${y}/${q}`, periodLabel(s, q, tierOf(G.filter(g => g.s === s && g.p === q)))]), `#/recap/${y}/${p}`)}</div>
   <div class="row"><button type="button" class="btn go" onclick="openChat(${y}, ${p})">Group chat recap</button><button type="button" class="btn" onclick="shareGoat(${y}, ${p})">GOAT card</button><button type="button" class="btn" onclick="shareRoast(${y}, ${p})">Roast card</button></div>
   <div class="issue"><div class="tagline">${head}</div>
   <p class="lede">${hiT ? `${nm(hiT[0])} put up the ${unit}'s best score (${f2(hiT[1])}), ` : ''}${loT ? `while ${nm(loT[0])} brought up the rear (${f2(loT[1])}). ` : ''}${wg.length > 1 ? `The closest game was ${nm(close.h)} vs ${nm(close.a)}, decided by ${f2(close.margin)}${blow !== close ? `; the biggest blowout was a ${f2(blow.margin)}-point win for ${nm(blow.win === 'HOME' ? blow.h : blow.a)}${unit === 'round' ? ' (scores in this round cover both weeks)' : ''}` : ''}. ` : ''}${mvp ? `Player of the week: ${esc(pn(mvp[1][0]))} (${f2(mvp[1][2])} for ${esc(team(s, mvp[0]).name)}).` : ''}</p>

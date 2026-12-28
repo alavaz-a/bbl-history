@@ -144,7 +144,8 @@ async function badge(c, s, tid, x, y, r, useImgs) {
   c.restore(); c.textBaseline = 'alphabetic';
 }
 function showShare(blob, name, title) {
-  const url = URL.createObjectURL(blob), file = new File([blob], name, {type: 'image/png'});
+  if (showShare.url) URL.revokeObjectURL(showShare.url);   // the last card's image
+  const url = showShare.url = URL.createObjectURL(blob), file = new File([blob], name, {type: 'image/png'});
   $('#shareimg').src = url; const dl = $('#sharedl'); dl.href = url; dl.download = name;
   const go = $('#sharego'), can = navigator.canShare && navigator.canShare({files: [file]});
   go.hidden = !can; go.onclick = () => navigator.share({files: [file], title}).catch(() => {});
@@ -182,7 +183,7 @@ async function shareRecord(id) {
     if (e.tid != null && s) await badge(c, s, e.tid, W / 2, 730, 66, useImgs);
     c.textAlign = 'center'; c.fillStyle = '#e6f6e8'; fitText(c, who.toUpperCase(), W / 2, 866, 900, 60);
     c.fillStyle = '#86a08c'; c.font = '500 34px Barlow, Arial, sans-serif';
-    c.fillText([e.pi != null || (e.tid != null && s) ? mname(e.m) : '', e.y, e.wk ? 'week ' + e.wk : ''].filter(Boolean).join(' · '), W / 2, 920);
+    c.fillText([e.pi != null || (e.tid != null && s) ? mname(e.m) : '', e.y, wkTxt(e, 'week')].filter(Boolean).join(' · '), W / 2, 920);
   });
   showShare(blob, `bbl-record-${id}.png`, r.name);
 }
@@ -190,7 +191,6 @@ async function shareRecord(id) {
 // ================================================================ MATCHUP PREVIEW (an upcoming game, player by player)
 TITLES.preview = 'Matchup preview';
 // a bench player's points this week with ESPN's projection under them (matchup preview and live box score)
-const benchVal = (pts, proj) => `<span class="bnv"><b>${pts != null ? f2(pts) : '–'}</b>${proj != null ? `<small>proj. ${f2(proj)}</small>` : ''}</span>`;
 const shortName = n => { const p = String(n).split(' '); return p.length > 1 && !/D\/ST$/.test(n) ? p[0][0] + '. ' + p.slice(1).join(' ') : n; };
 PAGES.preview = (y, p, h) => {
   const s = SY(y), u = s && (s.upcoming || []).find(z => z.p === +p && z.h === +h), i = u ? s.upcoming.indexOf(u) : -1;

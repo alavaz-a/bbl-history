@@ -73,7 +73,7 @@ def run(width):
                           "--virtual-time-budget=120000", "--dump-dom", f"file://{tmp}/index.html"], capture_output=True, text=True, timeout=600).stdout
     m = re.search(r'<pre id="RESULT">(.*?)</pre>', dom, re.S)
     if not m:
-        return ["NO RESULT (page crashed?)"], []
+        return ["NO RESULT", "the page crashed or never finished"], []   # two lines: counts as a failure in main()
     res = json.loads(H.unescape(m.group(1)))
     return res["out"], res["err"]
 

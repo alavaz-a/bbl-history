@@ -7,6 +7,9 @@ $('#sitename').textContent = D.siteName || 'League history';
 $('#foot').innerHTML = `Data from ESPN Fantasy Football · Seasons ${S[0].year}–${latest.year} · Updated ${D.builtAt ? new Date(D.builtAt).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : esc(D.built)}<br><a href="#/settings">Settings</a> · <a href="#/league">League info</a> · <a href="#/about">How stats work</a>${window.__LOCKED ? ' · <a href="#" onclick="lockSite(); return false">Lock this device</a>' : ''}`;
 $('#q').addEventListener('input', e => runSearch(e.target.value));
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { const a = document.querySelector('#qres a'); if (a) a.click(); } else if (e.key === 'Escape') closeSearch(); });
+// Escape closes whatever sheet is open (search, menu, share card, chat recap)
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const b = document.body.classList;
+  if (b.contains('searching')) closeSearch(); else if (b.contains('sharing')) closeShare(); else if (b.contains('chatting')) closeChat(); else if (b.contains('menu')) closeMenu(); });
 // pinned tab rows sit just under the top bar, whatever its height on this phone
 const setTop = () => document.documentElement.style.setProperty('--top', document.querySelector('.top').offsetHeight + 'px');
 setTop(); addEventListener('resize', setTop);

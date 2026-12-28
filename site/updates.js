@@ -1,6 +1,19 @@
 // ================================================================ UPDATE LOG (shown on the Settings page, collapsed)
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
+  ['2026-12-27', [
+    'Live: Top 5 boards. The bottom bar now cycles this week\'s five highest scorers at each position (QB, RB, WR, TE, K, D/ST), RedZone-style, and the Live page has the full boards with stat lines. Free agents are included and tagged FA; bench players are tagged BN; teams on a bye count too. Before the first kickoff the boards show the highest projections.',
+    'On phones a board slides sideways on the bar so all five names can be read; tap it to jump to the full boards.',
+    'Live numbers on Home, team pages, Gamecenter and matchup previews now refresh by themselves while games are on, not only on the Live page.',
+    'If ESPN stops answering during games, the Live page says so and shows the time of the last good update.',
+    'Home and season pages say "In play" instead of "Up next" once the week\'s games have started.',
+    'Sweat list: "on pace to win by" now counts your players still to play.',
+    'Scouting report: a week on injured reserve no longer drags down a player\'s recent average.',
+    'Rivalries: every pair has its own name (some shared one), Toilet Bowl meetings are marked TB on the chart, and defining games show the winner\'s score first.',
+    'Fixes: box scores no longer describe colors they do not use; team pages show one streak during the playoffs; rating charts name Toilet Bowl weeks correctly; record share cards name playoff rounds; record reigns no longer count the week in play; MVP cards say when playoff starts are included.',
+    'Computers: windows such as search fit the screen on very large zoomed monitors, the NFL strip on Live can be scrolled with a mouse, alerts no longer cover the back-to-top button, and Escape closes the menu, share and chat windows.',
+    'A mistyped address now shows a "not found" page instead of silently opening Home.',
+  ]],
   ['2026-12-23', [
     'The menu is grouped: This week, Season, Players and managers, History, League. Same pages, easier to find (sidebar on computers, the menu on phones, Explore on Home).',
     'Home opens with your team and matchup once you pick your name; until then the prompt is one slim line instead of a whole section.',

@@ -27,7 +27,7 @@ function hallBanner(s) {
       ${fin ? `<span class="hf">Won the final ${f2(Math.max(fin.hs, fin.as))}–${f2(Math.min(fin.hs, fin.as))}</span>` : ''}</div></div>
     <div class="hgrid">
       <div><h3>Road to the title</h3><div class="list">${path.map(step).join('') || '<div class="li"><span class="sub">No playoff games on record.</span></div>'}</div></div>
-      <div>${mvp ? `<h3>Team MVP</h3><a class="hmvp" href="#/player/${mvp[0]}">${headshot(mvp[0], 56)}<span><b>${esc(pn(mvp[0]))}</b><span class="sub">${esc(ppos(mvp[0]))} · ${f2(mvp[1].pts)} points in ${plural(mvp[1].st, 'start')}</span></span></a>` : ''}
+      <div>${mvp ? `<h3>Team MVP</h3><a class="hmvp" href="#/player/${mvp[0]}">${headshot(mvp[0], 56)}<span><b>${esc(pn(mvp[0]))}</b><span class="sub">${esc(ppos(mvp[0]))} · ${f2(mvp[1].pts)} points in ${plural(mvp[1].st, 'start')}${mvp[1].st > s.regPeriods ? ', playoffs included' : ''}</span></span></a>` : ''}
         <h3>Podium</h3><div class="hpod">${chip(medal(2), A.second)}${chip(medal(3), A.third)}</div>${loser}</div>
     </div>
     <div class="row"><a class="btn" href="#/season/${y}/playoffs">${y} playoffs →</a><a class="btn" href="#/wrapped/${y}/${t.owner}">${esc(mname(t.owner))}'s ${y} Wrapped →</a></div>
@@ -91,7 +91,7 @@ const ago = t => { const d = new Date(t); if (!t || isNaN(d)) return ''; const m
 async function loadNews(force) {
   if (NEWS.busy || (!force && NEWS.items && Date.now() - NEWS.at < 10 * 60e3)) return;
   if (location.protocol !== 'https:' && !window.__NEWS_FIXTURE) { NEWS.err = 'News loads on the live site.'; if (render.key === 'news') { render.keep = true; render(); } return; }
-  NEWS.busy = true;
+  NEWS.busy = true; NEWS.tried = Date.now();
   try {
     const d = window.__NEWS_FIXTURE || await getJSON('https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?limit=50');
     NEWS.items = (d.articles || []).map(a => ({h: a.headline || '', d: a.description || '', at: a.published, url: (a.links && a.links.web && a.links.web.href) || '',
@@ -113,7 +113,7 @@ TITLES.news = 'News';
 const newsThumb = u => { const m = /^https:\/\/a\d?\.espncdn\.com(\/photo\/[\w\/.-]+\.(?:jpe?g|png))$/i.exec(u); return m ? `https://a.espncdn.com/combiner/i?img=${m[1]}&w=192&h=144&scale=crop` : u; };
 PAGES.news = (f = 'all') => {
   f = ['all', 'league', 'mine'].includes(f) ? f : 'all';
-  if (!NEWS.err && (!NEWS.items || Date.now() - NEWS.at > 10 * 60e3)) setTimeout(() => loadNews(), 0);   // first visit, or stories over 10 minutes old
+  if ((!NEWS.err || Date.now() - (NEWS.tried || 0) > 60e3) && (!NEWS.items || Date.now() - NEWS.at > 10 * 60e3)) setTimeout(() => loadNews(), 0);   // first visit, or stories over 10 minutes old
   const own = rosterOwners(), me = render.me;
   const head = `<div class="ph"><h1>News</h1><div class="row"><button type="button" class="btn" onclick="loadNews(true)">${ic('sync')} Refresh</button></div></div>`;
   const tb = tabs([['all', 'All NFL', '#/news/all'], ['league', 'League players', '#/news/league'], ['mine', me ? `${mname(me)}'s players` : 'My players', '#/news/mine']], f);

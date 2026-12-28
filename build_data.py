@@ -126,7 +126,7 @@ def pidx(pid, info):
 
 def first_name(m):
     fn = (m.get("firstName") or "").strip()
-    return fn[:1].upper() + fn[1:] if fn else m.get("displayName", "?")
+    return fn[:1].upper() + fn[1:] if fn else "Manager"   # never the ESPN username (displayName): only first names are published
 
 def team_name(t):
     return (t.get("name") or f"{t.get('location','')} {t.get('nickname','')}").strip()
@@ -535,6 +535,9 @@ def load_season(folder):
         created=stat_.get("activatedDate"), firstWeek=stat_.get("firstScoringPeriod"),
         finalWeek=stat_.get("finalScoringPeriod"),
         creator=next((m["id"] for m in d.get("members", []) if m.get("isLeagueCreator")), None))
+    for rows in fa.values():   # players first seen later in this function (the transaction log) have a page too
+        for r in rows:
+            if r[7] is None: r[7] = PIDX.get(r[3])
     return dict(year=year, league=d["settings"]["name"], leagueId=d.get("id"), info=info, members=members,
                 teams=list(teams.values()), regPeriods=reg_periods, playoffTeams=playoff_teams,
                 periodWeeks={str(k): v for k, v in period_weeks.items()},

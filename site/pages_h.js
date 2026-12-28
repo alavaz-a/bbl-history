@@ -126,7 +126,7 @@ PAGES.wrapped = (y, m) => {
   // 6. MVP
   const mine = Object.entries(x.players || {}).map(([pi, by]) => [+pi, by[t.id]]).filter(([, v]) => v);
   const mvp = mine.filter(([, v]) => v.st).sort((a, b) => b[1].pts - a[1].pts)[0];
-  if (mvp) out.push(slide('Team MVP', `${headshot(mvp[0], 96)}${N(plink(mvp[0]))}`, `<b>${f2(mvp[1].pts)}</b> points in ${plural(mvp[1].st, 'start')}${mvp[1].best ? `. Best game: ${f2(mvp[1].best[0])} in week ${mvp[1].best[1]}` : ''}.`));
+  if (mvp) out.push(slide('Team MVP', `${headshot(mvp[0], 96)}${N(plink(mvp[0]))}`, `<b>${f2(mvp[1].pts)}</b> points in ${plural(mvp[1].st, 'start')}${mvp[1].st > s.regPeriods ? ' (playoffs included)' : ''}${mvp[1].best ? `. Best game: ${f2(mvp[1].best[0])} in week ${mvp[1].best[1]}` : ''}.`));
   // 7. draft
   if (gr.grade) out.push(slide('The draft', B(gr.grade), `Picks returned <b>${sgn(gr.value)}</b> points against what those draft slots usually give (${ord(gr.rank)} of ${n}).${gr.best ? ` Best pick: ${plink(gr.best[0])} (${sgn(gr.best[1], 0)}).` : ''}${gr.worst ? ` Worst: ${plink(gr.worst[0])} (${sgn(gr.worst[1], 0)}).` : ''}`));
   // 8. moves

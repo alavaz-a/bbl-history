@@ -28,6 +28,8 @@ const go = h => { render.nav = render.keep = true; location.hash = h; };
 const mids = Object.keys(X.managers).sort((a, b) => mname(a).localeCompare(mname(b)));
 const COLORS = ['#39ff5a', '#4fc3f7', '#ff8a65', '#ffd54f', '#ba68c8', '#4db6ac', '#f06292', '#e8efe9', '#90a4ae', '#c9a27e', '#7986cb', '#e57373'];
 const mcolor = m => COLORS[mids.indexOf(m) % COLORS.length];
+// a week's games -> the tier that names it: the playoff round if any game is in the winners' bracket (not whichever ESPN lists first)
+const tierOf = list => ((list || []).find(g => g.tier === 'WINNERS_BRACKET') || (list || [])[0] || {}).tier;
 // g (optional): the game itself {h, a}, needed to tell the third-place game from other placement games
 const periodLabel = (s, p, tier, g) => {
   if (!tier || tier === 'NONE') return 'Week ' + p;
@@ -164,7 +166,6 @@ function pchip(pi, extra = '') {
 const card = (k, v, d = '') => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
 const stats = items => `<div class="stats">${items.join('')}</div>`;
 const sec = (title, body, note = '') => `<section class="sec"><h2>${title}</h2>${body}${note ? `<p class="note">${note}</p>` : ''}</section>`;
-const box = body => `<div class="box">${body}</div>`;
 const pill = (t, cls = '') => `<span class="pill ${cls}">${t}</span>`;
 const empty = (t, href, label) => `<div class="empty">${ic('info')}<span>${t}${href ? ` <a href="${href}">${label || 'See more'} →</a>` : ''}</span></div>`;
 // a dead end (old link, mistyped address): say so and offer ways on
@@ -349,7 +350,7 @@ DRAW.bar = (w, {labels, series, o}) => {
   const pl = Math.max(...ticks.map(t => textW(fmt(t)))) + 12, pr = 6, pt = 16, pb = 26, H = o.h || chartH(w), pw = Math.max(40, w - pl - pr), ph = H - pt - pb;
   const Y_ = v => pt + ph - (v - lo) * ph / (hi - lo);
   const gw = pw / n, gap = k > 1 ? 2 : 0, bw = Math.max(1.5, Math.min(24, (gw * (gw > 10 ? 0.7 : 0.82) - gap * (k - 1)) / k)), grp = k * bw + gap * (k - 1);
-  const X_ = i => pl + i * gw + gw / 2, showV = n * k <= 12 && bw >= 16;
+  const X_ = i => pl + i * gw + gw / 2, showV = n * k <= 12 && bw >= (o.vfmt ? 44 : 16);   // vfmt (fantasy points, two decimals) needs wider bars; narrower ones show the value on a tap
   const col = (s, v, i) => typeof s.color === 'function' ? s.color(v, i) : s.color;
   let bars = '';
   labels.forEach((lb, i) => {
@@ -357,7 +358,7 @@ DRAW.bar = (w, {labels, series, o}) => {
       const v = s.vals[i]; if (v == null) return;
       const x = X_(i) - grp / 2 + j * (bw + gap), y0 = Y_(0), y1 = v === 0 ? y0 - 1 : Y_(v), up = y1 < y0, r = Math.min(3, bw / 2, Math.abs(y1 - y0)), q = up ? r : -r;
       bars += `<path d="M${x.toFixed(1)},${y0.toFixed(1)}V${(y1 + q).toFixed(1)}Q${x.toFixed(1)},${y1.toFixed(1)} ${(x + r).toFixed(1)},${y1.toFixed(1)}H${(x + bw - r).toFixed(1)}Q${(x + bw).toFixed(1)},${y1.toFixed(1)} ${(x + bw).toFixed(1)},${(y1 + q).toFixed(1)}V${y0.toFixed(1)}Z" fill="${col(s, v, i)}"/>`;
-      if (showV) bars += `<text x="${(x + bw / 2).toFixed(1)}" y="${(up ? y1 - 4 : y1 + 12).toFixed(1)}" class="vl" text-anchor="middle">${Math.abs(v) >= 100 ? f0(v) : Number.isInteger(v) ? v : f1(v)}</text>`;
+      if (showV) bars += `<text x="${(x + bw / 2).toFixed(1)}" y="${(up ? y1 - 4 : y1 + 12).toFixed(1)}" class="vl" text-anchor="middle">${o.vfmt ? o.vfmt(v) : Math.abs(v) >= 100 ? f0(v) : Number.isInteger(v) ? v : f1(v)}</text>`;
     });
     if (marks && marks.vals[i] != null) { const y = Y_(marks.vals[i]).toFixed(1); bars += `<line x1="${(X_(i) - grp / 2 - 2).toFixed(1)}" x2="${(X_(i) + grp / 2 + 2).toFixed(1)}" y1="${y}" y2="${y}" class="mk"/>`; }
   });
@@ -477,7 +478,8 @@ function wkTxt(e, word = 'wk') {
   return e.score && es && e.wk > es.regPeriods ? ' · ' + periodLabel(es, e.wk, 'WINNERS_BRACKET') : ` ${word} ${e.wk}`;
 }
 // rating history is kept per matchup period: name playoff rounds instead of calling them a week
-function eloWhen(y, p) { const es = SY(y); return es && p > es.regPeriods ? periodLabel(es, p, 'WINNERS_BRACKET') : 'week ' + p; }
+// m (optional): whose rating it is, so a Toilet Bowl week is not named as a playoff round
+function eloWhen(y, p, m) { const es = SY(y); if (!es || p <= es.regPeriods) return 'week ' + p; const g = m != null ? gameAt(y, p, m, true) : null; return m == null ? periodLabel(es, p, 'WINNERS_BRACKET') : g ? periodLabel(es, p, g.tier, g) : 'week ' + p; }
 function entryWhen(e) {
   const parts = [];
   if (e.y) parts.push(e.y);
@@ -529,7 +531,7 @@ function render() {
   let parts = [];
   try { parts = h.split('/').filter(Boolean).map(decodeURIComponent).map(p => /^[\w.-]+$/.test(p) ? p : ''); } catch (e) {}
   const key = parts[0] || 'home';
-  const fn = PAGES[key] || PAGES.home;
+  const fn = PAGES[key] || (() => notFound('Page'));
   // inPlace: the same page drawn again (a tab or dropdown choice, or fresh live numbers): nothing the
   // reader has open or scrolled sideways may move
   const inPlace = !!render.keep && key === render.key, sx = {};

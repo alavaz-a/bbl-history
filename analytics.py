@@ -237,7 +237,8 @@ def compute(D, starter_stats):
         # season played so far)
         # the draft curve comes from full NFL seasons (18 weeks of points), so a season with fewer
         # weeks in the data expects that share of them (no weeks played: nothing expected yet)
-        frac = min(1.0, (max(L) if L else 0) / 18)
+        # a finished season is whole whatever its last week was (2026 ends in week 17; the player totals still hold all 18)
+        frac = 1.0 if s.get("champ") else min(1.0, (max(L) if L else 0) / 18)
         picks_v = []
         pos_value = defaultdict(lambda: defaultdict(float))
         team_dv = defaultdict(float)
@@ -698,7 +699,7 @@ def compute(D, starter_stats):
     add("c-oppshare", "career", "Scoring", "Opponent points share", "Average share of the league's weekly points scored by your opponents.", C("oppShare"), "%", "Lowest opponent points share")
     add("c-top3pct", "career", "Weekly finishes", "Top-3 rate", "Share of weeks finishing top 3 in scoring.", C("top3Pct"), "%")
     add("c-lastplace", "career", "Hardware", "Last-place finishes", "Seasons finishing dead last.", C("lastPlace"), "seasons")
-    add("c-popct", "career", "Playoffs", "Playoff appearance rate", "Share of completed seasons making the playoffs.", C("playoffPct"), "%")
+    add("c-popct", "career", "Playoffs", "Playoff appearance rate", "Share of seasons making the playoffs (a season counts once its playoff field is set).", C("playoffPct"), "%")
     add("c-poPA", "career", "Playoffs", "Opponent playoff points", "Points scored against in winners-bracket games.", C("poPA"), "pts")
     add("c-waiverv", "career", "Draft & moves", "Waiver value", "Points gained from waiver and free-agent moves.", C("waiverValue"), "pts", "Worst waiver value")
     add("c-tradev", "career", "Draft & moves", "Trade value", "Points gained from trades.", C("tradeValue"), "pts", "Worst trade value")

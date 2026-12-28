@@ -41,9 +41,15 @@ function liveFetch(force) {
   LIVE.pend = liveFetch1(force).finally(() => { LIVE.pend = null; if (b) b.classList.remove('spin'); });
   return LIVE.pend;
 }
+// a saved answer from ESPN in place of the network (tests, screenshots): {league, nfl, fa: the six free agent lists}
+function liveFixture(F) {
+  const s = liveSeason(); if (!s) return;
+  if (F.fa) LIVE.fa = {wk: F.league.scoringPeriodId, sig: '', at: Date.now(), list: faParse(F.fa, s.year, F.league.scoringPeriodId)};
+  liveApply(F.league, F.nfl);
+}
 async function liveFetch1(force) {
   const s = liveSeason(); if (!s) return false;
-  if (window.__LIVE_FIXTURE) { liveApply(window.__LIVE_FIXTURE.league, window.__LIVE_FIXTURE.nfl); return true; }
+  if (window.__LIVE_FIXTURE) { liveFixture(window.__LIVE_FIXTURE); return true; }
   if (location.protocol !== 'https:' && !window.__LIVE_NET) return false;   // __LIVE_NET: tests/live_test.py, with a stand-in for ESPN
   LIVE.tried = Date.now();
   try {
@@ -54,14 +60,40 @@ async function liveFetch1(force) {
     const nfl = await getJSON(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${sp}&dates=${s.year}`).catch(() => null);
     const n = nfl && parseNfl(nfl), sig = per + ':' + (n ? n.events.map(e => e.state).join('') : '');
     if (sig !== LIVE.sig) LIVE.settle = 3;   // something started or ended: keep downloading for a few refreshes
+    // the Top 5 boards also need this week's best free agents: only where the boards show (Live, TV mode), once a game has kicked off
+    const wantFa = render.key === 'live' && !!n && n.events.some(e => e.state !== 'pre');
     if (!force && LIVE.games && n && sig === LIVE.sig && !(LIVE.settle > 0) && !n.events.some(e => e.state === 'in')) {   // no score can have changed
+      if (wantFa && !(LIVE.fa && LIVE.fa.wk === sp)) await faFetch(base, s.year, sp, sig);
       LIVE.nfl = n.by; LIVE.events = n.events; LIVE.at = Date.now(); LIVE.err = ''; liveNav(); return true;
     }
-    const lg = await getJSON(`${base}?view=mMatchupScore&view=mBoxscore&view=mScoreboard&scoringPeriodId=${sp}`, {'x-fantasy-filter': JSON.stringify({schedule: {filterMatchupPeriodIds: {value: [per]}}})});
+    const [lg] = await Promise.all([getJSON(`${base}?view=mMatchupScore&view=mBoxscore&view=mScoreboard&scoringPeriodId=${sp}`, {'x-fantasy-filter': JSON.stringify({schedule: {filterMatchupPeriodIds: {value: [per]}}})}),
+      wantFa ? faFetch(base, s.year, sp, sig, force) : null]);
     lg.status = st.status; lg.scoringPeriodId = sp;
     LIVE.sig = sig; LIVE.settle = (LIVE.settle || 0) - 1;
     liveApply(lg, nfl); LIVE.err = ''; return true;
   } catch (e) { LIVE.err = 'ESPN could not be reached'; return false; }
+}
+// This week's best free agents, for the Top 5 boards: the five highest scorers at each position that
+// no team in the league has (ESPN's FREEAGENT and WAIVERS), in the league's scoring. Six small
+// requests, ~95 KB compressed together, so: every 5 minutes at most (15 with data saver), or at once
+// when an NFL game starts or ends, or on Sync. A failure keeps the last list; the boards work without it.
+const FA_SLOT = {QB: 0, RB: 2, WR: 4, TE: 6, K: 17, 'D/ST': 16};
+async function faFetch(base, year, sp, sig, force) {
+  const f = LIVE.fa, every = saver() ? 15 * 60e3 : 5 * 60e3;
+  if (!force && f && f.wk === sp && f.sig === sig && Date.now() - f.at < every) return;
+  try {
+    const lists = await Promise.all(Object.values(FA_SLOT).map(sl => getJSON(`${base}?view=kona_player_info&scoringPeriodId=${sp}`, {'x-fantasy-filter': JSON.stringify({players: {
+      filterStatus: {value: ['FREEAGENT', 'WAIVERS']}, filterSlotIds: {value: [sl]}, limit: 5,
+      sortAppliedStatTotalForScoringPeriodId: {sortAsc: false, sortPriority: 1, value: sp}, filterStatsForCurrentSeasonScoringPeriodId: {value: [sp]}}})})));
+    LIVE.fa = {wk: sp, sig, at: Date.now(), list: faParse(lists, year, sp)};
+  } catch (e) {}
+}
+function faParse(lists, year, sp) {
+  return lists.flatMap(d => (d && d.players || []).map(e => {
+    const pl = e.player || {}, pos = POS_ID[pl.defaultPositionId] || '';
+    const f = src => (pl.stats || []).find(z => z.scoringPeriodId === sp && z.statSourceId === src && z.statSplitTypeId === 1 && z.seasonId === year), a = f(0), pr = f(1);
+    return {id: pl.id, pi: PLX[pl.id], name: pl.fullName || '?', pos, pro: pl.proTeamId, slot: null, fa: 1, pts: a ? a.appliedTotal || 0 : 0, proj: pr ? pr.appliedTotal : null, line: a ? lineOf(a.stats, pos) : ''};
+  })).filter(p => p.id != null && p.pos);
 }
 // ESPN's red zone flag can lag the ball: when the field position is given ("MIA 14"), it must be
 // the other team's side, 20 yards or closer
@@ -76,7 +108,7 @@ function parseNfl(d) {
     const c = e.competitions && e.competitions[0]; if (!c) return;
     const st = c.status || e.status || {}, ty = st.type || {}, q = st.period || 0, clk = st.clock || 0;
     if (/POSTPONED|CANCELED/.test(ty.name || '')) return;   // not played this week: its players have no game (ESPN marks these 'post', which would read as Final 0-0)
-    const frac = ty.state === 'post' ? 1 : ty.state === 'in' ? Math.min(1, Math.max(0, ((Math.min(q, 4) - 1) * 900 + (900 - Math.min(900, clk))) / 3600)) : 0;
+    const frac = ty.state === 'post' ? 1 : ty.state === 'in' ? q > 4 ? 0.97 : Math.min(1, Math.max(0, ((Math.min(q, 4) - 1) * 900 + (900 - Math.min(900, clk))) / 3600)) : 0;
     const cs = c.competitors || [], sit = c.situation || {};
     // forecast for games not started yet (ESPN gives temperature and conditions; indoor stadiums are domes)
     const w = e.weather || c.weather, wx = c.venue && c.venue.indoor ? 'Dome' : w && w.temperature != null ? `${w.temperature}° ${w.displayValue && !/^\d+$/.test(w.displayValue) ? w.displayValue : ''}`.trim() : '';
@@ -105,6 +137,8 @@ function liveApply(lg, nfl) {
   games.forEach(g => { const k = g.p + ':' + g.H.tid, c = winChance(g.H.proj0, g.A.proj0); if (c != null) PRE[k] = c; });   // ESPN's pre-game projection
   logPlays(games);
   LIVE.games = games;
+  // teams with no game this week (a playoff bye): their players still count on the Top 5 boards
+  LIVE.idle = lg.schedule.filter(m => m.matchupPeriodId === per && !(m.home && m.away)).map(m => m.home || m.away).filter(x => x && s.teams.some(t => t.id === x.teamId)).map(side);
   if (nfl) { const n = parseNfl(nfl); LIVE.nfl = n.by; LIVE.events = n.events; }
   LIVE.at = Date.now();
   liveMerge(s);
@@ -172,6 +206,7 @@ function liveChance(g) {
   if (!LH.length && !LA.length) return g.H.pts > g.A.pts ? 0.99 : g.H.pts < g.A.pts ? 0.01 : 0.5;
   const key = [g.H.pts, g.A.pts, ...LH.map(x => x.m.toFixed(2)), '|', ...LA.map(x => x.m.toFixed(2))].join(',');
   if (_lc[key] != null) return _lc[key];
+  if ((_lc.n = (_lc.n || 0) + 1) > 400) { for (const z in _lc) delete _lc[z]; }   // a screen left on all day: start the cache over
   const k = sd / Math.sqrt(Math.max(60, (full(g.H) + full(g.A)) / 2));   // per-player spread factor
   const rnd = mulberry(hashStr(key)), nrm = () => { const u = rnd() || 1e-9, v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   const draw = x => { const s = k * Math.sqrt(x.m); if (x.neg) return Math.max(-5, x.m + s * nrm()); const shape = (x.m / s) ** 2; return gammaDraw(shape, rnd, nrm) * (s * s / x.m); };
@@ -196,7 +231,7 @@ function toast(html, kind = '') {
   // swipe sideways to dismiss (finger or mouse); a short drag snaps back, and a swipe is not a tap on the link
   let x0 = null, dx = 0;
   t.addEventListener('pointerdown', e => { x0 = e.clientX; dx = 0; t.style.transition = 'none'; });
-  t.addEventListener('pointermove', e => { if (x0 == null) return; dx = e.clientX - x0; if (Math.abs(dx) > 8 && !t.hasPointerCapture(e.pointerId)) try { t.setPointerCapture(e.pointerId); } catch (er) {} t.style.transform = `translateX(${dx}px)`; t.style.opacity = String(Math.max(0.15, 1 - Math.abs(dx) / 220)); });
+  t.addEventListener('pointermove', e => { if (x0 == null) return; dx = (e.clientX - x0) / zoomOf(); if (Math.abs(dx) > 8 && !t.hasPointerCapture(e.pointerId)) try { t.setPointerCapture(e.pointerId); } catch (er) {} t.style.transform = `translateX(${dx}px)`; t.style.opacity = String(Math.max(0.15, 1 - Math.abs(dx) / 220)); });
   const end = () => { if (x0 == null) return; x0 = null; t.style.transition = '';
     if (Math.abs(dx) > 70) { t.style.transform = `translateX(${dx > 0 ? 420 : -420}px)`; t.style.opacity = '0'; setTimeout(() => t.remove(), 260); }
     else { t.style.transform = ''; t.style.opacity = ''; } };
@@ -259,7 +294,8 @@ function livePoll() {
   const ms = Math.max(5e3, (LIVE.tried || 0) + pollEvery() - Date.now());
   LIVE.timer = setTimeout(async () => {
     if (document.visibilityState !== 'visible') return;   // in the background: stop; coming back restarts it (liveStart)
-    if (await liveFetch() && render.key === 'live') { render.keep = true; render(); }
+    // fresh numbers: redraw in place the pages that show them (not while a dropdown is open)
+    if (await liveFetch() && ['live', 'home', 'preview', 'team', 'games'].includes(render.key) && !(document.activeElement && document.activeElement.tagName === 'SELECT')) { render.keep = true; render(); }
     livePoll();
   }, ms);
 }
@@ -332,11 +368,44 @@ function rzBanner() {
   return `<div class="rzone">${rz.map(r => `<div class="rzi"><span class="rzt">Red zone</span><span><b>${esc(r.ab)} ball${r.dd ? ' · ' + esc(r.dd) : ''}</b> <span class="sub">${esc(r.ab)} ${esc(r.sc)}–${esc(r.osc)} ${esc(r.opp)} · ${esc(r.detail)}</span><br>${r.who.map(w => `${esc(w.p.name)} <span class="sub">(${esc(w.m)})</span>`).join(', ')}</span></div>`).join('')}</div>`;
 }
 const playsList = () => LIVE.plays.length ? `<div class="list">${LIVE.plays.slice(0, 8).map(x => `<a class="li gl" href="#/live/game/${x.tid}"><span><b class="pos">+${f2(x.d)}</b> ${esc(x.name)}${x.why ? `: <b>${esc(x.why)}</b>` : ''} <span class="sub">${esc(x.pos)} · ${esc(x.m)} · ${f2(x.pts)} total</span></span><span class="sub">${new Date(x.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}</span></a>`).join('')}</div>` : '';
+// Top 5 boards, RedZone-style: this week's five highest scorers at each position so far, out of every
+// player on a league roster (bench too, tagged BN; teams on a bye included) and the best free agents
+// (tagged FA). Only players whose NFL game has kicked off. Before the week's first kickoff: the five
+// highest projections on league rosters instead (mode 'proj'). null when ESPN has not been read.
+const BOARD_POS = ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST'];
+function leaders(n = 5) {
+  const s = liveSeason(); if (!s || !LIVE.games || !LIVE.games.length) return null;
+  const wk = LIVE.games[0].wk, seen = new Set(), all = [];
+  LIVE.games.flatMap(g => [g.H, g.A]).concat(LIVE.idle || []).forEach(t => t.ros.forEach(p => { if (p.id == null || seen.has(p.id)) return; seen.add(p.id); all.push({p, who: mname(mgrOf(s, t.tid)), tid: t.tid, bn: isBench(p.slot)}); }));
+  if (LIVE.fa && LIVE.fa.wk === wk) LIVE.fa.list.forEach(p => { if (!seen.has(p.id)) { seen.add(p.id); all.push({p, fa: 1}); } });
+  const begun = x => { const st = pState(x.p); return st === 'in' || st === 'post' || (st === 'none' && !!x.p.pts); };
+  const mode = all.some(begun) ? 'pts' : 'proj', by = {};
+  BOARD_POS.forEach(pos => {
+    const rows = all.filter(x => x.p.pos === pos && (mode === 'pts' ? begun(x) : !x.fa && x.p.proj != null && pState(x.p) !== 'bye'))
+      .map(x => ({...x, v: mode === 'pts' ? +x.p.pts || 0 : +x.p.proj})).sort((a, b) => b.v - a.v || String(a.p.name).localeCompare(String(b.p.name))).slice(0, n);
+    if (rows.length) by[pos] = rows;
+  });
+  return Object.keys(by).length ? {mode, wk, by} : null;
+}
+const ownTag = x => x.fa ? '<span class="fatag" title="Free agent: on no team in the league">FA</span>' : `<span class="sub">${esc(x.who)}${x.bn ? ' <span class="bntag" title="On the bench">BN</span>' : ''}</span>`;
+// the Live page's own copy of the boards (the bar's boards scroll here when tapped)
+function leaderBoards(s) {
+  const L = leaders(); if (!L) return '';
+  const name = x => x.p.pi != null ? `<a href="#/player/${x.p.pi}/${s.year}/w${L.wk}">${esc(x.p.name)}</a>` : esc(x.p.name);
+  const sub = x => { const g = pGame(x.p), st = pState(x.p); return [x.p.line || '', L.mode === 'pts' && st === 'in' && g ? `<span class="lv">${esc(clockShort(g.detail))}</span>` : ''].filter(Boolean).join(' · '); };
+  const html = `<div class="ldrs" id="ldrs">${BOARD_POS.filter(pos => L.by[pos]).map(pos => `<div class="ldb"><h3>${pos}</h3>${L.by[pos].map((x, i) => `<div class="ldr${pState(x.p) === 'in' ? ' on' : ''}"><i>${i + 1}</i><span class="ldn"><span>${name(x)} ${ownTag(x)}</span>${sub(x) ? `<small>${sub(x)}</small>` : ''}</span><b>${f2(x.v)}</b></div>`).join('')}</div>`).join('')}</div>`;
+  const fa = LIVE.fa && LIVE.fa.wk === L.wk;
+  return sec(L.mode === 'pts' ? 'Top 5 by position' : 'Top 5 projected by position', html, L.mode === 'pts'
+    ? `This week's highest scorers so far among players whose game has kicked off: every league roster, bench (BN) included${fa ? ', plus free agents (FA), the best players on no team' : ''}.${fa ? ` Free agents as of ${new Date(LIVE.fa.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}.` : ''}`
+    : 'ESPN\'s highest projections on league rosters, bench (BN) included. Points and free agents take over at the first kickoff.');
+}
 // The bar at the bottom of the Live tab, ESPN BottomLine-style, about our league only (the game cards
 // already show the fantasy scores): red zone trips, scoring plays (15 min), swings (lead changes, upsets,
-// 30-point games, finals; 30 min) and the real NFL scores of games with our starters in them.
-// Phones: one item at a time, changing every 5 s; a new red zone trip or score jumps to the front and
-// flashes. Computers and TV mode: the scrolling crawl. Every item opens its game.
+// 30-point games, finals; 30 min), the Top 5 boards (one item per position, leaders()) and the real
+// NFL scores of games with our starters in them.
+// Phones: one item at a time, changing every 5 s (a board is wider than the bar: it slides sideways
+// and stays until it has been read); a new red zone trip or score jumps to the front and
+// flashes. Computers and TV mode: the scrolling crawl. Every item opens its game; a board, the boards on the Live page.
 function tickerItems(s, games) {
   const now = Date.now(), out = [];
   redZone().forEach(r => out.push({key: 'rz' + r.pro + r.dd, hot: 1, href: '#/live', html: `<b class="rzb">RED ZONE</b> ${esc(r.ab)}${r.dd ? ' · ' + esc(r.dd) : ''} · ${r.who.map(w => `${esc(shortName(w.p.name))} (${esc(w.m)})`).join(', ')}`}));
@@ -345,8 +414,11 @@ function tickerItems(s, games) {
   // NFL scores for games with our starters (in play first, then finals); before kickoff, the next games
   const ours = new Set(games.flatMap(g => [g.H, g.A].flatMap(t => starters(t).map(p => LIVE.nfl && LIVE.nfl[p.pro] && LIVE.nfl[p.pro].ab))).filter(Boolean));
   const ev = LIVE.events.filter(e => ours.has(e.h) || ours.has(e.a)), on = ev.filter(e => e.state !== 'pre').sort((a, b) => (a.state === 'in' ? 0 : 1) - (b.state === 'in' ? 0 : 1));
+  const L = leaders();
+  if (L) BOARD_POS.filter(pos => L.by[pos]).forEach(pos => out.push({key: 'top' + pos, board: 1, href: '#/live',
+    html: `<b class="tkpos">${L.mode === 'pts' ? 'TOP' : 'PROJ.'} ${pos}</b>` + L.by[pos].map((x, i) => `<span class="tke"><i>${i + 1}</i>${esc(shortName(x.p.name))} <b>${f2(x.v)}</b> ${x.fa ? '<span class="fatag">FA</span>' : `<span class="sub">${esc(x.who)}${x.bn ? ' BN' : ''}</span>`}</span>`).join('')}));
+  if (!on.length) ev.filter(e => e.state === 'pre').slice(0, 4).forEach(e => out.push({key: 'k' + e.a + e.h, href: '#/live', html: `<span class="sub">Kickoff ${new Date(e.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'})}</span> ${esc(e.a)} @ ${esc(e.h)}`}));
   on.forEach(e => out.push({key: 'n' + e.a + e.h, href: '#/live', html: `<span class="nfls">${esc(e.a)} <b>${esc(e.as)}</b> · ${esc(e.h)} <b>${esc(e.hs)}</b></span> <span class="sub">${e.state === 'post' ? 'Final' : esc(clockShort(e.detail))}</span>`}));
-  if (!out.length) ev.filter(e => e.state === 'pre').slice(0, 4).forEach(e => out.push({key: 'k' + e.a + e.h, href: '#/live', html: `<span class="sub">Kickoff ${new Date(e.at).toLocaleString('en-US', {weekday: 'short', hour: 'numeric', minute: '2-digit'})}</span> ${esc(e.a)} @ ${esc(e.h)}`}));
   if (!out.length) games.forEach(g => out.push({key: 'g' + g.H.tid, href: '#/live/game/' + g.H.tid, html: `${esc(mname(mgrOf(s, g.H.tid)))} <b>${f2(g.H.pts)}</b> · ${esc(mname(mgrOf(s, g.A.tid)))} <b>${f2(g.A.pts)}</b>`}));
   return out;
 }
@@ -354,27 +426,44 @@ const flipMode = () => innerWidth < 1100 && !document.body.classList.contains('t
 function tkShow(flash) {
   const el = $('#ticker'), items = LIVE.tk || []; if (!el || el.hidden || !items.length || !flipMode()) return;
   const it = items[LIVE.tkI % items.length], win = el.querySelector('.tkwin');
-  win.innerHTML = `<a class="tk one${flash ? ' flash' : ''}" href="${it.href}">${it.html}</a>${items.length > 1 ? `<span class="tkn">${LIVE.tkI % items.length + 1}/${items.length}</span>` : ''}`;
-  win.dataset.h = '';
+  win.innerHTML = `<a class="tk one${flash ? ' flash' : ''}${it.board ? ' board' : ''}" href="${it.href}"${it.board ? ' onclick="return tkBoard()"' : ''}><span class="tkin">${it.html}</span></a>${items.length > 1 ? `<span class="tkn">${LIVE.tkI % items.length + 1}/${items.length}</span>` : ''}`;
+  win.dataset.h = ''; LIVE.tkKey = it.key + it.html;
+  // wider than the bar (a board): wait a moment, slide to its end at reading pace, wait, then the next item
+  const a = win.firstChild, inn = a.firstChild, ov = inn.scrollWidth - a.clientWidth + 12; let ms = 5000;
+  if (ov > 16 && inn.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    ms = 2600 + ov * 22; const h = 1200 / ms;
+    inn.animate([{transform: 'translateX(0)'}, {transform: 'translateX(0)', offset: h}, {transform: `translateX(${-ov}px)`, offset: 1 - h}, {transform: `translateX(${-ov}px)`}], {duration: ms, fill: 'forwards'});
+  } else if (ov > 16) a.classList.add('cut');   // no motion wanted: the item can be dragged sideways instead
+  clearTimeout(LIVE.tkTimer);
+  LIVE.tkTimer = setTimeout(function next() {
+    if (document.visibilityState !== 'visible' || !flipMode() || $('#ticker').hidden) { LIVE.tkTimer = setTimeout(next, 5000); return; }
+    if (LIVE.tk && LIVE.tk.length > 1) { LIVE.tkI++; tkShow(false); } else LIVE.tkTimer = setTimeout(next, 5000);
+  }, ms);
 }
+// a tap on a board: down to the full boards on the Live page (TV mode has none: nothing happens)
+function tkBoard() { const e = $('#ldrs'); if (e) e.scrollIntoView({behavior: 'smooth', block: 'center'}); return !e && !document.body.classList.contains('tv'); }
 function updateTicker(key) {
   let el = $('#ticker');
   const s = liveSeason(), games = key === 'live' && s ? liveGames() : [];
   const items = games.length ? tickerItems(s, games) : [];
-  if (!items.length) { if (el) el.hidden = true; document.body.classList.remove('ticking'); return; }
+  if (!items.length) { if (el) { el.hidden = true; el.querySelector('.tkwin').innerHTML = ''; } clearTimeout(LIVE.tkTimer); document.body.classList.remove('ticking'); return; }
   if (!el) { el = document.createElement('div'); el.id = 'ticker'; el.innerHTML = '<span class="tklab">BBL LIVE</span><div class="tkwin"></div>'; document.body.appendChild(el); }
   el.hidden = false; document.body.classList.add('ticking');
   // a new red zone trip or scoring play goes to the front (phones), and flashes
   const seen = LIVE.tkSeen, fresh = seen ? items.findIndex(x => x.hot && !seen.has(x.key)) : -1;
   LIVE.tkSeen = new Set(items.map(x => x.key)); LIVE.tk = items;
   el.classList.toggle('flip', flipMode());
+  const win0 = el.querySelector('.tkwin');
   if (flipMode()) {
-    if (fresh >= 0) LIVE.tkI = fresh;
-    tkShow(fresh >= 0);
-    if (!LIVE.tkTimer) LIVE.tkTimer = setInterval(() => { if (document.visibilityState === 'visible' && LIVE.tk && LIVE.tk.length > 1) { LIVE.tkI++; tkShow(false); } }, 5000);
+    // a refresh must not restart the item on show (a board would never get to its end): redraw only for
+    // something new and urgent, when nothing is showing yet, or when the item on show changed
+    const cur = win0.querySelector('.tk.one'), it = items[LIVE.tkI % items.length];
+    if (fresh >= 0) { LIVE.tkI = fresh; tkShow(true); }
+    else if (!cur || LIVE.tkKey !== it.key + it.html) tkShow(false);
     return;
   }
-  const html = `<div class="tkrun" style="--dur:${Math.max(25, items.length * 7)}s">${[0, 1].map(() => items.map(x => `<a class="tk${x.hot ? ' hot' : ''}" href="${x.href}">${x.html}</a>`).join('')).join('')}</div>`;
+  clearTimeout(LIVE.tkTimer);
+  const html = `<div class="tkrun" style="--dur:${Math.max(25, items.reduce((q, x) => q + (x.board ? 22 : 7), 0))}s">${[0, 1].map(() => items.map(x => `<a class="tk${x.hot ? ' hot' : ''}${x.board ? ' board' : ''}" href="${x.href}"${x.board ? ' onclick="return tkBoard()"' : ''}>${x.html}</a>`).join('')).join('')}</div>`;
   const win = el.querySelector('.tkwin'); if (win.dataset.h === html) return;   // unchanged: keep scrolling where it is
   // new numbers: swap the text but carry on from the same point of the loop, so the end of the bar is reached too
   let at = 0; try { const o = win.querySelector('.tkrun'), an = o && o.getAnimations()[0], tm = an && an.effect.getComputedTiming(); if (tm && tm.progress != null) at = tm.progress; } catch (e) {}
@@ -417,11 +506,11 @@ function pStatus0(p, short) {
 }
 const liveTag = g => liveOver(g) ? 'Final' : liveStarted(g) ? '<span class="lv"><i class="ldot"></i>Live</span>' : 'Not started';
 // a short "as of" for live numbers shown away from the Live page (Home, team pages, previews)
-const liveStamp = () => LIVE.at && liveSeason() ? `Live from ESPN as of ${new Date(LIVE.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}. ` : '';
+const liveStamp = () => LIVE.at && liveSeason() ? `${LIVE.err ? 'ESPN is not answering: live numbers' : 'Live from ESPN'} as of ${new Date(LIVE.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}. ` : '';
 function liveUpdated() {
   if (!liveSeason()) return '';
   const every = pollEvery(), when = every < 60e3 ? Math.round(every / 1000) + ' seconds' : every === 60e3 ? 'minute' : Math.round(every / 60e3) + ' minutes';
-  if (LIVE.at) return `Updated ${new Date(LIVE.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit', second: '2-digit'})} from ESPN · refreshes every ${when}${saver() ? ' (data saver)' : ''}`;
+  if (LIVE.at) return `${LIVE.err ? 'ESPN is not answering. Last update' : 'Updated'} ${new Date(LIVE.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit', second: '2-digit'})} from ESPN · refreshes every ${when}${saver() ? ' (data saver)' : ''}`;
   return `${LIVE.err ? LIVE.err + '. ' : ''}Showing the scores saved at the last site build${D.builtAt ? ' (' + new Date(D.builtAt).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) + ')' : ''}. Tap Sync for the newest.`;
 }
 function liveCard(s, g, big) {
@@ -462,11 +551,11 @@ function sweatList(s, games) {
   const me = mgrOf(s, g.H.tid) === m ? g.H : g.A, op = me === g.H ? g.A : g.H, wc = liveChance(g), mine = wc == null ? null : me === g.H ? wc : 1 - wc;
   const st = starters(me), group = k => st.filter(p => (pState(p) === 'none' ? (p.pts ? 'in' : 'pre') : pState(p)) === k);
   const pre = group('pre').sort((a, b) => String((pGame(a) || {}).at).localeCompare(String((pGame(b) || {}).at))), now = group('in'), done = group('post').concat(group('bye'));
-  const left = st.reduce((q, p) => q + pLeft(p), 0), opFinal = op.proj != null ? op.proj : op.pts, need = opFinal - me.pts;
+  const left = st.reduce((q, p) => q + pLeft(p), 0), opFinal = op.proj != null ? op.proj : op.pts, need = opFinal - me.pts, myFinal = me.proj != null ? me.proj : me.pts + left;
   const row = p => `<div class="sw-p"><span class="slot">${SLOTN[p.slot] || '?'}</span><span class="sw-n"><b>${esc(shortName(p.name))}</b><span class="sub">${pStatus(p, true) || esc(p.pos)}${pState(p) === 'pre' && pGame(p).wx ? ' · ' + esc(pGame(p).wx) : ''}</span></span><span class="sw-v"><b>${f2(p.pts)}</b>${p.proj != null ? `<small>proj. ${f2(p.proj)}</small>` : ''}</span></div>`;
   const col = (title, list) => list.length ? `<div class="sw-c"><h3>${title} <span class="sub">${list.length}</span></h3>${list.map(row).join('')}</div>` : '';
   const verdict = liveOver(g) ? (me.pts > op.pts ? 'You won.' : me.pts < op.pts ? 'You lost.' : 'A tie.')
-    : need <= 0 ? `You are on pace to win by ${f2(-need)}.` : `You need ${f2(need)} more to catch ${esc(mname(mgrOf(s, op.tid)))}'s projection; your players left are projected for ${f2(left)}.`;
+    : myFinal >= opFinal ? `You are on pace to win by ${f2(myFinal - opFinal)}.` : `You need ${f2(need)} more to catch ${esc(mname(mgrOf(s, op.tid)))}'s projection; your players left are projected for ${f2(left)}.`;
   return `<div class="sweat"><div class="sw-h"><span><span class="k">Your sweat list</span><b>${esc(team(s, me.tid).name)} ${f2(me.pts)} – ${f2(op.pts)} ${esc(team(s, op.tid).name)}</b><span class="sub">${verdict}</span></span>${mine != null && !liveOver(g) ? `<span class="sw-pct${mine >= 0.5 ? ' pos' : ''}">${Math.round(mine * 100)}%<small>to win</small></span>` : ''}</div>
     <div class="sw-cols">${col('Playing now', now)}${col('Still to play', pre)}${col('Done', done)}</div>
     <a class="pvgo" href="#/live/game/${g.H.tid}">Full box score →</a></div>`;
@@ -493,6 +582,7 @@ function livePage() {
     `${keys.map(([, l]) => l).join(' and ')} chances as the scores stand, from our season simulation: every combination of this week's results, weighed by the live win chances (teams on a bye move too, since today decides who they meet next). ▲▼ = change in points since the last site build.`) : ''}
   ${top.length ? sec('Top performers right now', topList(s, top)) : ''}
   </div>
+  ${leaderBoards(s)}
   <p class="note">Live points and projections are ESPN's. Win chance is ours: 4,000 simulations of the players still to play (no negative games for running backs and receivers), with the spread real scores show around ESPN's projection (±${Math.round((X.projSpread || {}).sd || 0)} points a team).</p>
   ${sweatList(s, games)}`;
 }

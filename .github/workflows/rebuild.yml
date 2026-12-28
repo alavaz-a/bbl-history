@@ -9,6 +9,8 @@ on:
     - cron: "*/30 0-5 * 9-12,1 1"     # Sunday night games (early Monday UTC)
     - cron: "*/30 0-5 * 9-12,1 2"     # Monday night
     - cron: "*/30 0-5 * 9-12,1 5"     # Thursday night
+    - cron: "*/30 13-16 * 9-12,1 0"   # Sunday morning games abroad
+    - cron: "*/30 17-23 * 11,12 4,5"  # Thanksgiving, Black Friday and Christmas-week day games
     - cron: "0 18-23 * 12,1 6"        # late-season Saturday games, hourly
     - cron: "0 0-5 * 12,1 0"
   workflow_dispatch:        # "Run workflow" button on the Actions tab
@@ -61,7 +63,9 @@ jobs:
         env:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
-        run: python3 espn_league_backup.py 642523760 --strict
+        # --season-endpoint: ESPN's other (league history) address answers for a past season with the
+        # end-of-season roster in every week, which would wipe that season's lineups from the site
+        run: python3 espn_league_backup.py 642523760 --strict --season-endpoint
 
       # Each week's top scorers, for the free agents on the Players page. Finished weeks are saved in
       # this repo (free_agents/); only the newest two weeks are read again. Not essential: never blocks.
@@ -80,6 +84,10 @@ jobs:
       - name: Decide whether to publish
         id: go
         run: |
+          if [ "${{ steps.download.outcome }}" != "success" ] && [ "${{ inputs.use_saved }}" = "true" ]; then
+            # a download that failed partway has already replaced some files: go back to the saved copy, whole
+            git -C backups checkout -- . && git -C backups clean -fdq
+          fi
           if [ "${{ steps.download.outcome }}" = "success" ] || [ "${{ inputs.use_saved }}" = "true" ]; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else

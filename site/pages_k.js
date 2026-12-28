@@ -21,8 +21,8 @@ function scoutData(s) {
   return _scout[s.year] = {by: out, n: tids.length};
 }
 const ratePill = r => { const [w, c] = rateWord(r); return `<span class="pill ${c}">${w}</span>`; };
-// a player's average over their last few scored weeks of the season (started or benched)
-function recentAvg(s, pi, n = 4) { const w = (playerWeeks()[pi] || []).filter(z => z.s === s && z.pts != null).slice(-n); return w.length ? w.reduce((a, z) => a + z.pts, 0) / w.length : null; }
+// a player's average over their last few weeks played that season (started or benched; weeks on IR, or with no stat line and no points, are not games)
+function recentAvg(s, pi, n = 4) { const w = (playerWeeks()[pi] || []).filter(z => z.s === s && z.pts != null && z.slot !== 21 && (z.pts || z.line)).slice(-n); return w.length ? w.reduce((a, z) => a + z.pts, 0) / w.length : null; }
 // short strip for the team page
 function scoutStrip(s, tid) {
   const D = scoutData(s).by[tid]; if (!D) return '';

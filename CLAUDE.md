@@ -160,6 +160,13 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    Player pages: `nflStats(pi)` from `season.nfl` (ESPN whole-season totals per rostered player; ids in NFL_STATS).
    Team pages: `teamWeek(s, tid)` (pages_a.js) = this week's lineup ESPN-app style, starters + bench, points and
    proj. (live from LIVE.games, else s.preview, which ESPN moves to next week on Tuesday; `myWeek` is the home card).
+   Top 5 boards (2026-12-27, pages_l.js): `leaders()` = this week's five best at each position from every league
+   roster (bench tagged BN, bye teams from `LIVE.idle`) plus free agents (tagged FA) from `faFetch()`: six small
+   kona_player_info requests (~95 KB together), only on the Live tab/TV mode once a game has kicked off, every 5 min
+   at most (15 with data saver), at once when an NFL game starts/ends or on Sync. Before the first kickoff: top
+   projections on rosters. Shown as bar items (`board: 1`; on phones `tkShow` slides a wide item and times the
+   next flip itself) and as `leaderBoards()` on the Live page (`#ldrs`). `liveFixture(F)` loads a saved answer
+   ({league, nfl, fa}) for tests and screenshots.
    Navigation groups (2026-12-23): `SECTIONS` rows are [link, icon, title, group]; `navGroups(one, head)` draws them
    with a `.navh` heading per group in the sidebar, the phone menu and Home's Explore.
    Free agents (2026-12-23): `fetch_free_agents.py` saves each week's 300 top scorers in the league's scoring to
@@ -199,7 +206,8 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
 Runs daily 11:00 UTC, on push to main, and by hand; it runs tests/data_test.py, tests/route_test.py, tests/scroll_test.py, tests/live_test.py, tests/desktop_test.py and tests/gate_test.py before deploying. It checks out the private repo with a
 read-only deploy key (secret BACKUP_DEPLOY_KEY) and downloads the new league from ESPN with no
 cookies (the league is meant to be "viewable to public"), or with secrets ESPN_S2 / ESPN_SWID if
-set. The download runs with `--strict`; if it fails nothing is published (the saved copy is an old
+set. The download runs with `--strict --season-endpoint` (never ESPN's history address: for a past season it
+returns end-of-season rosters in every week, and data_test.py fails a played game with no lineup); if it fails nothing is published (the saved copy is an old
 snapshot and would roll the site back) and a "check" job fails the run so GitHub emails the owner
 (daily, push and manual runs). A manual run with `use_saved` publishes from the saved copy anyway.
 Pushes and game-day runs call route_test.py with `--quick` (one in 12 linked player-week pages);

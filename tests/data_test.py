@@ -36,6 +36,9 @@ for s in D["seasons"]:
         wks = s["periodWeeks"].get(str(g["p"]), [g["p"]])
         for tid, score in ((g["h"], g["hs"]), (g["a"], g["as_"])):
             rows = [r for w in wks for r in s["lineups"].get(str(w), {}).get(str(tid), [])]
+            # no lineups for a played game = the backup lost its weekly rosters (ESPN's history address
+            # returns end-of-season rosters): never publish that
+            check(bool(rows) and s.get("realLineups"), f"{y} period {g['p']} {T[tid]['name']}: no weekly lineup for a played game")
             if rows:
                 tot = sum(r[2] or 0 for r in rows if r[1] not in (20, 21))
                 check(near(tot, score, 0.15), f"{y} period {g['p']} {T[tid]['name']}: starters {tot:.2f} vs score {score}")

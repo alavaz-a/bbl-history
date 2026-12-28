@@ -12,7 +12,7 @@ HARNESS = r"""
 <script>
 (() => {   // own scope: the site's code already has globals such as done and out
 window.__LIVE_NET = true;
-const FIX = __FIX__, calls = {status: 0, nfl: 0, league: 0}, out = [];
+const FIX = __FIX__, calls = {status: 0, nfl: 0, league: 0, fa: 0}, out = [];
 let mode = 'live', week = FIX.league.status.currentMatchupPeriod;
 const nflAll = st => ({events: FIX.nfl.events.map(e => { const c = JSON.parse(JSON.stringify(e)); c.competitions[0].status.type.state = st; return c; })});
 window.fetch = async (url, opt) => {
@@ -22,6 +22,7 @@ window.fetch = async (url, opt) => {
   if (/version\.txt/.test(u)) return {ok: false, status: 404, text: async () => ''};
   if (/view=mStatus/.test(u)) { calls.status++; return ok({status: {currentMatchupPeriod: week}, scoringPeriodId: week}); }
   if (/nfl\/scoreboard/.test(u)) { calls.nfl++; return ok(mode === 'quiet' ? nflAll('post') : FIX.nfl); }
+  if (/kona_player_info/.test(u)) { calls.fa++; const sl = JSON.parse(opt.headers['x-fantasy-filter']).players.filterSlotIds.value[0]; return ok(FIX.fa[[0, 2, 4, 6, 17, 16].indexOf(sl)]); }
   if (/leagues\//.test(u)) { calls.league++; const f = JSON.parse(opt.headers['x-fantasy-filter']).schedule.filterMatchupPeriodIds.value[0];
     const lg = JSON.parse(JSON.stringify(FIX.league)); lg.schedule = lg.schedule.map(m => Object.assign(m, {matchupPeriodId: f})); return ok(lg); }   // the same games, as the week asked for
   throw new Error('unexpected ' + u);
@@ -50,6 +51,24 @@ setTimeout(async () => { try {
     ['43', '53'].forEach(k => { st.stats[k] = (st.stats[k] || 0) + 1; }); st.stats['42'] = (st.stats['42'] || 0) + 35;
     await liveFetch(true);
     check('a scoring play says what happened (' + ((LIVE.plays[0] || {}).why || 'nothing') + ')', /receiving touchdown/.test((LIVE.plays[0] || {}).why || '') && /35-yard catch/.test(LIVE.plays[0].why)); }
+  { check('away from the Live page no free agents are downloaded', calls.fa === 0);
+    render.route = '#/live'; render(); const lgB = calls.league;
+    await liveFetch(true);
+    check('on the Live page the free agents come with the league (6 small requests)', calls.fa === 6 && calls.league === lgB + 1 && LIVE.fa && LIVE.fa.list.length > 20);
+    await liveFetch(); await liveFetch();
+    check('and are not downloaded again while they are fresh', calls.fa === 6);
+    const L = leaders(), rows = L ? Object.values(L.by).flat() : [], ids = rows.map(x => x.p.id);
+    const onRoster = new Set(LIVE.games.flatMap(g => [g.H, g.A]).concat(LIVE.idle).flatMap(t => t.ros.map(p => p.id)));
+    check('Top 5 boards: six positions, five each, highest first', !!L && L.mode === 'pts' && BOARD_POS.every(k => L.by[k] && L.by[k].length === 5 && L.by[k].every((x, i, a) => !i || a[i - 1].v >= x.v)));
+    check('boards: nobody twice, free agents tagged, rostered players never tagged FA', new Set(ids).size === ids.length && rows.some(x => x.fa) && rows.every(x => !!x.fa === !onRoster.has(x.p.id)) && rows.filter(x => !x.fa).every(x => x.who));
+    const tk = tickerItems(liveSeason(), liveGames()).filter(x => x.board);
+    check('the bar carries one board per position, free agents marked FA', tk.length === 6 && tk.some(x => /class="fatag">FA</.test(x.html)));
+    render();
+    check('the Live page shows the boards', document.querySelectorAll('#ldrs .ldb').length === 6 && document.querySelectorAll('#ldrs .fatag').length > 0);
+    if (flipMode()) { LIVE.tkI = LIVE.tk.findIndex(x => x.board); tkShow(false); const inn = document.querySelector('#ticker .tk.one.board .tkin');
+      check('phone bar: a board wider than the bar slides to its end', !!inn && inn.scrollWidth > inn.parentNode.clientWidth && inn.getAnimations().length === 1); }
+    LIVE.fa = null; check('without free agents the boards still fill from league rosters', BOARD_POS.every(k => (leaders().by[k] || []).length > 0) && Object.values(leaders().by).flat().every(x => !x.fa));
+    render.route = '#/'; render(); }
   const beforeWeek = calls.league; week++; await liveFetch();
   check('a new week is picked up', calls.league === beforeWeek + 1 && LIVE.games.length > 0 && LIVE.games.every(g => g.p === week));
   mode = 'down'; ok = await liveFetch(true);
@@ -76,7 +95,7 @@ def main():
     page = site.read_text().replace("</body>", HARNESS.replace("__FIX__", fix) + "</body>")
     tmp = Path(tempfile.mkdtemp(prefix="bbllive")); (tmp / "index.html").write_text(page)
     extra = ["--no-sandbox"] if sys.platform.startswith("linux") else []
-    dom = subprocess.run([CHROME, *extra, "--headless=new", "--disable-gpu", "--blink-settings=imagesEnabled=false", "--virtual-time-budget=60000",
+    dom = subprocess.run([CHROME, *extra, "--headless=new", "--disable-gpu", "--blink-settings=imagesEnabled=false", "--window-size=390,844", "--virtual-time-budget=60000",
                           "--dump-dom", f"file://{tmp}/index.html"], capture_output=True, text=True, timeout=300).stdout
     m = re.search(r'<pre id="RESULT">(.*?)</pre>', dom, re.S)
     if not m: print("NO RESULT (page crashed?)"); sys.exit(2)

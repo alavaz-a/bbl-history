@@ -70,7 +70,7 @@ setTimeout(() => {
       window.__NEWS_FIXTURE = {articles: [{headline: 'Test story one', description: 'About a league player.', published: new Date().toISOString(), links: {web: {href: 'https://www.espn.com/'}}, images: [], categories: ids.map(id => ({type: 'athlete', athleteId: +id}))},
         {headline: 'Test story two', description: '', published: new Date(Date.now() - 3 * 3600e3).toISOString(), links: {web: {href: 'javascript:alert(1)'}}, images: [{url: 'http://x/y.jpg'}], categories: []}]};
       NEWS.items = null; loadNews(true); continue; }
-    if (r === '@live') { if (window.__LIVE_FIX) { liveApply(__LIVE_FIX.league, __LIVE_FIX.nfl); liveR().forEach(x => routes.push(x)); } continue; }
+    if (r === '@live') { if (window.__LIVE_FIX) { liveFixture(__LIVE_FIX); liveR().forEach(x => routes.push(x)); } continue; }
     window.__err = [];
     // Not history.replaceState: Chrome ignores those after ~200 in a row, which silently re-tests one page.
     render.route = r;

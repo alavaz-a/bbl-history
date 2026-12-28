@@ -22,8 +22,8 @@ PAGES.home = view => {
   ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v, false)) : ''}
   ${oddsSection(cur)}
   </div>
-  ${ups.length ? sec(`Up next: ${periodLabel(cur, nextP, ups[0].tier)}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? (typeof liveStamp === 'function' ? liveStamp() : '') + oddsNote() : '') : ''}
-  ${wk.length ? sec(`${periodLabel(cur, lastP, wk[0].tier)} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
+  ${ups.length ? sec(`${ups.some(u => u.hl != null || u.al != null) ? 'In play' : 'Up next'}: ${periodLabel(cur, nextP, tierOf(ups))}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? (typeof liveStamp === 'function' ? liveStamp() : '') + oddsNote() : '') : ''}
+  ${wk.length ? sec(`${periodLabel(cur, lastP, tierOf(wk))} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
     `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier, g) : '')).join('')}</div><div class="row"><button type="button" class="btn" onclick="openChat(${cur.year}, ${lastP})">Group chat recap</button></div>`) : ''}
   <div class="two">
   ${sec(`${cur.year} standings <a class="more" href="#/season/${cur.year}">Season →</a>`, table(
@@ -252,7 +252,7 @@ PAGES.team = (y, tid) => {
   const pos = x.posRoom[tid] || {};
   const E = t.x || {}, ES = E.stats || {}, sum = ids => ids.reduce((a, k) => a + (ES[k] || 0), 0);
   const streak = E.streak && E.streak[1] ? `${E.streak[0] === 'WIN' ? 'Won' : E.streak[0] === 'LOSS' ? 'Lost' : 'Tied'} ${E.streak[1]}` : '';
-  const espn = `<div class="list">${fact('Home / away record', E.home ? `${rec(...E.home)} home · ${rec(...E.away)} away` : '')}${fact(s.champ ? 'Streak to end the regular season' : 'Current streak', streak)}${!s.champ ? fact('Playoff status', CLINCH[E.clinch] || '') : ''}
+  const espn = `<div class="list">${fact('Home / away record', E.home ? `${rec(...E.home)} home · ${rec(...E.away)} away` : '')}${fact(s.regDone ? 'Streak to end the regular season' : 'Current streak', streak)}${!s.champ ? fact('Playoff status', CLINCH[E.clinch] || '') : ''}
     ${fact("ESPN's draft-day projection", E.proj0 ? ord(E.proj0) + ' place' : '')}${!s.champ ? fact("ESPN's projection now", E.proj ? ord(E.proj) + ' place' : '') + fact('Waiver order', E.waiver ? ord(E.waiver) : '') : ''}
     ${!s.champ && E.sim ? fact("ESPN's playoff chance", pct0(E.sim.po)) + (E.sim.w != null ? fact("ESPN's projected record", rec(E.sim.w, E.sim.l)) : '') : ''}
     ${fact('Pickups / drops', `${t.tc.adds} / ${t.tc.drops}`)}${fact('Trades', t.tc.trades)}${fact('Lineup changes', t.tc.moves)}${fact('Moves to injured reserve', t.tc.ir)}</div>`;

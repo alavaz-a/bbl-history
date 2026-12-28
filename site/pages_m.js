@@ -7,7 +7,16 @@ const RIV_A = ['Grudge', 'Beef', 'Bad Blood', 'Petty', 'Spite', 'Salt', 'Smoke',
 const RIV_B = ['Bowl', 'Cup', 'Classic', 'Showdown', 'Series', 'Derby', 'Brawl', 'Invitational', 'Throwdown', 'Rumble'];
 const hashStr = str => [...String(str)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);   // a fixed number from a text, for the names
 const rivKey = (a, b) => a < b ? [a, b] : [b, a];
-function rivName(a, b) { const [x, y] = rivKey(a, b), h = hashStr(x + '|' + y); return `The ${RIV_A[h % RIV_A.length]} ${RIV_B[(h >>> 5) % RIV_B.length]}`; }
+// every pair gets its own name: the one its ids hash to, or the next free combination when another pair has it
+let _rivN = null;
+function rivName(a, b) {
+  if (!_rivN) { _rivN = {}; const used = new Set(), ids = mids.slice().sort(), nA = RIV_A.length, nB = RIV_B.length;
+    ids.forEach((x, i) => ids.slice(i + 1).forEach(y => { const h = hashStr(x + '|' + y); let nm = '';
+      for (let k = 0; k < nA * nB; k++) { nm = `The ${RIV_A[(h + k) % nA]} ${RIV_B[((h >>> 5) + Math.floor(k / nA)) % nB]}`; if (!used.has(nm)) break; }
+      used.add(nm); _rivN[x + '|' + y] = nm; })); }
+  const [x, y] = rivKey(a, b), h = hashStr(x + '|' + y);
+  return _rivN[x + '|' + y] || `The ${RIV_A[h % RIV_A.length]} ${RIV_B[(h >>> 5) % RIV_B.length]}`;
+}
 const BEEF = [[80, 'Blood feud'], [65, 'Heated'], [50, 'Simmering'], [35, 'Warm'], [0, 'Lukewarm']];
 const beefWord = v => BEEF.find(([k]) => v >= k)[1];
 function rivalry(a, b) {
@@ -56,13 +65,13 @@ function rivalryPage(a, b) {
   const best = (list, f) => list.slice().sort(f)[0];
   const aBig = best(g.filter(x => x[4] === 'W'), (x, y) => marg(y) - marg(x)), bBig = best(g.filter(x => x[4] === 'L'), (x, y) => marg(x) - marg(y)), close = best(g, (x, y) => Math.abs(marg(x)) - Math.abs(marg(y)));
   const line = (label, x) => { if (!x) return ''; const gm = rivGame(a, b, x), tag = gm ? 'a' : 'div';
-    return `<${tag} class="li${gm ? ' gl' : ''}"${gm ? ` href="${gameLink(gm)}"` : ''}><span class="k">${label}</span><span>${x[0]} ${gameWhen(SY(x[0]), x[1], x[5])}: <b>${f2(x[2])}–${f2(x[3])}</b></span></${tag}>`; };
+    return `<${tag} class="li${gm ? ' gl' : ''}"${gm ? ` href="${gameLink(gm)}"` : ''}><span class="k">${label}</span><span>${x[0]} ${gameWhen(SY(x[0]), x[1], x[5])}: <b>${f2(Math.max(x[2], x[3]))}–${f2(Math.min(x[2], x[3]))}</b></span></${tag}>`; };   // winner's score first, as in Every meeting
   const s = latest, next = (s.upcoming || []).find(u => { const hm = mgrOf(s, u.h), am = mgrOf(s, u.a); return (hm === a && am === b) || (hm === b && am === a); });
   const nextP = next && Math.min(...s.upcoming.map(u => u.p)) === next.p;
   const P = v.parts, comp = [['Meetings', P.meet, 30], ['Even series', P.bal, 25], ['Close games', P.close, 15], ['Playoff meetings', P.po, 15], ['Lead changes', P.flips, 10], ['Played this season', P.now, 5]];
   const timeline = g.slice().reverse().map(x => { const gm = rivGame(a, b, x), w = x[4] === 'W' ? a : x[4] === 'L' ? b : null, tag = gm ? 'a' : 'div';
     return `<${tag} class="li${gm ? ' gl' : ''}"${gm ? ` href="${gameLink(gm)}"` : ''}><span>${x[0]} · ${gameWhen(SY(x[0]), x[1], x[5])}${x[5] === 'WINNERS_BRACKET' ? ' ' + pill('playoffs', 'good') : ''}</span><span>${w ? `<b>${esc(mname(w))}</b> ` : 'Tie '}${f2(Math.max(x[2], x[3]))}–${f2(Math.min(x[2], x[3]))}</span></${tag}>`; }).join('');
-  const chart = g.length > 1 ? lineChart([{label: `${mname(a)} wins minus ${mname(b)} wins`, short: mname(a), color: mcolor(a), pts: v.path.map((d, i) => [i, d])}], g.map(x => `'${String(x[0]).slice(2)} ${x[5] === 'NONE' || !x[5] ? 'W' + x[1] : 'PO'}`), {xtitle: i => `${g[i][0]} · ${gameWhen(SY(g[i][0]), g[i][1], g[i][5])}`}) : '';
+  const chart = g.length > 1 ? lineChart([{label: `${mname(a)} wins minus ${mname(b)} wins`, short: mname(a), color: mcolor(a), pts: v.path.map((d, i) => [i, d])}], g.map(x => `'${String(x[0]).slice(2)} ${x[5] === 'NONE' || !x[5] ? 'W' + x[1] : x[5] === 'LOSERS_CONSOLATION_LADDER' ? 'TB' : 'PO'}`), {xtitle: i => `${g[i][0]} · ${gameWhen(SY(g[i][0]), g[i][1], g[i][5])}`}) : '';
   return `<div class="tagline">${esc(mname(a))} vs ${esc(mname(b))}</div>${head}${pick}
   <div class="mhead"><a class="mh${r.w > r.l ? ' w' : ''}" href="#/manager/${a}">${mlogo(a, 54)}<b>${esc(mname(a))}</b><span class="big">${r.w}</span></a><span class="vs">vs</span><a class="mh${r.l > r.w ? ' w' : ''}" href="#/manager/${b}">${mlogo(b, 54)}<b>${esc(mname(b))}</b><span class="big">${r.l}</span></a></div>
   <div class="box beefbox"><div class="row"><b>Beef meter: ${v.beef} · ${beefWord(v.beef)}</b></div>${beefBar(v.beef, true)}
