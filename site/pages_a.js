@@ -4,6 +4,7 @@ PAGES.home = view => {
   const cur = latest, cx = XS(cur.year);
   const champs = S.slice().reverse().map(s => {
     const A = XS(s.year).awards;
+    if (A.champ != null && s === cur && s.champ) return '';   // the season just finished has the big card above
     if (A.champ != null) return `<a class="champ" href="#/season/${s.year}">${tlogo(s, A.champ, 46)}<div><div class="yr">${s.year} champion</div><div class="cn">${esc(team(s, A.champ).name)}</div><div class="sub">${esc(mname(mgrOf(s, A.champ)))}</div></div></a>`;
     if (!hasGames(s)) return `<a class="champ live" href="#/season/${s.year}"><div><div class="yr">${s.year} · not started yet</div><div class="cn">${s.picks.length ? 'Draft is in' : 'New season'}</div><div class="sub">${plural(s.teams.length, 'team')} · ${s.playoffTeams} playoff spots</div></div></a>`;
     return `<a class="champ live" href="#/season/${s.year}">${A.regChamp != null ? tlogo(s, A.regChamp, 46) : ''}<div><div class="yr">${s.year} · ${s.regDone ? 'playoffs under way' : 'in progress'}</div><div class="cn">${A.regChamp != null ? esc(team(s, A.regChamp).name) : ''}</div><div class="sub">${s.regDone ? 'Top seed' : 'Leader'}</div></div></a>`;
@@ -16,7 +17,7 @@ PAGES.home = view => {
   const nextP = Math.min(...(cur.upcoming || []).map(u => u.p)), ups = (cur.upcoming || []).filter(u => u.p === nextP);
   const act = X.feed.filter(f => f.y === X.feed[0].y && f.wk === X.feed[0].wk);   // newest week only
   return `
-  ${a2hsTip()}${typeof liveBanner === 'function' ? liveBanner() : ''}${render.me ? myWeek(cur) : ''}<div class="champs">${champs}</div>
+  ${typeof liveBanner === 'function' ? liveBanner() : ''}${render.me ? myWeek(cur) : ''}${cur.champ ? champHero(cur) : ''}<div class="champs">${champs}</div>
   ${render.me ? '' : myWeek(cur)}
   <div class="dk2">
   ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v, false)) : ''}
@@ -152,8 +153,10 @@ function seasonOverview(s, mockTid) {
   const viaRanks = showMove && s.teams.every(t => rankAt(t.id, lastWk) != null && rankAt(t.id, lastWk - 1) != null);
   const nowP = !showMove ? [] : viaRanks ? s.teams.slice().sort((a, b) => rankAt(a.id, lastWk) - rankAt(b.id, lastWk)).map(t => t.id) : placeAt(lastWk);
   const prevP = !showMove ? [] : viaRanks ? s.teams.slice().sort((a, b) => rankAt(a.id, lastWk - 1) - rankAt(b.id, lastWk - 1)).map(t => t.id) : placeAt(lastWk - 1);
-  const lastP = Math.max(0, ...G.filter(g => g.s === s).map(g => g.p)) + 1;   // the streak a team is on now, playoff and Toilet Bowl games included: the same number every page shows
-  const cols = [{t: s.champ ? 'Finish' : 'Seed'}].concat(showMove ? [{t: 'Move'}] : []).concat([{t: 'Team', l: 1}, {t: 'Record'}, {t: 'Streak'}, {t: 'Points for'}, {t: 'Points against'}, {t: 'All-play'}, {t: 'Score'}, {t: 'Luck'}, {t: 'Points by week', l: 1}]).concat(s.champ ? [{t: 'Seed'}] : clinched ? [{t: 'Playoffs', l: 1, def: false}] : []);
+  // the standings are a regular-season table (record, points, all-play), so the streak stops there too:
+  // the owner found a Toilet Bowl win showing as W1 beside a 5–9 record confusing. Team pages and Gamecenter show today's streak.
+  const lastP = Math.min(s.regPeriods, Math.max(0, ...G.filter(g => g.s === s).map(g => g.p))) + 1;
+  const cols = [{t: s.champ ? 'Finish' : 'Seed'}].concat(showMove ? [{t: 'Move'}] : []).concat([{t: 'Team', l: 1}, {t: 'Record'}, {t: 'Streak', def: 'Wins or losses in a row in the regular season. Playoff and Toilet Bowl games are not counted here.'}, {t: 'Points for'}, {t: 'Points against'}, {t: 'All-play'}, {t: 'Score'}, {t: 'Luck'}, {t: 'Points by week', l: 1}]).concat(s.champ ? [{t: 'Seed'}] : clinched ? [{t: 'Playoffs', l: 1, def: false}] : []);
   const standings = table(cols,
     ord_.map(t => [(s.champ ? t.rank : t.seed) || '–'].concat(showMove ? [{h: moveTag(prevP.indexOf(t.id) - nowP.indexOf(t.id)), v: prevP.indexOf(t.id) - nowP.indexOf(t.id)}] : []).concat([tchip(s, t.id), rec(t.w, t.l, t.t), {h: streakTag(teamStreak(s, t.id, lastP))}, f2(t.pf), f2(t.pa), rec(T(t.id).apW, T(t.id).apL, T(t.id).apT), T(t.id).score, {h: `<span class="${T(t.id).luck > 0 ? 'pos' : 'negc'}">${sgn(T(t.id).luck)}</span>`, v: T(t.id).luck},
       {h: spark((x.tw[t.id] || []).map(z => z.pts), mcolor(t.owner))}]).concat(s.champ ? [t.seed || '–'] : clinched ? [clinchPill(t)] : [])), {phoneHide: [cols.findIndex(c => c.t === 'Points by week')]});

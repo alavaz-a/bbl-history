@@ -2,6 +2,11 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-27', [
+    'Hall of Champions: the road to the title is now a path, round by round, with the opponent, both scores and the margin, ending at the trophy.',
+    'When a season ends, Home opens with that season\'s champion until the next season starts.',
+    'Season standings: the Streak column now counts regular-season games only, like the rest of that table (a Toilet Bowl win no longer shows as W1 beside a 5–9 record). Team pages and Gamecenter still show the current streak.',
+    'The "add to Home Screen" tip was showing twice on iPhones; it is back to one small line at the bottom of Home.',
+    'Awards now has four tabs: Season, Playoffs, Toilet Bowl and Postseason. Toilet Bowl has its own winner, MVP, scores and games; Postseason counts every game after the regular season together, so the most postseason points can come from a Toilet Bowl team. Season awards adds the Regular-season loser.',
     'Season awards has a Playoffs tab: playoff MVP, best playoff game, the no-show, most and fewest playoff points, biggest upset, Cinderella, the biggest playoff fraud, lucky to be here, best score in a loss, the game lost on the bench, Toilet Bowl highs and lows, and a playoff all-league team.',
     'Tap any award, season or playoff, to see the full ranking for it in a small window: every team for team awards, the top dozen for players and games. Tap a row to open that team, player or box score.',
     'The fraud and luck awards are scores out of 100 built from several things (scoring collapse, losing to a lower seed or after a bye, cheap wins, an opponent\'s bad week, losing as the favorite, a lucky regular season, points left on the bench, a blowout exit); the ranking lists each team\'s reasons.',

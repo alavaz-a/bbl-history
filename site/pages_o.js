@@ -53,6 +53,7 @@ function seasonAwards(s) {
     awCard('unlucky', 'Unluckiest', byT(id => T(id).luck, id => sgn(T(id).luck) + ' wins', id => `${rec(T(id).w, T(id).l, T(id).t)}, expected ${f1(T(id).expW)} wins`, true), {title: 'Luck: wins below expectation'}),
     awCard('sos', 'Hardest schedule', byT(id => T(id).sos, id => f2(T(id).sos), () => 'opponents\' average score'), {title: 'Strength of schedule'}),
     awCard('bench', 'Most points left on the bench', byT(id => T(id).optMissed || 0, id => f2(T(id).optMissed), () => 'short of perfect lineups'), {title: 'Points left on the bench'}),
+    awCard('reglast', 'Regular-season loser', byT(id => T(id).w + T(id).t / 2 + T(id).pf / 1e5, id => rec(T(id).w, T(id).l, T(id).t), id => f2(T(id).pf) + ' points', true), {lead: A.regLast, title: 'Regular-season records, from the bottom', note: 'Last place when the regular season ended, before the Toilet Bowl.'}),
     s.champ && A.last != null ? awCard('loser', `${skull()} Fantasy Loser`, final.slice().reverse().map((r, i) => i ? r : {...r, sub: r.sub + (punishment(y) ? ' · ' + esc(punishment(y)) : '')}), {title: 'Final standings, from the bottom', lead: A.last, card: w => w.sub}) : '',
   ].join('');
   // players
@@ -137,83 +138,98 @@ function fraudFile(s) {
     return {q, tid: q.tid, score, luck, earned: cap(cheap, 20) + cap(gift, 10), why: top(why), luckWhy: top(luckWhy), why1: top(why).split('; ')[0] || '', luck1: top(luckWhy).split('; ')[0] || ''};
   });
 }
-function playoffAwards(s) {
-  const y = s.year, x = XS(y), A = x.awards || {}, who = tid => esc(mname(mgrOf(s, tid)));
-  const all = G.filter(g => g.s === s && !g.reg), wb = all.filter(g => g.tier === 'WINNERS_BRACKET'), tb = all.filter(g => g.tier === 'LOSERS_CONSOLATION_LADDER');
-  if (!all.length) return `<p class="lede">${s.regDone ? `No ${y} playoff game has finished yet. Awards show here as the rounds are played.` : `The ${y} playoffs have not started.`}</p>`;
+// The three post-season views share one builder. scope: 'playoffs' = winners' bracket games, 'toilet' = the
+// Toilet Bowl (teams that missed the playoffs), 'post' = every game after the regular season (both, and the
+// placement games), so "most points in the postseason" can go to a Toilet Bowl team.
+const POST_SCOPE = {
+  playoffs: {word: 'playoff', Word: 'Playoff', games: 'winners\' bracket games', pick: g => g.tier === 'WINNERS_BRACKET'},
+  toilet: {word: 'Toilet Bowl', Word: 'Toilet Bowl', games: 'Toilet Bowl games', pick: g => g.tier === 'LOSERS_CONSOLATION_LADDER'},
+  post: {word: 'postseason', Word: 'Postseason', games: 'every game after the regular season: playoffs, placement games and the Toilet Bowl', pick: () => true},
+};
+function playoffAwards(s, scope = 'playoffs') {
+  const SC = POST_SCOPE[scope], wd = SC.word, Wd = SC.Word, isPO = scope === 'playoffs', isTB = scope === 'toilet';
+  const y = s.year, x = XS(y), A = x.awards || {}, who = tid => esc(mname(mgrOf(s, tid))), n = s.teams.length;
+  const all = G.filter(g => g.s === s && !g.reg), wb = all.filter(SC.pick);
+  if (!wb.length) return `<p class="lede">${!s.regDone ? `The ${y} postseason has not started.` : `No ${y} ${wd} game has finished yet. Awards show here as the games are played.`}</p>`;
   const tRow = (tid, val, sub) => awRow(tlogo(s, tid, 34), esc(team(s, tid).name), [who(tid), sub].filter(Boolean).join(' · '), val, `#/team/${y}/${tid}`, tid);
   const when = g => esc(periodLabel(s, g.p, g.tier, g)), seed = tid => team(s, tid).seed, wOf = g => g.hs >= g.as ? g.h : g.a, lOf = g => g.hs >= g.as ? g.a : g.h;
   const sides = gs => gs.flatMap(g => [{g, tid: g.h, pts: g.hs, opp: g.as}, {g, tid: g.a, pts: g.as, opp: g.hs}]);
-  // every starter's points in winners' bracket games (a two-week round counts each week's lineup)
+  // every starter's points in these games (a two-week round counts each week's lineup)
   const W = wb.flatMap(g => [g.h, g.a].flatMap(tid => weeksOf(s, g.p).flatMap(w => ((s.lineups[w] || {})[tid] || []).filter(r => !isBench(r[1])).map(r => ({pi: r[0], tid, pts: r[2] || 0, g, wk: w})))));
   const byP = {}; W.forEach(z => { const k = z.pi + ':' + z.tid, q = byP[k] = byP[k] || {pi: z.pi, tid: z.tid, pts: 0, n: 0}; q.pts += z.pts; q.n++; });
   const pRow = (z, val, sub, wk) => !PL[z.pi] ? null : awRow(headshot(z.pi, 34), esc(pn(z.pi)), sub, val, `#/player/${z.pi}/${y}${wk ? '/w' + wk : ''}`);
   const ws = sides(wb), sRow = z => awRow(tlogo(s, z.tid, 34), esc(team(s, z.tid).name), `${who(z.tid)} · ${when(z.g)}`, f2(z.pts), gameLink(z.g));
   const gRow = (g, val, sub) => awRow(tlogo(s, wOf(g), 34), `${f2(Math.max(g.hs, g.as))}–${f2(Math.min(g.hs, g.as))}`, sub || `${who(wOf(g))} over ${who(lOf(g))} · ${when(g)}`, val, gameLink(g));
-  const F = fraudFile(s), tot = F.map(z => z.q);
+  // totals per team over these games
+  const TT = {}; ws.forEach(z => { const q = TT[z.tid] = TT[z.tid] || {tid: z.tid, pts: 0, wks: 0, n: 0, wins: 0}; q.pts += z.pts; q.wks += weeksOf(s, z.g.p).length; q.n++; if (z.pts > z.opp) q.wins++; });
+  const tot = Object.values(TT);
   const final = s.champ ? s.teams.filter(t => t.rank && t.seed && t.seed <= s.playoffTeams).sort((a, b) => a.rank - b.rank).map(t => tRow(t.id, ord(t.rank), 'seed ' + t.seed)) : [];
-  const finalAll = s.champ ? s.teams.filter(t => t.rank).sort((a, b) => b.rank - a.rank).map(t => tRow(t.id, ord(t.rank), rec(t.w, t.l, t.t))) : [];
-  // fraud: the highest score, at least 20; the champion only when its wins were cheap. Lucky: the next team that advanced on luck.
+  const tbFinal = s.champ ? s.teams.filter(t => t.rank && t.rank > s.playoffTeams).sort((a, b) => a.rank - b.rank).map(t => tRow(t.id, ord(t.rank), rec(t.w, t.l, t.t))) : [];
+  const loserCard = key => s.champ && A.last != null ? awCard(key, `${skull()} Fantasy Loser`, tbFinal.slice().reverse().map((r, i) => i ? r : {...r, sub: r.sub + (punishment(y) ? ' · ' + esc(punishment(y)) : '')}), {title: 'Toilet Bowl finish, from the bottom', lead: A.last, card: w => w.sub}) : '';
+  const champCard = key => s.champ ? awCard(key, `${medal(1)} Champion`, final, {cls: 'win', title: 'How the playoff teams finished', lead: A.champ, card: w => w.sub}) : '';
+  // playoffs only: seeds mean something there
+  const F = isPO ? fraudFile(s) : [];
   const frauds = F.filter(z => z.tid !== A.champ || z.earned >= 12).sort((a, b) => b.score - a.score), fraud = frauds[0] && frauds[0].score >= 20 ? frauds[0] : null;
   const luckies = F.filter(z => z.q.wins && z.luck > 0 && !(fraud && fraud.tid === z.tid) && (z.tid !== A.champ || z.luck >= 50)).sort((a, b) => b.luck - a.luck), lucky = luckies[0] && luckies[0].luck >= 25 ? luckies[0] : null;
-  const cind = [...new Set(wb.map(wOf))].filter(t => seed(t)).sort((a, b) => seed(b) - seed(a));
+  const cind = isPO ? [...new Set(wb.map(wOf))].filter(t => seed(t)).sort((a, b) => seed(b) - seed(a)) : [];
+  const upsets = isPO ? wb.filter(g => seed(wOf(g)) && seed(lOf(g)) && seed(wOf(g)) > seed(lOf(g))).sort((a, b) => (seed(wOf(b)) - seed(lOf(b))) - (seed(wOf(a)) - seed(lOf(a))) || b.margin - a.margin) : [];
   const regret = wb.map(g => { const o = (x.games[g.i] || {}).opt; if (!o) return null; const l = lOf(g), lh = l === g.h, opt = lh ? o[0] : o[1], got = lh ? g.hs : g.as, need = lh ? g.as : g.hs;
     return opt > need ? {g, tid: l, left: opt - got, opt} : null; }).filter(Boolean).sort((a, b) => b.left - a.left);
-  const upsets = wb.filter(g => seed(wOf(g)) && seed(lOf(g)) && seed(wOf(g)) > seed(lOf(g))).sort((a, b) => (seed(wOf(b)) - seed(lOf(b))) - (seed(wOf(a)) - seed(lOf(a))) || b.margin - a.margin);
+  const why = z => z ? z.split('; ').map(t => t.charAt(0).toUpperCase() + t.slice(1)).join('. ') + '.' : '';
+  const tbWinner = s.champ ? s.teams.find(t => t.rank === s.playoffTeams + 1) : null;
   const teams = [
-    s.champ ? awCard('pchamp', `${medal(1)} Champion`, final, {cls: 'win', title: 'How the playoff teams finished', lead: A.champ, card: w => w.sub}) : '',
-    s.champ ? awCard('psecond', `${medal(2)} Runner-up`, final, {title: 'How the playoff teams finished', lead: A.second, card: w => w.sub}) : '',
-    s.champ && A.third != null ? awCard('pthird', `${medal(3)} Third place`, final, {title: 'How the playoff teams finished', lead: A.third, card: w => w.sub}) : '',
-    awCard('pmost', 'Most playoff points', tot.slice().sort((a, b) => b.pts - a.pts).map(q => tRow(q.tid, f2(q.pts), `${plural(q.n, 'game')}, ${f2(q.pts / q.wks)} a week`)), {title: 'Playoff points'}),
-    tot.length > 1 ? awCard('pleast', 'Fewest playoff points', tot.slice().sort((a, b) => a.pts / a.wks - b.pts / b.wks).map(q => tRow(q.tid, f2(q.pts / q.wks) + ' a week', plural(q.n, 'game'))), {title: 'Playoff points a week, lowest first'}) : '',
-    fraud ? awCard('fraud', 'Biggest playoff fraud', frauds.map(z => ({...tRow(z.tid, String(z.score), `seed ${seed(z.tid) || '–'}`), why: z.why.split('; ').map(t => t.charAt(0).toUpperCase() + t.slice(1)).join('. ') + '.'})), {title: 'Fraud score, every playoff team', card: () => `${who(fraud.tid)} · fraud score ${fraud.score} of 100`,
+    isPO || scope === 'post' ? champCard('pchamp') : '',
+    isPO && s.champ ? awCard('psecond', `${medal(2)} Runner-up`, final, {title: 'How the playoff teams finished', lead: A.second, card: w => w.sub}) : '',
+    isPO && s.champ && A.third != null ? awCard('pthird', `${medal(3)} Third place`, final, {title: 'How the playoff teams finished', lead: A.third, card: w => w.sub}) : '',
+    isTB && tbWinner ? awCard('tbwin', 'Toilet Bowl winner', tbFinal, {title: 'Toilet Bowl finish', lead: tbWinner.id, card: w => w.sub, note: `Best of the teams that missed the playoffs: ${ord(s.playoffTeams + 1)} place overall.`}) : '',
+    awCard('pmost', `Most ${wd} points`, tot.slice().sort((a, b) => b.pts - a.pts).map(q => tRow(q.tid, f2(q.pts), `${plural(q.n, 'game')}, ${f2(q.pts / q.wks)} a week`)), {title: `${Wd} points`}),
+    tot.length > 1 ? awCard('pavg', `Best ${wd} average`, tot.slice().sort((a, b) => b.pts / b.wks - a.pts / a.wks).map(q => tRow(q.tid, f2(q.pts / q.wks) + ' a week', plural(q.n, 'game'))), {title: `${Wd} points a week`, note: 'Points a week, so a team that played fewer games (a bye, an early exit) is on level terms.'}) : '',
+    tot.length > 1 ? awCard('pleast', `Fewest ${wd} points`, tot.slice().sort((a, b) => a.pts / a.wks - b.pts / b.wks).map(q => tRow(q.tid, f2(q.pts / q.wks) + ' a week', plural(q.n, 'game'))), {title: `${Wd} points a week, lowest first`}) : '',
+    fraud ? awCard('fraud', 'Biggest playoff fraud', frauds.map(z => ({...tRow(z.tid, String(z.score), `seed ${seed(z.tid) || '–'}`), why: why(z.why)})), {title: 'Fraud score, every playoff team', card: () => `${who(fraud.tid)} · fraud score ${fraud.score} of 100`,
       note: 'Out of 100. It adds up: scoring that fell against the other playoff teams (25), losing to a lower seed or straight after a bye (20), wins that most of the round would have beaten (20), wins handed over by an opponent\'s bad week (10), losing as ESPN\'s favorite (10), a lucky regular season (10), losing with the winning points on the bench (10) and going out in a blowout (5). A champion is only listed if its wins were cheap.'}) : '',
-    lucky ? awCard('plucky', 'Lucky to be here', luckies.map(z => ({...tRow(z.tid, String(z.luck), plural(z.q.wins, 'playoff win')), why: z.luckWhy ? z.luckWhy.split('; ').map(t => t.charAt(0).toUpperCase() + t.slice(1)).join('. ') + '.' : ''})), {title: 'Luck score, teams that won a playoff game', card: () => `${who(lucky.tid)} · luck score ${lucky.luck} of 100`,
+    lucky ? awCard('plucky', 'Lucky to be here', luckies.map(z => ({...tRow(z.tid, String(z.luck), plural(z.q.wins, 'playoff win')), why: why(z.luckWhy)})), {title: 'Luck score, teams that won a playoff game', card: () => `${who(lucky.tid)} · luck score ${lucky.luck} of 100`,
       note: 'Out of 100, for teams with a playoff win: wins that most of the round\'s other scores would have beaten (50), wins handed over by an opponent\'s bad week (25) and a lucky regular season (25). The biggest playoff fraud is left out, and a champion is listed only from 50 up.'}) : '',
     cind.length && seed(cind[0]) > 2 ? awCard('cind', 'Cinderella', cind.map(t => tRow(t, 'seed ' + seed(t), plural(wb.filter(g => wOf(g) === t).length, 'playoff win'))), {title: 'Playoff winners, lowest seed first'}) : '',
+    isTB || scope === 'post' ? loserCard('ploser') : '',
   ].join('');
   const skill = W.filter(z => ['QB', 'RB', 'WR', 'TE'].includes(ppos(z.pi)));
   const players = [
-    awCard('pmvp', 'Playoff MVP', Object.values(byP).sort((a, b) => b.pts - a.pts).map(z => pRow(z, f2(z.pts), `${plural(z.n, 'start')} for ${who(z.tid)}`)), {title: 'Playoff points by player', note: 'Starters in winners\' bracket games.'}),
-    awCard('pgame', 'Best playoff game', W.slice().sort((a, b) => b.pts - a.pts).map(z => pRow(z, f2(z.pts), `${who(z.tid)} · ${when(z.g)}`, z.wk)), {title: 'Best playoff games'}),
-    awCard('pdud', 'Playoff no-show', skill.slice().sort((a, b) => a.pts - b.pts).map(z => pRow(z, f2(z.pts), `started for ${who(z.tid)} · ${when(z.g)}`, z.wk)), {title: 'Worst playoff games by a starter', note: 'Starting quarterbacks, running backs, receivers and tight ends.'}),
+    awCard('pmvp', `${Wd} MVP`, Object.values(byP).sort((a, b) => b.pts - a.pts).map(z => pRow(z, f2(z.pts), `${plural(z.n, 'start')} for ${who(z.tid)}`)), {title: `${Wd} points by player`, note: `Starters in ${SC.games}.`}),
+    awCard('pgame', `Best ${wd} game`, W.slice().sort((a, b) => b.pts - a.pts).map(z => pRow(z, f2(z.pts), `${who(z.tid)} · ${when(z.g)}`, z.wk)), {title: `Best ${wd} games`}),
+    awCard('pdud', `${Wd} no-show`, skill.slice().sort((a, b) => a.pts - b.pts).map(z => pRow(z, f2(z.pts), `started for ${who(z.tid)} · ${when(z.g)}`, z.wk)), {title: `Worst ${wd} games by a starter`, note: 'Starting quarterbacks, running backs, receivers and tight ends.'}),
   ].join('');
   const games = [
-    awCard('phi', 'Highest playoff score', ws.slice().sort((a, b) => b.pts - a.pts).map(sRow), {title: 'Playoff scores, highest first'}),
-    awCard('plo', 'Lowest playoff score', ws.slice().sort((a, b) => a.pts - b.pts).map(sRow), {title: 'Playoff scores, lowest first'}),
-    awCard('pblow', 'Biggest playoff blowout', wb.slice().sort((a, b) => b.margin - a.margin).map(g => gRow(g, 'by ' + f2(g.margin))), {title: 'Playoff games, biggest margin first'}),
-    wb.length > 1 ? awCard('pclose', 'Closest playoff game', wb.slice().sort((a, b) => a.margin - b.margin).map(g => gRow(g, 'by ' + f2(g.margin))), {title: 'Playoff games, closest first'}) : '',
+    awCard('phi', `Highest ${wd} score`, ws.slice().sort((a, b) => b.pts - a.pts).map(sRow), {title: `${Wd} scores, highest first`}),
+    awCard('plo', `Lowest ${wd} score`, ws.slice().sort((a, b) => a.pts - b.pts).map(sRow), {title: `${Wd} scores, lowest first`}),
+    awCard('pblow', `Biggest ${wd} blowout`, wb.slice().sort((a, b) => b.margin - a.margin).map(g => gRow(g, 'by ' + f2(g.margin))), {title: `${Wd} games, biggest margin first`}),
+    wb.length > 1 ? awCard('pclose', `Closest ${wd} game`, wb.slice().sort((a, b) => a.margin - b.margin).map(g => gRow(g, 'by ' + f2(g.margin))), {title: `${Wd} games, closest first`}) : '',
     awCard('pupset', 'Biggest upset', upsets.map(g => gRow(g, `${seed(wOf(g))} over ${seed(lOf(g))}`, `seed ${seed(wOf(g))} ${who(wOf(g))} over seed ${seed(lOf(g))} ${who(lOf(g))} · ${when(g)}`)), {title: 'Upsets', note: 'A lower seed beating a higher one, biggest gap in seeds first.'}),
     awCard('philoss', 'Best score in a loss', ws.filter(z => z.pts < z.opp).sort((a, b) => b.pts - a.pts).map(sRow), {title: 'Losing scores, highest first'}),
     ws.filter(z => z.pts > z.opp).length > 1 ? awCard('plowin', 'Lowest score in a win', ws.filter(z => z.pts > z.opp).sort((a, b) => a.pts - b.pts).map(sRow), {title: 'Winning scores, lowest first'}) : '',
     awCard('pbench', 'Lost it on the bench', regret.map(z => awRow(tlogo(s, z.tid, 34), esc(team(s, z.tid).name), `${who(z.tid)} · ${when(z.g)} · best lineup ${f2(z.opt)}, enough to win`, f2(z.left) + ' on the bench', gameLink(z.g))), {title: 'Losses a perfect lineup would have won'}),
   ].join('');
-  const ts = sides(tb);
-  const toilet = [
-    s.champ && A.last != null ? awCard('ploser', `${skull()} Fantasy Loser`, finalAll.map((r, i) => i ? r : {...r, sub: r.sub + (punishment(y) ? ' · ' + esc(punishment(y)) : '')}), {title: 'Final standings, from the bottom', lead: A.last, card: w => w.sub}) : '',
-    awCard('thi', 'Toilet Bowl high score', ts.slice().sort((a, b) => b.pts - a.pts).map(sRow), {title: 'Toilet Bowl scores, highest first'}),
-    ts.length > 1 ? awCard('tlo', 'Toilet Bowl low score', ts.slice().sort((a, b) => a.pts - b.pts).map(sRow), {title: 'Toilet Bowl scores, lowest first'}) : '',
-  ].join('');
-  // the playoff all-league team: the best starters at each lineup slot, by points in winners' bracket games
+  // the all-league team of these games: the best starters at each lineup slot by total points
   const pool = Object.values(byP).sort((a, b) => b.pts - a.pts), used = new Set(), take = (label, ok) => { const z = pool.find(q => !used.has(q) && ok(ppos(q.pi))); if (z) used.add(z); return z ? [label, z] : null; };
-  const lineup = [['QB', 1], ['RB', 2], ['WR', 2], ['TE', 1]].flatMap(([k, n]) => Array.from({length: n}, () => take(k, q => q === k))).concat([take('FLEX', q => ['RB', 'WR', 'TE'].includes(q)), take('D/ST', q => q === 'D/ST'), take('K', q => q === 'K')]).filter(Boolean);
-  return `<p class="lede">${s.champ ? `The ${y} playoffs, summed up.` : `The ${y} playoffs so far: ${plural(wb.length, 'playoff game')} finished. These change as the rounds are played.`}${weeksOf(s, s.finalPeriod).length > 1 ? ' Rounds lasted two weeks, so scores are two-week totals.' : ''} Tap an award for the full ranking.</p>
+  const lineup = [['QB', 1], ['RB', 2], ['WR', 2], ['TE', 1]].flatMap(([k, m]) => Array.from({length: m}, () => take(k, q => q === k))).concat([take('FLEX', q => ['RB', 'WR', 'TE'].includes(q)), take('D/ST', q => q === 'D/ST'), take('K', q => q === 'K')]).filter(Boolean);
+  const intro = isTB ? `The Toilet Bowl is for the teams that missed the playoffs (seeds ${s.playoffTeams + 1}–${n}).` : scope === 'post' ? 'Everything after the regular season in one place: the playoffs, the placement games and the Toilet Bowl.' : '';
+  return `<p class="lede">${intro ? intro + ' ' : ''}${s.champ ? `The ${y} ${isTB ? 'Toilet Bowl' : wd === 'playoff' ? 'playoffs' : 'postseason'}, summed up.` : `${plural(wb.length, 'game')} finished so far. These change as the games are played.`}${weeksOf(s, s.finalPeriod).length > 1 ? ' Rounds lasted two weeks, so scores are two-week totals.' : ''} Tap an award for the full ranking.</p>
   ${teams ? sec('Teams', `<div class="awards">${teams}</div>`) : ''}
   ${players ? sec('Players', `<div class="awards">${players}</div>`) : ''}
-  ${games ? sec('Games', `<div class="awards">${games}</div>`, 'Winners\' bracket games.') : ''}
-  ${toilet ? sec('Toilet Bowl', `<div class="awards">${toilet}</div>`) : ''}
-  ${lineup.length > 4 ? sec('Playoff all-league team', `<div class="myl">${lineup.map(([slot, z]) => `<a class="myr" href="#/player/${z.pi}/${y}"><span class="slot">${esc(slot)}</span>${headshot(z.pi, 34)}<span class="pcn"><b>${esc(pn(z.pi))}</b><span class="sub">${who(z.tid)} · ${plural(z.n, 'start')}</span></span><span class="pts"><b>${f2(z.pts)}</b></span></a>`).join('')}</div>`,
-    'The best starters at each lineup slot by total points in winners\' bracket games, so players on teams that went further have more games to count.') : ''}
-  <div class="row"><a class="btn" href="#/season/${y}/playoffs">${y} bracket →</a><a class="btn" href="#/playoffs">Playoff history →</a><a class="btn" href="#/champions">Hall of Champions →</a></div>`;
+  ${games ? sec('Games', `<div class="awards">${games}</div>`) : ''}
+  ${lineup.length > 4 ? sec(`${Wd} all-league team`, `<div class="myl">${lineup.map(([slot, z]) => `<a class="myr" href="#/player/${z.pi}/${y}"><span class="slot">${esc(slot)}</span>${headshot(z.pi, 34)}<span class="pcn"><b>${esc(pn(z.pi))}</b><span class="sub">${who(z.tid)} · ${plural(z.n, 'start')}</span></span><span class="pts"><b>${f2(z.pts)}</b></span></a>`).join('')}</div>`,
+    `The best starters at each lineup slot by total points in ${SC.games}. Players on teams that played more games have more to count.`) : ''}
+  <div class="row"><a class="btn" href="#/season/${y}/playoffs">${y} brackets →</a><a class="btn" href="#/playoffs">Playoff history →</a><a class="btn" href="#/champions">Hall of Champions →</a></div>`;
 }
+const AW_VIEWS = [['season', 'Season', ''], ['playoffs', 'Playoffs', '/playoffs'], ['toilet', 'Toilet Bowl', '/toilet'], ['post', 'Postseason', '/post']];
 PAGES.awards = (y, view) => {
   const withGames = S.filter(hasGames), s = (SY(y) && hasGames(SY(y)) ? SY(y) : null) || withGames[withGames.length - 1];
-  view = view === 'playoffs' ? 'playoffs' : 'season'; const sfx = view === 'playoffs' ? '/playoffs' : '';
+  const V = AW_VIEWS.find(v => v[0] === view) || AW_VIEWS[0]; view = V[0];
   if (!s) return `<div class="ph"><h1>Season awards</h1></div><p class="lede">No games have been played yet.</p>`;
   y = s.year; AWR = {};
-  const pick = select('Season', S.slice().reverse().map(z => [`#/awards/${z.year}${sfx}`, String(z.year)]), `#/awards/${y}${sfx}`);
-  const tb = tabs([['season', 'Season', `#/awards/${y}`], ['playoffs', 'Playoffs', `#/awards/${y}/playoffs`]], view);
-  return `<div class="ph"><h1>${y} ${view === 'playoffs' ? 'playoff awards' : 'awards'}</h1><div class="row">${pick}</div></div>${tb}${view === 'playoffs' ? playoffAwards(s) : seasonAwards(s)}`;
+  const pick = select('Season', S.slice().reverse().map(z => [`#/awards/${z.year}${V[2]}`, String(z.year)]), `#/awards/${y}${V[2]}`);
+  const tb = tabs(AW_VIEWS.map(v => [v[0], v[1], `#/awards/${y}${v[2]}`]), view);
+  const title = {season: 'awards', playoffs: 'playoff awards', toilet: 'Toilet Bowl awards', post: 'postseason awards'}[view];
+  return `<div class="ph"><h1>${y} ${title}</h1><div class="row">${pick}</div></div>${tb}${view === 'season' ? seasonAwards(s) : playoffAwards(s, view)}`;
 };
 
 // ---- Draft habits (#/habits, #/habits/manager): how each manager drafts, across every draft on record

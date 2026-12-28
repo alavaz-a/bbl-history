@@ -19,11 +19,11 @@ setTimeout(async () => { try {
   for (const s of S) { show('#/awards/' + s.year); ck('awards ' + s.year + ' (' + main().querySelectorAll('.award').length + ' cards)', !bad() && main().querySelectorAll('.award').length >= (s.games.length ? 8 : 0)); }
   for (const s of S) { show('#/awards/' + s.year + '/playoffs'); const n = main().querySelectorAll('.award').length, po = s.games.some(g => g.tier !== 'NONE');
     ck('playoff awards ' + s.year + ' (' + n + ' cards)', !bad() && !/–undefined|\(0 cards\)/.test(main().innerText) && (po ? n >= 6 : n === 0)); }
-  { let n = 0, badRank = ''; for (const s of S) for (const v of ['', '/playoffs']) { show('#/awards/' + s.year + v);
+  { let n = 0, badRank = ''; for (const s of S) for (const v of ['', '/playoffs', '/toilet', '/post']) { show('#/awards/' + s.year + v);
       main().querySelectorAll('button.award').forEach(b => { b.click(); const sh = document.getElementById('ranksheet'), rows = sh ? sh.querySelectorAll('.li.rk').length : 0; n++;
         if (!document.body.classList.contains('ranking') || !rows || /undefined|NaN|null/.test(sh.innerText) || sh.querySelector('.li.rk b').textContent !== b.querySelector('b').textContent) badRank = badRank || `${s.year}${v} ${b.querySelector('.k').textContent}`;
         closeRank(); }); }
-    ck('every award opens its ranking, winner on top (' + n + ' awards)' + (badRank ? ': ' + badRank : ''), n > 80 && !badRank);
+    ck('every award opens its ranking, winner on top (' + n + ' awards)' + (badRank ? ': ' + badRank : ''), n > 150 && !badRank);
     show('#/awards/' + latest.year); main().querySelector('button.award').click(); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); ck('Escape closes a ranking', !document.body.classList.contains('ranking')); }
   show('#/habits'); ck('habits overview', !bad() && main().querySelectorAll('tbody tr').length >= 8);
   for (const m of mids) { show('#/habits/' + m); if (bad()) ck('habits ' + mname(m), false); }

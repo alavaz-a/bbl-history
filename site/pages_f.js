@@ -82,11 +82,4 @@ function myWeek(s) {
   return sec('Your week' + recapBtn, `${head}${lineupBtn}<div class="games">${next ? matchupPreview(s, next) : ''}${last ? gameCard(last, `Your last game · ${last.reg ? 'week ' + last.p : periodLabel(s, last.p, last.tier, last)}`) : ''}</div>${links}${change}`);
 }
 
-// ================================================================ "ADD TO HOME SCREEN" TIP
-// iPhone Safari only, and not when already opened from the home screen. Dismissed for good with the X.
-function a2hsTip() {
-  let off = false; try { off = localStorage.getItem('bbl-a2hs') === 'off'; } catch (e) {}
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
-  if (off || !ios || navigator.standalone) return '';
-  return `<div class="a2hs"><span><b>Use it like an app:</b> tap the Share button in Safari, then “Add to Home Screen”.</span><button type="button" aria-label="Dismiss" onclick="try { localStorage.setItem('bbl-a2hs', 'off'); } catch (e) {} this.parentNode.remove()">×</button></div>`;
-}
+// (The "add to Home Screen" tip is installHint() in pages_o.js: one quiet line at the bottom of Home.)

@@ -167,6 +167,11 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    projections on rosters. Shown as bar items (`board: 1`; on phones `tkShow` slides a wide item and times the
    next flip itself) and as `leaderBoards()` on the Live page (`#ldrs`). `liveFixture(F)` loads a saved answer
    ({league, nfl, fa}) for tests and screenshots.
+   Awards tabs: Season, Playoffs, Toilet Bowl, Postseason (`AW_VIEWS`; `playoffAwards(s, scope)` with `POST_SCOPE`:
+   postseason = every game after the regular season together). Hall of Champions draws the road to the title as a
+   path (`.road`, pages_n.js); `champHero(s)` puts the champion at the top of Home once a season is finished.
+   The season standings' Streak column is regular season only (owner, 2026-12-27); team pages and Gamecenter show
+   today's streak. The only install tip is `installHint()` (the older `a2hsTip` was removed: it showed twice).
    Awards (pages_o.js): `#/awards/year` and `#/awards/year/playoffs` (`seasonAwards`, `playoffAwards`). Every award
    is a ranked list (`awCard(key, label, rows, opts)`): the card shows only the winner (number + manager), a tap
    opens the whole ranking in a small window (`openRank`, `#ranksheet`), and explanations sit behind "i" buttons
