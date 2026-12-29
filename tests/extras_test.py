@@ -37,6 +37,12 @@ setTimeout(async () => { try {
   x.scen = {p: 14, left: 1, teams: Object.fromEntries(t.map((z, i) => [z.id, i === 0 ? {st: 'in'} : i === 1 ? {st: 'out'} : {st: 'alive', c: i % 2 ? [{me: 'W'}] : [{me: 'W', g: [t[0].id, t[1].id]}], e: i % 3 ? [{me: 'L'}] : [], own: true, left: 1}]))};
   const sc = scenSection(latest); ck('playoff picture draws', /Clinched/.test(sc) && /Eliminated/.test(sc) && /In with a win/.test(sc) && /Out with a loss/.test(sc) && !/undefined/.test(sc));
   delete x.scen; latest.regDone = wasDone;
+  { // finals week: the stakes follow from the round before (a pretend round for a six-team playoff and a four-team Toilet Bowl)
+    const s6 = S.find(s => s.playoffTeams === 6 && s.teams.length >= 10) || latest, id = s6.teams.map(z => z.id);
+    const st = finalsStakes(s6, {official: true, games: [{tier: 'WINNERS_BRACKET', w: id[0], l: id[1]}, {tier: 'WINNERS_BRACKET', w: id[2], l: id[3]}, {tier: 'WINNERS_CONSOLATION_LADDER', w: id[4], l: id[5]}, {tier: 'LOSERS_CONSOLATION_LADDER', w: id[6], l: id[7]}, {tier: 'LOSERS_CONSOLATION_LADDER', w: id[8], l: id[9]}]});
+    const by = Object.fromEntries(st.map(r => [r.k, r]));
+    ck('finals week: winners play for the title, losers for third', by.title && by.title.a === id[0] && by.title.b === id[2] && by.third.a === id[1] && by.third.b === id[3]);
+    ck('finals week: the Toilet Bowl losers meet in the last-place game, and its loser is the Fantasy Loser', by.last && by.last.a === id[7] && by.last.b === id[9] && /Fantasy Loser/.test(by.last.note) && by.tbwin.a === id[6] && by.tbwin.b === id[8] && /5th/.test(by.fifth.label)); }
   // row tap
   show('#/players'); const tr = [...main().querySelectorAll('tbody tr')].find(r => r.querySelector('a[href^="#/player/"]')), want = tr.querySelector('a[href^="#/player/"]').getAttribute('href');
   tr.querySelector('td:last-child').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true})); await new Promise(r => setTimeout(r, 60));

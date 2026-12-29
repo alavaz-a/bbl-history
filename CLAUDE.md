@@ -167,6 +167,11 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    projections on rosters. Shown as bar items (`board: 1`; on phones `tkShow` slides a wide item and times the
    next flip itself) and as `leaderBoards()` on the Live page (`#ldrs`). `liveFixture(F)` loads a saved answer
    ({league, nfl, fa}) for tests and screenshots.
+   Finals week (pages_o.js, Home): `finalsWeek(s)` lists what each last-week game is for once the round before is
+   decided (`finalsPrev`: finished games, or the live scores when every starter has played = "as it stands", since
+   ESPN only finalizes on Tuesday; `finalsStakes` pairs them by rule). League rule from the owner (2026-12-28): the
+   Fantasy Loser is the LOSER OF THE LAST-PLACE GAME (final-week Toilet Bowl game between the two teams that lost
+   the round before); analytics.py sets `awards.last` from that game (ESPN's last rank is only the fallback).
    Awards tabs: Season, Playoffs, Toilet Bowl, Postseason (`AW_VIEWS`; `playoffAwards(s, scope)` with `POST_SCOPE`:
    postseason = every game after the regular season together). Hall of Champions draws the road to the title as a
    path (`.road`, pages_n.js); `champHero(s)` puts the champion at the top of Home once a season is finished.

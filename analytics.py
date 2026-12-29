@@ -444,6 +444,16 @@ def compute(D, starter_stats):
         if finished:
             by_rank = {tm[t]["rank"]: t for t in tids if tm[t]["rank"]}
             A.update(champ=by_rank.get(1), second=by_rank.get(2), third=by_rank.get(3), last=by_rank.get(n))
+            # League rule (owner, 2026-12-28): the Fantasy Loser is whoever loses the last-place game, the
+            # final-week Toilet Bowl game between the two teams that lost the round before. ESPN's final
+            # rank normally says the same; the game decides if they ever differ.
+            lad = [g for g in s["games"] if g["tier"] == "LOSERS_CONSOLATION_LADDER"]
+            fin_g = [g for g in lad if g["p"] == s["finalPeriod"]]
+            prev_p = max((g["p"] for g in lad if g["p"] < s["finalPeriod"]), default=None)
+            lost_before = {(g["a"] if g["win"] == "HOME" else g["h"]) for g in lad if g["p"] == prev_p and g["win"] in ("HOME", "AWAY")}
+            cand = [g for g in fin_g if g["h"] in lost_before and g["a"] in lost_before] or (fin_g if len(fin_g) == 1 else [])
+            if len(cand) == 1 and cand[0]["win"] in ("HOME", "AWAY"):
+                A["last"] = cand[0]["a"] if cand[0]["win"] == "HOME" else cand[0]["h"]
         if ST and any(v["games"] for v in ST.values()):   # no honours for a season with no games
             seeds = {t: tm[t]["seed"] or 99 for t in tids}
             A["regChamp"] = min(tids, key=lambda t: seeds[t])

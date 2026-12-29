@@ -324,6 +324,42 @@ function scenSection(s) {
     `${s.playoffTeams} teams make the playoffs. Worked out from every possible result of the ${plural(sc.left, 'week')} left. Teams that end level on wins are split by points, which nobody can know ahead, so "in" means in however those ties fall, and "out" the same.`);
 }
 
+// ---- Finals week (Home): what each game of the last week is for, as soon as the round before is decided.
+// The pairings follow from that round's results: its winners' bracket winners play for the title and its
+// losers for third; the Toilet Bowl winners play for the top of the Toilet Bowl and its losers meet in the
+// last-place game, whose loser is the Fantasy Loser and does the punishment. Before ESPN has finished the
+// week (it does on Tuesday) the results come from the live scores once every starter has played: "as it stands".
+function finalsPrev(s) {
+  const p = s.finalPeriod - 1, done = G.filter(g => g.s === s && g.p === p && !g.reg);
+  if (done.length) return {official: true, games: done.map(g => ({tier: g.tier, w: g.hs >= g.as ? g.h : g.a, l: g.hs >= g.as ? g.a : g.h}))};
+  if (s === liveSeason() && LIVE.games && LIVE.games.length && LIVE.games.every(g => g.p === p && g.tier !== 'NONE' && liveOver(g) && g.H.pts !== g.A.pts))
+    return {official: false, games: LIVE.games.map(g => ({tier: g.tier, w: g.H.pts > g.A.pts ? g.H.tid : g.A.tid, l: g.H.pts > g.A.pts ? g.A.tid : g.H.tid}))};
+  return null;
+}
+function finalsStakes(s, prev) {   // -> [{k, label, a, b, note, cls}] in order of importance
+  const of = tier => prev.games.filter(g => g.tier === tier), wb = of('WINNERS_BRACKET'), wc = of('WINNERS_CONSOLATION_LADDER'), tb = of('LOSERS_CONSOLATION_LADDER'), out = [], n = s.teams.length;
+  if (wb.length === 2) { out.push({k: 'title', label: 'Championship', a: wb[0].w, b: wb[1].w, cls: 'win'}); out.push({k: 'third', label: 'Third-place game', a: wb[0].l, b: wb[1].l}); }
+  if (wc.length === 1) out.push({k: 'fifth', label: `${ord(s.playoffTeams - 1)}-place game`, a: wc[0].w, b: wc[0].l});
+  if (tb.length === 2) { out.push({k: 'tbwin', label: 'Toilet Bowl final', a: tb[0].w, b: tb[1].w, note: `for ${ord(s.playoffTeams + 1)} place, best of the teams that missed the playoffs`});
+    out.push({k: 'last', label: 'Last-place game', a: tb[0].l, b: tb[1].l, cls: 'bad', note: `the loser is the ${s.year} Fantasy Loser${punishment(s.year) ? ': ' + esc(punishment(s.year)) : ''}`}); }
+  return out;
+}
+function finalsWeek(s) {
+  if (s.champ || !s.regDone || G.some(g => g.s === s && g.p === s.finalPeriod)) return '';
+  const prev = finalsPrev(s); if (!prev) return '';
+  const rows = finalsStakes(s, prev); if (!rows.length) return '';
+  const up = (a, b) => (s.upcoming || []).find(u => u.p === s.finalPeriod && ((u.h === a && u.a === b) || (u.h === b && u.a === a)));
+  const side = tid => { const t = team(s, tid); return `<span class="fwt">${tlogo(s, tid, 30)}<span><b>${esc(t.name)}</b><span class="sub">${esc(mname(t.owner))} · seed ${t.seed || '–'} · ${rec(t.w, t.l, t.t)}</span></span></span>`; };
+  const series = (a, b) => { const ma = mgrOf(s, a), mb = mgrOf(s, b), h = X.h2h[ma] && X.h2h[ma][mb]; if (!h || !(h.w + h.l + h.t)) return 'First meeting';
+    const yr = h.g.filter(z => z[0] === s.year), yw = yr.filter(z => z[4] === 'W').length, yl = yr.filter(z => z[4] === 'L').length;
+    return `All time: ${h.w === h.l ? 'level' : esc(mname(h.w > h.l ? ma : mb)) + ' leads'} ${rec(Math.max(h.w, h.l), Math.min(h.w, h.l), h.t)}${yr.length ? ` · this season: ${yw === yl ? 'split' : esc(mname(yw > yl ? ma : mb))} ${rec(Math.max(yw, yl), Math.min(yw, yl))}` : ''}`; };
+  const card = r => { const u = up(r.a, r.b), href = u ? `#/preview/${s.year}/${u.p}/${u.h}` : `#/rivalry/${mgrOf(s, r.a)}/${mgrOf(s, r.b)}`;
+    return `<a class="fwk${r.cls ? ' ' + r.cls : ''}" href="${href}"><span class="k">${r.k === 'title' ? ic('trophy') + ' ' : r.k === 'last' ? ic('skull') + ' ' : ''}${r.label}${r.note ? ` <span class="fwn">${r.note}</span>` : ''}</span>
+      <span class="fwm">${side(r.a)}<i>vs</i>${side(r.b)}</span><span class="sub">${series(r.a, r.b)}${u && u.hp != null && u.ap != null ? ` · projected ${f2(u.h === r.a ? u.hp : u.ap)}–${f2(u.h === r.a ? u.ap : u.hp)}` : ''}</span></a>`; };
+  return sec(`Finals week · ${wkSpan(s, s.finalPeriod)}${prev.official ? '' : ' <span class="fwp">as it stands</span>'}`, `<div class="fwl">${rows.map(card).join('')}</div>`,
+    prev.official ? 'What every game of the last week is for. Tap a game for its preview.' : 'From this week\'s scores now that every starter has played. ESPN makes the results official on Tuesday; projections and previews follow then. Tap a game for the rivalry.');
+}
+
 // ---- Head-to-head quick look: press and hold a manager's name (phones) or rest the mouse on it (computers)
 function peekHtml(m) {
   const C = X.managers[m]; if (!C) return '';

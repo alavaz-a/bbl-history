@@ -105,7 +105,7 @@ function toiletBowlHTML(s, cards = true) {
     }
   }
   const num = (c, i) => rounds.slice(0, c).reduce((q, r) => q + r.length, 0) + i + 1;   // ESPN's game numbers
-  const winner = s.champ ? s.teams.find(t => t.rank === s.playoffTeams + 1) : null, loser = s.champ ? s.teams.find(t => t.rank === n) : null;
+  const winner = s.champ ? s.teams.find(t => t.rank === s.playoffTeams + 1) : null, loser = s.champ ? s.teams.find(t => t.id === XS(s.year).awards.last) || s.teams.find(t => t.rank === n) : null;   // the loser of the last-place game (analytics)
   const first = s.playoffTeams + 1;
   const cols = rounds.map((games, c) => `<div class="bh" style="grid-column:${c + 1}">Round ${c + 1}<span>${wkSpan(s, ps[0] + c)}</span></div>` + games.map((e, i) => {
     const fin = ps[0] + c === last, pos = ` style="grid-column:${c + 1};grid-row:${i + 2}" data-id="${c}-${i}"`;

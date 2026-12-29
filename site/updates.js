@@ -2,6 +2,8 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-28', [
+    'Finals week on Home: as soon as the semifinals are decided, Home lists what every game of the last week is for (Championship, third place, fifth place, the Toilet Bowl final and the last-place game), with each pair\'s history. Before ESPN makes the week official on Tuesday it is marked "as it stands".',
+    'The Fantasy Loser is the loser of the last-place game (the final-week Toilet Bowl game between the two teams that lost the round before). The site now takes it from that game and says so, with the punishment, on the last-place game\'s card.',
     'Home: the standings table now has the whole regular season in it: record, streak, points for and against, all-play record, season score, luck and the points-by-week line. On a phone, slide it sideways.',
   ]],
   ['2026-12-27', [

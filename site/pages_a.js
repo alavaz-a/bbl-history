@@ -24,6 +24,7 @@ PAGES.home = view => {
   ${oddsSection(cur)}
   ${scenSection(cur)}
   </div>
+  ${finalsWeek(cur)}
   ${ups.length ? sec(`${ups.some(u => u.hl != null || u.al != null) ? 'In play' : 'Up next'}: ${periodLabel(cur, nextP, tierOf(ups))}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? (typeof liveStamp === 'function' ? liveStamp() : '') + oddsNote() : '') : ''}
   ${wk.length ? sec(`${periodLabel(cur, lastP, tierOf(wk))} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
     `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier, g) : '')).join('')}</div><div class="row"><button type="button" class="btn" onclick="openChat(${cur.year}, ${lastP})">Group chat recap</button></div>`) : ''}
