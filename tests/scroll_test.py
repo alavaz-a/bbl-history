@@ -19,6 +19,9 @@ HARNESS = r"""
   const check = (name, ok, got) => out.push({name, ok: !!ok, got});
   const nav = async h => { location.hash = h; await wait(80); };
   await wait(300);
+  // let the fonts finish first: a font arriving mid-test shifts the page a few pixels and the browser adjusts the
+  // scroll position to match, which once failed the first check by 5px on a busy machine
+  try { await Promise.race([document.fonts.ready, wait(3000)]); } catch (e) {} await wait(200);
   try {
   // 1. dropdown far down the page keeps the scroll position
   await nav('#/players'); window.scrollTo(0, 700); await wait(50);
