@@ -1,53 +1,5 @@
 // ================================================================ HOME
-TITLES.home = 'Home';
-PAGES.home = view => {
-  const cur = latest, cx = XS(cur.year);
-  const champs = S.slice().reverse().map(s => {
-    const A = XS(s.year).awards;
-    if (A.champ != null && s === cur && s.champ) return '';   // the season just finished has the big card above
-    if (A.champ != null) return `<a class="champ" href="#/season/${s.year}">${tlogo(s, A.champ, 46)}<div><div class="yr">${s.year} champion</div><div class="cn">${esc(team(s, A.champ).name)}</div><div class="sub">${esc(mname(mgrOf(s, A.champ)))}</div></div></a>`;
-    if (!hasGames(s)) return `<a class="champ live" href="#/season/${s.year}"><div><div class="yr">${s.year} · not started yet</div><div class="cn">${s.picks.length ? 'Draft is in' : 'New season'}</div><div class="sub">${plural(s.teams.length, 'team')} · ${s.playoffTeams} playoff spots</div></div></a>`;
-    return `<a class="champ live" href="#/season/${s.year}">${A.regChamp != null ? tlogo(s, A.regChamp, 46) : ''}<div><div class="yr">${s.year} · ${s.regDone ? 'playoffs under way' : 'in progress'}</div><div class="cn">${A.regChamp != null ? esc(team(s, A.regChamp).name) : ''}</div><div class="sub">${s.regDone ? 'Top seed' : 'Leader'}</div></div></a>`;
-  }).join('');
-  const lastP = Math.max(0, ...cur.games.map(g => g.p));
-  const wk = G.filter(g => g.s === cur && g.p === lastP);
-  const regWeeks = Object.keys(cx.power).map(Number).sort((a, b) => a - b);
-  const pw = regWeeks.length ? cx.power[regWeeks[regWeeks.length - 1]] : [];
-  const standings = cur.teams.slice().sort((a, b) => (a.seed || 99) - (b.seed || 99));
-  const nextP = Math.min(...(cur.upcoming || []).map(u => u.p)), ups = (cur.upcoming || []).filter(u => u.p === nextP);
-  const act = X.feed.filter(f => f.y === X.feed[0].y && f.wk === X.feed[0].wk);   // newest week only
-  return `
-  ${typeof liveBanner === 'function' ? liveBanner() : ''}${render.me ? myWeek(cur) : ''}${cur.champ ? champHero(cur) : ''}<div class="champs">${champs}</div>
-  ${render.me ? '' : myWeek(cur)}
-  <div class="dk2">
-  ${cur.regDone ? sec(`${cur.year} playoffs <a class="more" href="#/season/${cur.year}/playoffs">All playoff games →</a>`, bracketTabs(cur, view, v => '#/home/' + v, false)) : ''}
-  ${oddsSection(cur)}
-  ${scenSection(cur)}
-  </div>
-  ${finalsWeek(cur)}
-  ${ups.length ? sec(`${ups.some(u => u.hl != null || u.al != null) ? 'In play' : 'Up next'}: ${periodLabel(cur, nextP, tierOf(ups))}`, `<div class="games">${ups.map(u => matchupPreview(cur, u)).join('')}</div>`, ups.some(u => u.hp != null) ? (typeof liveStamp === 'function' ? liveStamp() : '') + oddsNote() : '') : ''}
-  ${wk.length ? sec(`${periodLabel(cur, lastP, tierOf(wk))} results <a class="more" href="#/recap/${cur.year}/${lastP}">Weekly recap →</a>`,
-    `<div class="games">${wk.map(g => gameCard(g, g.tier !== 'NONE' ? periodLabel(cur, g.p, g.tier, g) : '')).join('')}</div><div class="row"><button type="button" class="btn" onclick="openChat(${cur.year}, ${lastP})">Group chat recap</button></div>`) : ''}
-  ${sec(`${cur.year} standings <a class="more" href="#/season/${cur.year}">Season →</a>`, (TT => table(
-    [{t: cur.champ ? 'Finish' : 'Seed'}, {t: 'Team', l: 1}, {t: 'Record'}, {t: 'Streak', def: 'Wins or losses in a row in the regular season. Playoff and Toilet Bowl games are not counted here.'}, {t: 'Points for'}, {t: 'Points against'}, {t: 'All-play'}, {t: 'Score'}, {t: 'Luck'}, {t: 'Points by week', l: 1}],
-    (cur.champ ? cur.teams.slice().sort((a, b) => (a.rank || 99) - (b.rank || 99)) : standings).map(t => [(cur.champ ? t.rank : t.seed) || '–', tchip(cur, t.id), rec(t.w, t.l, t.t), {h: streakTag(teamStreak(cur, t.id, Math.min(cur.regPeriods, lastP) + 1))}, f2(t.pf), f2(t.pa),
-      TT(t.id).apW != null ? rec(TT(t.id).apW, TT(t.id).apL, TT(t.id).apT) : '–', TT(t.id).score != null ? TT(t.id).score : '–', TT(t.id).luck != null ? {h: `<span class="${TT(t.id).luck > 0 ? 'pos' : 'negc'}">${sgn(TT(t.id).luck)}</span>`, v: TT(t.id).luck} : '–',
-      {h: spark(((cx.tw || {})[t.id] || []).map(z => z.pts), mcolor(t.owner))}]), {phoneHide: [9]}))(tid => (cx.team || {})[tid] || {}),
-    'Regular season. Press and hold (or hover) a column name with a dotted line for what it means. On a phone, slide the table sideways for the rest.')}
-  <div class="two">
-  ${sec(`Power rankings${regWeeks.length ? ' · week ' + regWeeks[regWeeks.length - 1] : ''} <a class="more" href="#/power/${cur.year}">All weeks →</a>`, table(
-    [{t: '#'}, {t: 'Team', l: 1}, {t: 'Score', def: 'Power score: 45% all-play win %, 25% win %, 30% scoring over the last three weeks.'}],
-    pw.map(([tid, sc, tag], i) => [i + 1, pwChip(cur, tid, regWeeks[regWeeks.length - 1], tag), f1(sc)]), {sort: false}),
-    'Tap the i for commentary. Our formula: all-play record, win %, and the last three weeks of scoring.')}
-  ${X.feed.length ? sec(`League activity <a class="more" href="#/activity/${X.feed[0].y}">All weeks →</a>`, feedList(act)) : ''}
-  </div>
-  <div class="dk2">
-  ${sec('Milestone watch', `<div class="list">${X.milestones.watch.slice(0, 8).map(w => `<div class="li">${mchip(w.m)}<span>${f0(w.left)} ${X.milestones.labels[w.kind]} away from ${f0(w.next)}</span></div>`).join('')}</div>`)}
-  </div>
-  ${installHint()}
-  ${sec('Explore', `<div class="tiles">${navGroups((h, i, t) => `<a class="tile" href="${h}">${ic(i)}${t}</a>`, g => `<div class="navh">${g}</div>`)}</div>`)}
-  `;
-};
+// (PAGES.home lives in pages_p.js since 2026-12-31: the calendar-aware Home.)
 function feedList(items) {
   if (!items.length) return empty('No activity yet.');
   let last = '', html = '';

@@ -172,6 +172,17 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    ESPN only finalizes on Tuesday; `finalsStakes` pairs them by rule). League rule from the owner (2026-12-28): the
    Fantasy Loser is the LOSER OF THE LAST-PLACE GAME (final-week Toilet Bowl game between the two teams that lost
    the round before); analytics.py sets `awards.last` from that game (ESPN's last rank is only the fallback).
+   Home (site/pages_p.js, rebuilt 2026-12-31 at the owner's request, all ten ideas): `homePhase(s)` = pre | season |
+   playoffs | finals | off decides the hero (`homeHero`: marquee game with projection, win bar, series, kickoff
+   countdown `data-kick`; `champHero` in the offseason) and the four shortcuts (`homeQuick`). Then `homeMine` (one
+   line about your game; keeps the "Your week" heading the scroll test looks for), (the owner dropped both a "since you were last here" list and a "what to watch" list: do not re-add),
+   `lineupIssues` (out, doubtful, bye, projected ~0, and questionable as `soft`; live rosters or saved preview +
+   `s.espn`): your own show in Your week (`myLineupCheck`), other teams' under Lineup alerts (`lineupAlerts`). In
+   finals week the hero is two cards (`.hduo`): the title game and the last-place game, which the owner ranks
+   almost as high, then previews cut by `homeCut(key, list, n)` with
+   "Show all" (HOME_OPEN survives in-place redraws). In finals week the other four games are one-line rows
+   (`finalsWeek(s, {home: true})`) and the Up next cards are left out. Sections can be hidden per device
+   (`HOME_SECS`, `toggleHome`, localStorage `bbl-home`; Settings > Home page). Pull-to-sync only in the installed app.
    Stat blocks: `card(k, v, d, href)` makes the whole block a link to the game/player behind the number; a block
    without href that holds exactly one link (or one `#/game/` link) is made tappable by `tagLook()` (`.stat.go`,
    green arrow). The owner wants every number that comes from one game to open that game. The hall's path is

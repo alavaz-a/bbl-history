@@ -344,10 +344,10 @@ function finalsStakes(s, prev) {   // -> [{k, label, a, b, note, cls}] in order 
     out.push({k: 'last', label: 'Last-place game', a: tb[0].l, b: tb[1].l, cls: 'bad', note: `the loser is the ${s.year} Fantasy Loser${punishment(s.year) ? ': ' + esc(punishment(s.year)) : ''}`}); }
   return out;
 }
-function finalsWeek(s) {
+function finalsWeek(s, o = {}) {   // o.home: Home's short version (the title game is the hero there, the rest are one-line rows)
   if (s.champ || !s.regDone || G.some(g => g.s === s && g.p === s.finalPeriod)) return '';
   const prev = finalsPrev(s); if (!prev) return '';
-  const rows = finalsStakes(s, prev); if (!rows.length) return '';
+  const rows = finalsStakes(s, prev).filter(r => !(o.home && (r.k === 'title' || r.k === 'last'))); if (!rows.length) return '';
   const up = (a, b) => (s.upcoming || []).find(u => u.p === s.finalPeriod && ((u.h === a && u.a === b) || (u.h === b && u.a === a)));
   const side = tid => { const t = team(s, tid); return `<span class="fwt">${tlogo(s, tid, 30)}<span><b>${esc(t.name)}</b><span class="sub">${esc(mname(t.owner))} · seed ${t.seed || '–'} · ${rec(t.w, t.l, t.t)}</span></span></span>`; };
   const series = (a, b) => { const ma = mgrOf(s, a), mb = mgrOf(s, b), h = X.h2h[ma] && X.h2h[ma][mb]; if (!h || !(h.w + h.l + h.t)) return 'First meeting';
@@ -356,6 +356,9 @@ function finalsWeek(s) {
   const card = r => { const u = up(r.a, r.b), href = u ? `#/preview/${s.year}/${u.p}/${u.h}` : `#/rivalry/${mgrOf(s, r.a)}/${mgrOf(s, r.b)}`;
     return `<a class="fwk${r.cls ? ' ' + r.cls : ''}" href="${href}"><span class="k">${r.k === 'title' ? ic('trophy') + ' ' : r.k === 'last' ? ic('skull') + ' ' : ''}${r.label}${r.note ? ` <span class="fwn">${r.note}</span>` : ''}</span>
       <span class="fwm">${side(r.a)}<i>vs</i>${side(r.b)}</span><span class="sub">${series(r.a, r.b)}${u && u.hp != null && u.ap != null ? ` · projected ${f2(u.h === r.a ? u.hp : u.ap)}–${f2(u.h === r.a ? u.ap : u.hp)}` : ''}</span></a>`; };
+  const line = r => { const u = up(r.a, r.b), href = u ? `#/preview/${s.year}/${u.p}/${u.h}` : `#/rivalry/${mgrOf(s, r.a)}/${mgrOf(s, r.b)}`, nm = tid => esc(mname(mgrOf(s, tid)));
+    return `<a class="li gl fwr${r.cls ? ' ' + r.cls : ''}" href="${href}"><span><span class="k">${r.k === 'last' ? ic('skull') + ' ' : ''}${r.label}</span><b>${tlogo(s, r.a, 22)} ${nm(r.a)} <i>vs</i> ${tlogo(s, r.b, 22)} ${nm(r.b)}</b>${r.note ? `<span class="sub">${r.note}</span>` : ''}</span><span class="sub">${u && u.hp != null && u.ap != null ? `${f2(u.h === r.a ? u.hp : u.ap)}–${f2(u.h === r.a ? u.ap : u.hp)}` : ''}</span></a>`; };
+  if (o.home) return sec(`Also on the line · ${wkSpan(s, s.finalPeriod)}${prev.official ? '' : ' <span class="fwp">as it stands</span>'}`, `<div class="list">${rows.map(line).join('')}</div>`, prev.official ? 'ESPN\'s projections on the right. Tap a game for its preview.' : 'From this week\'s scores now that every starter has played. ESPN makes it official on Tuesday.');
   return sec(`Finals week · ${wkSpan(s, s.finalPeriod)}${prev.official ? '' : ' <span class="fwp">as it stands</span>'}`, `<div class="fwl">${rows.map(card).join('')}</div>`,
     prev.official ? 'What every game of the last week is for. Tap a game for its preview.' : 'From this week\'s scores now that every starter has played. ESPN makes the results official on Tuesday; projections and previews follow then. Tap a game for the rivalry.');
 }

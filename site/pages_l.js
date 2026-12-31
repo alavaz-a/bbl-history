@@ -690,7 +690,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && render.key
 TITLES.settings = 'Settings';
 const swBtn = (on, fn, label) => `<button type="button" class="sw${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(label)}" onclick="${fn}"><i></i></button>`;
 function toggleColors() { try { localStorage.setItem('bbl-colors', teamColorsOn() ? 'off' : 'on'); } catch (e) {} render.keep = true; render(); }
-function resetSettings() { try { ['bbl-me', 'bbl-alerts', 'bbl-saver', 'bbl-colors'].forEach(k => localStorage.removeItem(k)); } catch (e) {} render.keep = true; render(); livePoll(); toast(`${ic('sync')}<span>Settings on this device are back to normal.</span>`); }
+function resetSettings() { try { ['bbl-me', 'bbl-alerts', 'bbl-saver', 'bbl-colors', 'bbl-home'].forEach(k => localStorage.removeItem(k)); } catch (e) {} render.keep = true; render(); livePoll(); toast(`${ic('sync')}<span>Settings on this device are back to normal.</span>`); }
 PAGES.settings = () => {
   const m = render.me;
   const row = (title, desc, ctl) => `<div class="li set"><span><b>${title}</b><span class="sub">${desc}</span></span>${ctl}</div>`;
@@ -705,6 +705,7 @@ PAGES.settings = () => {
     ${row('Live alerts', 'Pop-ups while the site is open: red zone trips, lead changes, 30-point players, upsets brewing and final scores.', swBtn(alertsOn(), 'toggleAlerts()', 'Live alerts'))}
     ${row('Sync now', 'Newest scores and projections from ESPN, and the newest version of the site.', `<button type="button" class="btn go" onclick="syncNow()">${ic('sync')} Sync</button>`)}
   </div>`, live ? `About data: while NFL games are on, each refresh downloads about 25 KB, or about 110 KB when scores have changed. That is roughly 6 MB an hour with the Live page open, 2 MB on other pages, 1-2 MB with data saver on, and next to nothing when no games are on. ${liveUpdated()}` : 'No games are in play this season, so nothing is downloaded from ESPN.')}
+  ${sec('Home page', `<div class="list">${HOME_SECS.map(([k, t]) => row(t, '', swBtn(!homeHidden().has(k), `toggleHome('${k}')`, t))).join('')}</div>`, 'Switch off the parts of Home you do not want to see on this device. The top card always shows. Some parts only appear at certain times (the bracket in the playoffs, lineup alerts before kickoff).')}
   ${sec('This device', `<div class="list">
     ${row('Reset settings', 'Back to normal: no name picked, alerts and team colors on, data saver off.', `<button type="button" class="btn" onclick="resetSettings()">Reset</button>`)}
     ${window.__LOCKED ? row('Lock this device', 'Forgets the password here. You will need it again to come back in.', `<button type="button" class="btn" onclick="lockSite()">Lock</button>`) : ''}

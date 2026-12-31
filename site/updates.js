@@ -2,6 +2,14 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-31', [
+    'A new Home. It now follows the calendar: the top card is the one thing that matters right now (this week\'s biggest game, the Championship in finals week, the champion in the offseason), with ESPN\'s projection, our win chance and a countdown to kickoff when the schedule is known.',
+    'Home: four shortcuts under the top card that change with the week (Live, Gamecenter, Awards, Recap now; Awards, Wrapped, Champions and the Record book in the offseason).',
+    'Home: "Your week" is one line about your game (who you play, the projection, your chance, or the live score) with your lineup one tap away.',
+    'Home in finals week: the last-place game sits at the top beside the Championship, with the punishment its loser faces.',
+    'Home: once you pick your name, "Your week" checks your own lineup and tells you plainly if a starter is out, doubtful, questionable, without a game or projected for nothing (or that you are all set). Lineup alerts lists the other teams\' problems.',
+    'Home is much shorter: standings, power rankings, results, activity and milestones show a few rows with a "Show all" button instead of full tables.',
+    'Settings has a "Home page" list to switch off the parts of Home you do not want on this device.',
+    'In the installed app (added to your Home Screen), pull down at the top of a page to sync.',
     'Stat blocks that come from one game now open it: tap "Closest playoff game", a week\'s high score or a player\'s best week and you land on that box score. Blocks that can be opened show a small green arrow.',
     'Fixed a stray green line running through the "Road to the championship" cards on the Playoffs page.',
   ]],

@@ -42,7 +42,7 @@ setTimeout(async () => { try {
     const st = finalsStakes(s6, {official: true, games: [{tier: 'WINNERS_BRACKET', w: id[0], l: id[1]}, {tier: 'WINNERS_BRACKET', w: id[2], l: id[3]}, {tier: 'WINNERS_CONSOLATION_LADDER', w: id[4], l: id[5]}, {tier: 'LOSERS_CONSOLATION_LADDER', w: id[6], l: id[7]}, {tier: 'LOSERS_CONSOLATION_LADDER', w: id[8], l: id[9]}]});
     const by = Object.fromEntries(st.map(r => [r.k, r]));
     ck('finals week: winners play for the title, losers for third', by.title && by.title.a === id[0] && by.title.b === id[2] && by.third.a === id[1] && by.third.b === id[3]);
-    ck('finals week: the Toilet Bowl losers meet in the last-place game, and its loser is the Fantasy Loser', by.last && by.last.a === id[7] && by.last.b === id[9] && /Fantasy Loser/.test(by.last.note) && by.tbwin.a === id[6] && by.tbwin.b === id[8] && /5th/.test(by.fifth.label)); }
+    ck('finals week: the Toilet Bowl losers meet in the last-place game, and its loser is the Fantasy Loser', by.last && by.last.a === id[7] && by.last.b === id[9] && /Fantasy Loser/.test(by.last.note) && by.tbwin.a === id[6] && by.tbwin.b === id[8] && by.fifth.label.startsWith(ord(s6.playoffTeams - 1))); }
   { // stat blocks that name a game open that game (the owner's ask, 2026-12-31), and no old style name is reused by a new component
     show('#/playoffs'); const st = l => [...main().querySelectorAll('.stat')].find(z => z.querySelector('.k').textContent === l);
     const game = l => { const z = st(l); return !!z && /^#\/game\/\d+\/\d+$/.test(z.getAttribute('href') || z.dataset.go || ''); };
@@ -51,6 +51,25 @@ setTimeout(async () => { try {
     show('#/players'); ck('Players: best single week opens that game', game('Best single week'));
     show('#/player/' + main().querySelector('a[href^="#/player/"]').getAttribute('href').split('/')[2]); ck('player page: best week opens that game', game('Best week'));
     show('#/games/' + latest.year); ck('Gamecenter: the week\'s high and low open their games', game('High') && game('Low')); }
+  { // the rebuilt Home: hero, shortcuts, previews that open in place, sections that can be hidden
+    try { localStorage.removeItem('bbl-home'); } catch (e) {} HOME_OPEN.clear(); render.me = null; show('#/');
+    const heads = () => [...main().querySelectorAll('h2')].map(h => h.textContent);
+    ck('Home leads with the hero for the ' + homePhase(latest) + ' phase', !!main().querySelector('.hhero, .hall.hero') && main().firstElementChild.matches('.hhero, .hduo, .hall.hero, .livebn'));
+    ck('Home has its shortcuts', main().querySelectorAll('.hquick .hq').length >= 3 && [...main().querySelectorAll('.hquick .hq')].every(a => a.getAttribute('href').startsWith('#/')));
+    const rows0 = main().querySelectorAll('.sec table tbody tr').length, btn = [...main().querySelectorAll('.hmore')].find(b => /teams/.test(b.textContent));
+    if (btn) { btn.click(); const rows1 = main().querySelectorAll('.sec table tbody tr').length; render.keep = true; render(); const rows2 = main().querySelectorAll('.sec table tbody tr').length;
+      ck('"Show all" opens a preview in place and it stays open on a refresh (' + rows0 + ' -> ' + rows1 + ')', rows1 > rows0 && rows2 === rows1 && !bad()); HOME_OPEN.clear(); }
+    const had = heads().some(h => /standings/i.test(h)); toggleHome('standings'); const gone = !heads().some(h => /standings/i.test(h)); toggleHome('standings');
+    ck('a Home section can be switched off and on', had && gone && heads().some(h => /standings/i.test(h)));
+    show('#/settings'); ck('Settings lists the Home sections', main().querySelectorAll('.sw').length >= HOME_SECS.length);
+    const bits = ['pre', 'season', 'playoffs', 'finals', 'off'].map(ph => homeQuick(latest, ph)).join('') + homeHero(latest, 'pre') + S.map(z => homeNumbers(z)).join('');
+    ck('shortcuts and heroes for every part of the year draw', !/undefined|NaN|null/.test(bits.replace(/<[^>]+>/g, ' ')) && (bits.match(/class="hq/g) || []).length >= 15);
+    show('#/');
+    if (homePhase(latest) === 'finals') ck('finals week: the last-place game sits beside the title game at the top', main().querySelectorAll('.hduo .hhero.match').length === 2 && /Fantasy Loser/.test(main().querySelector('.hhero.bad').textContent));
+    const iss = lineupIssues(latest); if (iss) { const tid = (iss[0] || {tid: latest.teams[0].id}).tid; render.me = mgrOf(latest, tid); const chk = myLineupCheck(latest, tid);
+      ck('your own lineup is checked in Your week (' + chk.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 70) + ')', /Fix your lineup|Check your lineup|Your lineup is set/.test(chk) && (iss.some(z => z.tid === tid) ? !/is set/.test(chk) : /is set/.test(chk)));
+      ck('your own problems are not repeated under Lineup alerts', !new RegExp('starting for ' + mname(render.me) + '<').test(lineupAlerts(latest))); render.me = null; }
+    show('#/'); ck('Home draws with no stray text', !bad()); }
   // row tap
   show('#/players'); const tr = [...main().querySelectorAll('tbody tr')].find(r => r.querySelector('a[href^="#/player/"]')), want = tr.querySelector('a[href^="#/player/"]').getAttribute('href');
   tr.querySelector('td:last-child').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true})); await new Promise(r => setTimeout(r, 60));
