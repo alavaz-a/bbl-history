@@ -166,7 +166,11 @@ const injTag = pi => { const e = !latest.champ && latest.espn && latest.espn[pi]
 function pchip(pi, extra = '') {
   return `<span class="chip">${headshot(pi)}<span class="ct"><span class="cn">${plink(pi)}</span><span class="sub">${esc(ppos(pi))}${pnfl(pi) && pnfl(pi) !== 'FA' ? ' · ' + esc(pnfl(pi)) : ''}${extra}</span></span></span>`;
 }
-const card = (k, v, d = '') => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
+// a stat block. href: the game, player or page the number comes from; the whole block then opens it (links inside
+// the description are flattened, since a link cannot sit inside a link). Blocks without href that hold exactly
+// one link are made tappable by tagLook().
+const card = (k, v, d = '', href = '') => href ? `<a class="stat go" href="${href}"><div class="k">${k}</div><div class="v">${v}</div>${d ? `<div class="d">${String(d).replace(/<\/?a\b[^>]*>/g, '')}</div>` : ''}</a>`
+  : `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div>${d ? `<div class="d">${d}</div>` : ''}</div>`;
 const stats = items => `<div class="stats">${items.join('')}</div>`;
 const sec = (title, body, note = '') => `<section class="sec"><h2>${title}</h2>${body}${note ? `<p class="note">${note}</p>` : ''}</section>`;
 const pill = (t, cls = '') => `<span class="pill ${cls}">${t}</span>`;
@@ -405,6 +409,10 @@ function tagLook() {
   // rows that name exactly one player open that player on a tap anywhere (boot.js)
   document.querySelectorAll('#main tbody tr, #main div.li, #main .ldr').forEach(r => { const a = r.querySelectorAll('a[href^="#/player/"]'); if (!a.length) return;
     const h = a[0].getAttribute('href'); for (let i = 1; i < a.length; i++) if (a[i].getAttribute('href') !== h) return; r.classList.add('rowtap'); r.dataset.go = h; });
+  // a stat block that names one game (or holds a single link) opens it on a tap anywhere
+  document.querySelectorAll('#main div.stat').forEach(b => { const a = [...b.querySelectorAll('a[href^="#/"]')]; if (!a.length) return;
+    const g = a.filter(z => /^#\/game\//.test(z.getAttribute('href'))), pick = g.length === 1 ? g[0] : a.length === 1 ? a[0] : null;
+    if (pick) { b.classList.add('rowtap', 'go'); b.dataset.go = pick.getAttribute('href'); } });
   document.querySelectorAll('#main .slot, #main .tabs a, #main .ldb h3').forEach(e => { const k = POS_KEY[e.textContent.trim()]; if (k) e.dataset.p = k; });
   document.querySelectorAll('#main .tw table:not(.stack):not(.grid)').forEach(t => { const i = [...t.querySelectorAll('thead th')].findIndex(h => h.textContent.trim() === 'Points');
     if (i >= 0) t.querySelectorAll('tbody tr').forEach(r => { if (r.children[i]) r.children[i].classList.add('ptcol'); }); });

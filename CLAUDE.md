@@ -172,6 +172,10 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    ESPN only finalizes on Tuesday; `finalsStakes` pairs them by rule). League rule from the owner (2026-12-28): the
    Fantasy Loser is the LOSER OF THE LAST-PLACE GAME (final-week Toilet Bowl game between the two teams that lost
    the round before); analytics.py sets `awards.last` from that game (ESPN's last rank is only the fallback).
+   Stat blocks: `card(k, v, d, href)` makes the whole block a link to the game/player behind the number; a block
+   without href that holds exactly one link (or one `#/game/` link) is made tappable by `tagLook()` (`.stat.go`,
+   green arrow). The owner wants every number that comes from one game to open that game. The hall's path is
+   `.troad` (NOT `.road`: that is the Playoffs page's card; reusing it drew a line through those cards).
    Awards tabs: Season, Playoffs, Toilet Bowl, Postseason (`AW_VIEWS`; `playoffAwards(s, scope)` with `POST_SCOPE`:
    postseason = every game after the regular season together). Hall of Champions draws the road to the title as a
    path (`.road`, pages_n.js); `champHero(s)` puts the champion at the top of Home once a season is finished.

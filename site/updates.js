@@ -1,6 +1,10 @@
 // ================================================================ UPDATE LOG (shown on the Settings page, collapsed)
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
+  ['2026-12-31', [
+    'Stat blocks that come from one game now open it: tap "Closest playoff game", a week\'s high score or a player\'s best week and you land on that box score. Blocks that can be opened show a small green arrow.',
+    'Fixed a stray green line running through the "Road to the championship" cards on the Playoffs page.',
+  ]],
   ['2026-12-28', [
     'Finals week on Home: as soon as the semifinals are decided, Home lists what every game of the last week is for (Championship, third place, fifth place, the Toilet Bowl final and the last-place game), with each pair\'s history. Before ESPN makes the week official on Tuesday it is marked "as it stands".',
     'The Fantasy Loser is the loser of the last-place game (the final-week Toilet Bowl game between the two teams that lost the round before). The site now takes it from that game and says so, with the punishment, on the last-place game\'s card.',

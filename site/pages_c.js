@@ -99,9 +99,11 @@ function seasonPlayers(s, pos = 'ALL') {
   if (!rows.length) return empty('No weekly lineups saved for this season.');
   const top = (k, f = r => r[k]) => rows.slice().sort((a, b) => f(b) - f(a))[0];
   const ts = top('total'), avg = rows.filter(r => r.st >= 4).sort((a, b) => b.pts / b.st - a.pts / a.st)[0], bw = top('best'), bb = top('bench');
+  // the game behind the best single week: [game, week]
+  const bwG = Object.entries(x.players[bw.pi] || {}).filter(([, v]) => v.best && v.best[0] === bw.best).map(([tid, v]) => [gameAt(s.year, v.best[1], +tid), v.best[1]])[0];
   const ap = w => table([{t: 'Slot', l: 1}, {t: 'Player', l: 1}, {t: 'Owner', l: 1}, {t: 'Points'}], x.allPro[w].map(([sl, pi, pts, tid]) => [sl, pchip(pi), tid != null ? tchip(s, tid) : '–', f2(pts)]), {sort: false});
   const list = rows.filter(r => isPos(r.pi, pos)).sort((a, b) => b.total - a.total).slice(0, 150);
-  return `${stats([card('Top scorer', f2(ts.total), plink(ts.pi)), avg ? card('Best average (started)', f2(avg.pts / avg.st), plink(avg.pi)) : '', card('Best single week', f2(bw.best), plink(bw.pi)), card('Most bench points', f2(bb.bench), plink(bb.pi))])}
+  return `${stats([card('Top scorer', f2(ts.total), plink(ts.pi)), avg ? card('Best average (started)', f2(avg.pts / avg.st), plink(avg.pi)) : '', card('Best single week', f2(bw.best), plink(bw.pi) + (bwG ? ` · week ${bwG[1]}` : ''), bwG && bwG[0] ? gameLink(bwG[0]) : ''), card('Most bench points', f2(bb.bench), plink(bb.pi))])}
   <div class="two">${sec('First-team All-Pro', ap('first'))}${sec('Second-team All-Pro', ap('second'))}</div>
   <p class="note">All-Pro = best full-season totals (league scoring) at each lineup slot among rostered players.</p>
   ${sec('Player rankings', posTabs(pp => `#/season/${y}/players/${pp}`, pos) +
@@ -230,7 +232,8 @@ function playersWeek(s, wk, pos, link, who = 'all') {
   if (!own.length && !free.length) return empty(`No lineups saved for week ${wk}.`);
   const st = own.filter(r => !isBench(r.slot) && r.pts != null).sort((a, b) => b.pts - a.pts), top = st[0], beat = st.filter(r => r.proj != null).sort((a, b) => (b.pts - b.proj) - (a.pts - a.proj))[0], bench = own.filter(r => isBench(r.slot) && r.pts != null).sort((a, b) => b.pts - a.pts)[0];
   PCTX = `/${s.year}/w${wk}`;   // player links open on this week
-  const cardsH = stats([top ? card('Top scorer', f2(top.pts), plink(top.pi) + ' · ' + esc(mname(mgrOf(s, top.tid)))) : '', beat ? card('Beat the projection by most', sgn(beat.pts - beat.proj, 2), plink(beat.pi)) : '', bench && bench.pts > 0 ? card('Best on a bench', f2(bench.pts), plink(bench.pi) + ' · ' + esc(mname(mgrOf(s, bench.tid)))) : '', free[0] ? card('Best free agent', f2(free[0].pts), esc(free[0].fa[0])) : ''].filter(Boolean));
+  const wkGame = r => { const g = r && r.tid != null ? gameAt(s.year, wk, r.tid) : null; return g ? gameLink(g) : ''; };   // the box score a player's week was part of
+  const cardsH = stats([top ? card('Top scorer', f2(top.pts), plink(top.pi) + ' · ' + esc(mname(mgrOf(s, top.tid))), wkGame(top)) : '', beat ? card('Beat the projection by most', sgn(beat.pts - beat.proj, 2), plink(beat.pi), wkGame(beat)) : '', bench && bench.pts > 0 ? card('Best on a bench', f2(bench.pts), plink(bench.pi) + ' · ' + esc(mname(mgrOf(s, bench.tid))), wkGame(bench)) : '', free[0] ? card('Best free agent', f2(free[0].pts), esc(free[0].fa[0])) : ''].filter(Boolean));
   const tbl = table([{t: '#'}, {t: 'Player', l: 1}, {t: 'Points'}, {t: 'Proj.'}, {t: 'vs proj.'}, {t: 'Team', l: 1}, {t: 'Slot'}, {t: 'Stats', l: 1}],
     rows.map((r, i) => [i + 1, r.fa ? faChip(r.fa) : pchip(r.pi), {h: r.pts != null ? `<b>${f2(r.pts)}</b>` : '–', v: r.pts ?? -99}, r.proj != null ? f2(r.proj) : '–',
       r.pts != null && r.proj != null ? {h: `<span class="${r.pts >= r.proj ? 'pos' : 'negc'}">${sgn(r.pts - r.proj, 2)}</span>`, v: r.pts - r.proj} : '–',

@@ -43,6 +43,14 @@ setTimeout(async () => { try {
     const by = Object.fromEntries(st.map(r => [r.k, r]));
     ck('finals week: winners play for the title, losers for third', by.title && by.title.a === id[0] && by.title.b === id[2] && by.third.a === id[1] && by.third.b === id[3]);
     ck('finals week: the Toilet Bowl losers meet in the last-place game, and its loser is the Fantasy Loser', by.last && by.last.a === id[7] && by.last.b === id[9] && /Fantasy Loser/.test(by.last.note) && by.tbwin.a === id[6] && by.tbwin.b === id[8] && /5th/.test(by.fifth.label)); }
+  { // stat blocks that name a game open that game (the owner's ask, 2026-12-31), and no old style name is reused by a new component
+    show('#/playoffs'); const st = l => [...main().querySelectorAll('.stat')].find(z => z.querySelector('.k').textContent === l);
+    const game = l => { const z = st(l); return !!z && /^#\/game\/\d+\/\d+$/.test(z.getAttribute('href') || z.dataset.go || ''); };
+    ck('playoff stat blocks open their game', ['Highest playoff score', 'Lowest playoff score', 'Biggest playoff win', 'Closest playoff game', 'Closest title game'].every(game));
+    ck('the road-to-the-championship cards have no stray line', [...main().querySelectorAll('.box.road')].every(b => getComputedStyle(b, '::before').content === 'none'));
+    show('#/players'); ck('Players: best single week opens that game', game('Best single week'));
+    show('#/player/' + main().querySelector('a[href^="#/player/"]').getAttribute('href').split('/')[2]); ck('player page: best week opens that game', game('Best week'));
+    show('#/games/' + latest.year); ck('Gamecenter: the week\'s high and low open their games', game('High') && game('Low')); }
   // row tap
   show('#/players'); const tr = [...main().querySelectorAll('tbody tr')].find(r => r.querySelector('a[href^="#/player/"]')), want = tr.querySelector('a[href^="#/player/"]').getAttribute('href');
   tr.querySelector('td:last-child').dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true})); await new Promise(r => setTimeout(r, 60));
