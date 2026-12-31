@@ -2,6 +2,7 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-31', [
+    'Home > Also on the line: each game now has a row per team with its number on the right, lined up the same way in every row, and the numbers are labelled "Projected" (or "Live" once the game starts).',
     'Trades: each side of a trade is its own card, with the value as a tag and every player on a separate row with photo and position.',
     'Transaction log on phones: one card per move (who, week and date, waiver or free agent, value, then the adds and drops) instead of a wide table to slide sideways.',
     'More tidying: the Playoffs page\'s road-to-the-championship cards now show each round as a step (opponent, both scores, margin) with the playoff run and regular season as two labelled groups; box-score totals, the recap\'s player of the week, the achievements lists and the Live cards\' header line are laid out as separate labelled pieces instead of one dotted line.',

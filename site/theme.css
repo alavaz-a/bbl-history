@@ -690,3 +690,13 @@ a.stat{display:block;color:var(--ink);text-decoration:none}
 .tsh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.trade .side .k{font:700 10px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
 .trade .tsh .tv{flex:none;padding:3px 8px;border-radius:99px;border:1px solid var(--edge);font:700 12px/1.2 var(--body);white-space:nowrap}
 .gpl{display:flex;align-items:center;gap:8px;padding:4px 0}.gpl>span:nth-child(2){flex:1;min-width:0}
+/* Home > Also on the line: a label row, then a row a team with its number on the right */
+.list .li.fwr{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:12px 14px}
+.fwh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.fwr .fwl{color:var(--mut);font-weight:600}
+.fwno{font-size:12.5px;line-height:1.35;margin-top:-2px}
+.fwt2{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}.fwt2 b{font:600 16px/1.2 var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fwv{font:700 20px/1 var(--disp);color:var(--mut);font-variant-numeric:tabular-nums}.fwt2.up .fwv{color:var(--acc)}
+a.li.gl.fwr>span:last-child::after{content:none}
+.list .li.fwr>.fwh{flex-direction:row;display:flex;gap:10px}.fwt2 b{color:var(--ink);display:block}
+.list .li.fwr>.fwh{flex-wrap:wrap;min-width:0}.fwh .k{min-width:0;overflow-wrap:anywhere}
+.fwh .k{white-space:normal}.list .li.fwr{min-width:0;max-width:100%}.list .li.fwr>*{min-width:0;max-width:100%}
