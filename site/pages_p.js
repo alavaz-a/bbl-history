@@ -70,14 +70,20 @@ function homeMine(s) {
   const lp = Math.max(0, ...G.filter(g => g.s === s).map(g => g.p)), recap = lp ? ` <a class="more" href="#/recap/${s.year}/${lp}">Weekly recap →</a>` : '';
   const next = (s.upcoming || []).filter(u => u.h === t.id || u.a === t.id).sort((a, b) => a.p - b.p)[0];
   const last = G.filter(g => g.s === s && (g.h === t.id || g.a === t.id)).sort((a, b) => b.p - a.p)[0];
-  let line = '';
-  if (s.champ) line = `Finished ${ord(t.rank)} · ${rec(t.w, t.l, t.t)} · ${f2(t.pf)} points`;
-  else if (next) { const me = next.h === t.id, opp = me ? next.a : next.h, mine = me ? next.hl : next.al, theirs = me ? next.al : next.hl, mp = me ? next.hp : next.ap, op = me ? next.ap : next.hp, c = gameChance(s, next), pct = c == null ? null : Math.round((me ? c : 1 - c) * 100), on = esc(mname(mgrOf(s, opp)));
-    line = mine != null || theirs != null ? `${(mine || 0) >= (theirs || 0) ? 'You lead' : 'You trail'} ${on} ${f2(mine || 0)}–${f2(theirs || 0)}${pct != null ? ` · ${pct}% to win` : ''}`
-      : `${stakeName(s, next)} vs ${on}${mp != null && op != null ? ` · projected ${f2(mp)}–${f2(op)}` : ''}${pct != null ? ` · ${pct}% to win` : ''}`; }
-  else if (last) line = `No game this week · last: ${(last.hs > last.as) === (last.h === t.id) ? 'won' : 'lost'} ${f2(Math.max(last.hs, last.as))}–${f2(Math.min(last.hs, last.as))}`;
+  // the card is laid out in parts so nothing has to be read out of one long line: what the game is, the two
+  // sides with their numbers on the right, the win chance as a pill, and the team's own record underneath
+  const foot = `${rec(t.w, t.l, t.t)} · ${s.regDone ? 'seed' : 'currently'} ${t.seed || '–'} · streak ${teamStreak(s, t.id, lp + 1)}`;
   const go = next ? (next.hl != null || next.al != null) && liveSeason() ? `#/live/game/${next.h}` : `#/preview/${s.year}/${next.p}/${next.h}` : `#/team/${s.year}/${t.id}`;
-  return sec('Your week' + recap, `<a class="award mine hmine" href="${go}">${tlogo(s, t.id, 44)}<div><div class="k">${esc(mname(m))} · ${esc(t.name)}</div><b>${line || rec(t.w, t.l, t.t)}</b><div class="sub">${rec(t.w, t.l, t.t)} · ${s.regDone ? 'seed' : 'currently'} ${t.seed || '–'} · streak ${teamStreak(s, t.id, lp + 1)}</div></div></a>
+  let body;
+  if (next && !s.champ) { const me = next.h === t.id, opp = me ? next.a : next.h, live = next.hl != null || next.al != null, c = gameChance(s, next), pct = c == null ? null : Math.round((me ? c : 1 - c) * 100);
+    const mine = me ? next.hl : next.al, theirs = me ? next.al : next.hl, mp = me ? next.hp : next.ap, op = me ? next.ap : next.hp, lead = live ? (mine || 0) >= (theirs || 0) : mp != null && op != null && mp >= op;
+    const rowOf = (tid, who, v, pr, top) => `<span class="hm-r${top ? ' hm-up' : ''}">${tlogo(s, tid, 30)}<span class="hm-n"><b>${who}</b><span class="sub">${esc(team(s, tid).name)}</span></span><span class="hm-v"><b>${v != null ? f2(v) : '–'}</b>${live && pr != null ? `<span class="sub">proj. ${f2(pr)}</span>` : ''}</span></span>`;
+    body = `<a class="hmine2" href="${go}"><span class="hm-h"><span class="k">${esc(stakeName(s, next))}${live ? ' · <span class="lv"><i class="ldot"></i>Live</span>' : mp != null ? ' · projected' : ''}</span>${pct != null ? `<span class="hm-p${pct >= 50 ? ' up' : ''}">${pct}% to win</span>` : ''}</span>
+      ${rowOf(t.id, 'You', live ? mine || 0 : mp, mp, lead)}${rowOf(opp, esc(mname(mgrOf(s, opp))), live ? theirs || 0 : op, op, !lead)}
+      <span class="hm-f sub">${foot}</span></a>`; }
+  else { const head = s.champ ? `Finished ${ord(t.rank)}` : last ? 'No game this week' : esc(t.name), sub = s.champ ? `${rec(t.w, t.l, t.t)} · ${f2(t.pf)} points` : last ? `Last game: ${(last.hs > last.as) === (last.h === t.id) ? 'won' : 'lost'} ${f2(Math.max(last.hs, last.as))}–${f2(Math.min(last.hs, last.as))}` : foot;
+    body = `<a class="award mine hmine" href="${go}">${tlogo(s, t.id, 44)}<div><div class="k">${esc(mname(m))} · ${esc(t.name)}</div><b>${head}</b><div class="sub">${sub}</div></div></a>`; }
+  return sec('Your week' + recap, `${body}
     ${myLineupCheck(s, t.id)}
     <div class="row hrow"><a class="btn" href="#/team/${s.year}/${t.id}">${!s.champ && s.preview && Object.keys(s.preview).length ? 'My lineup' : 'My team'} →</a><a class="btn" href="#/report/${s.year}/${t.id}">Scouting report →</a><a class="btn" href="#/wrapped/${s.year}/${m}">My Wrapped →</a><a class="btn" href="#/manager/${m}">My history →</a><button type="button" class="linkbtn" onclick="setMe('')">Not ${esc(mname(m))}?</button></div>`);
 }
@@ -110,7 +116,10 @@ function lineupIssues(s) {
 }
 function lineupAlerts(s) {
   const all = lineupIssues(s); if (!all) return '';
-  const myT = (s.teams.find(t => t.owner === render.me) || {}).id, out = all.filter(z => !z.soft && z.tid !== myT);   // your own are in "Your week"
+  // the owner's rule: once a name is picked on the device, Home checks that person's lineup only (in "Your week")
+  // and says nothing about anyone else's. With nobody picked, this list covers the whole league.
+  if (render.me && s.teams.some(t => t.owner === render.me)) return '';
+  const myT = null, out = all.filter(z => !z.soft);
   if (!out.length) return '';
   const row = z => `<a class="li halert" href="#/team/${s.year}/${z.tid}">${ic('alert')}<span><b>${esc(z.name)}</b> ${z.why} <span class="sub">starting for ${esc(mname(mgrOf(s, z.tid)))}</span></span></a>`;
   const c = homeCut('alerts', out, 2, 'alerts');

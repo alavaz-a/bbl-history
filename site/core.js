@@ -166,6 +166,12 @@ const injTag = pi => { const e = !latest.champ && latest.espn && latest.espn[pi]
 function pchip(pi, extra = '') {
   return `<span class="chip">${headshot(pi)}<span class="ct"><span class="cn">${plink(pi)}</span><span class="sub">${esc(ppos(pi))}${pnfl(pi) && pnfl(pi) !== 'FA' ? ' · ' + esc(pnfl(pi)) : ''}${extra}</span></span></span>`;
 }
+// Tidy layouts for facts that used to be strung together with dots (the owner's ask, 2026-12-31: nothing
+// crammed into one line). kv = label/value pairs in a small grid, each label in small caps above its value;
+// chips = short items as separate pills.
+const kv = (pairs, cls = '') => { const p = pairs.filter(z => z && z[1] != null && z[1] !== ''); return p.length ? `<span class="kv${cls ? ' ' + cls : ''}">${p.map(([k, v]) => `<span><i>${k}</i><b>${v}</b></span>`).join('')}</span>` : ''; };
+const chips = (items, cls = '') => `<span class="chps${cls ? ' ' + cls : ''}">${items.filter(Boolean).map(x => `<span class="chp">${x}</span>`).join('')}</span>`;
+const stk = st => !st || st === '–' ? '' : `<span class="stk ${st[0] === 'W' ? 'w' : st[0] === 'L' ? 'l' : ''}" title="Streak">${st}</span>`;
 // a stat block. href: the game, player or page the number comes from; the whole block then opens it (links inside
 // the description are flattened, since a link cannot sit inside a link). Blocks without href that hold exactly
 // one link are made tappable by tagLook().

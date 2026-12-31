@@ -304,8 +304,8 @@ function pickupsOf(s, p) {
 function pickupsSection(s, p) {
   const list = pickupsOf(s, p); if (!list.length) return '';
   const top = list.slice(0, 5), benched = list.filter(z => !z.started && z.pts >= 10).length;
-  return sec('Fresh off the wire', `<div class="list">${top.map(z => `<a class="li gl" href="#/player/${z.pi}/${s.year}/w${z.wk}"><span>${headshot(z.pi, 28)} <b>${esc(pn(z.pi))}</b> <span class="sub">${esc(ppos(z.pi))} · ${z.k === 'W' ? 'claimed' : 'added'} by ${esc(mname(mgrOf(s, z.tid)))}${z.started ? '' : ' · left on the bench'}</span></span><b class="${z.started ? 'pos' : ''}">${f2(z.pts)}</b></a>`).join('')}</div>`,
-    `What the players picked up for this week scored in it (${plural(list.length, 'pickup')}${benched ? `, ${benched} of them scoring 10 or more from the bench` : ''}). Green = in the starting lineup.`);
+  return sec('Fresh off the wire', `<div class="list">${top.map(z => `<a class="li gl" href="#/player/${z.pi}/${s.year}/w${z.wk}">${headshot(z.pi, 30)}<span class="pkn"><b>${esc(pn(z.pi))} <span class="slot">${esc(ppos(z.pi))}</span></b><span class="sub">${z.k === 'W' ? 'Claimed' : 'Added'} by ${esc(mname(mgrOf(s, z.tid)))}${z.started ? '' : ' <span class="bntag">BN</span>'}</span></span><b class="pkv${z.started ? ' pos' : ''}">${f2(z.pts)}</b></a>`).join('')}</div>`,
+    `What the players picked up for this week scored in it (${plural(list.length, 'pickup')}${benched ? `, ${benched} of them scoring 10 or more from the bench` : ''}). Green = in the starting lineup; BN = left on the bench.`);
 }
 
 // ---- Playoff picture (Home, the last weeks of the regular season): what this week decides, from analytics' clinch_scenarios
@@ -350,12 +350,12 @@ function finalsWeek(s, o = {}) {   // o.home: Home's short version (the title ga
   const rows = finalsStakes(s, prev).filter(r => !(o.home && (r.k === 'title' || r.k === 'last'))); if (!rows.length) return '';
   const up = (a, b) => (s.upcoming || []).find(u => u.p === s.finalPeriod && ((u.h === a && u.a === b) || (u.h === b && u.a === a)));
   const side = tid => { const t = team(s, tid); return `<span class="fwt">${tlogo(s, tid, 30)}<span><b>${esc(t.name)}</b><span class="sub">${esc(mname(t.owner))} · seed ${t.seed || '–'} · ${rec(t.w, t.l, t.t)}</span></span></span>`; };
-  const series = (a, b) => { const ma = mgrOf(s, a), mb = mgrOf(s, b), h = X.h2h[ma] && X.h2h[ma][mb]; if (!h || !(h.w + h.l + h.t)) return 'First meeting';
+  const series = (a, b) => { const ma = mgrOf(s, a), mb = mgrOf(s, b), h = X.h2h[ma] && X.h2h[ma][mb]; if (!h || !(h.w + h.l + h.t)) return [['Series', 'First meeting']];
     const yr = h.g.filter(z => z[0] === s.year), yw = yr.filter(z => z[4] === 'W').length, yl = yr.filter(z => z[4] === 'L').length;
-    return `All time: ${h.w === h.l ? 'level' : esc(mname(h.w > h.l ? ma : mb)) + ' leads'} ${rec(Math.max(h.w, h.l), Math.min(h.w, h.l), h.t)}${yr.length ? ` · this season: ${yw === yl ? 'split' : esc(mname(yw > yl ? ma : mb))} ${rec(Math.max(yw, yl), Math.min(yw, yl))}` : ''}`; };
+    return [['All time', `${h.w === h.l ? 'Level' : esc(mname(h.w > h.l ? ma : mb))} ${rec(Math.max(h.w, h.l), Math.min(h.w, h.l), h.t)}`], yr.length ? ['This season', `${yw === yl ? 'Split' : esc(mname(yw > yl ? ma : mb))} ${rec(Math.max(yw, yl), Math.min(yw, yl))}`] : null]; };
   const card = r => { const u = up(r.a, r.b), href = u ? `#/preview/${s.year}/${u.p}/${u.h}` : `#/rivalry/${mgrOf(s, r.a)}/${mgrOf(s, r.b)}`;
     return `<a class="fwk${r.cls ? ' ' + r.cls : ''}" href="${href}"><span class="k">${r.k === 'title' ? ic('trophy') + ' ' : r.k === 'last' ? ic('skull') + ' ' : ''}${r.label}${r.note ? ` <span class="fwn">${r.note}</span>` : ''}</span>
-      <span class="fwm">${side(r.a)}<i>vs</i>${side(r.b)}</span><span class="sub">${series(r.a, r.b)}${u && u.hp != null && u.ap != null ? ` · projected ${f2(u.h === r.a ? u.hp : u.ap)}–${f2(u.h === r.a ? u.ap : u.hp)}` : ''}</span></a>`; };
+      <span class="fwm">${side(r.a)}<i>vs</i>${side(r.b)}</span>${kv(series(r.a, r.b).concat(u && u.hp != null && u.ap != null ? [['Projected', `${f2(u.h === r.a ? u.hp : u.ap)}–${f2(u.h === r.a ? u.ap : u.hp)}`]] : []))}</a>`; };
   const line = r => { const u = up(r.a, r.b), href = u ? `#/preview/${s.year}/${u.p}/${u.h}` : `#/rivalry/${mgrOf(s, r.a)}/${mgrOf(s, r.b)}`, nm = tid => esc(mname(mgrOf(s, tid)));
     return `<a class="li gl fwr${r.cls ? ' ' + r.cls : ''}" href="${href}"><span><span class="k">${r.k === 'last' ? ic('skull') + ' ' : ''}${r.label}</span><b>${tlogo(s, r.a, 22)} ${nm(r.a)} <i>vs</i> ${tlogo(s, r.b, 22)} ${nm(r.b)}</b>${r.note ? `<span class="sub">${r.note}</span>` : ''}</span><span class="sub">${u && u.hp != null && u.ap != null ? `${f2(u.h === r.a ? u.hp : u.ap)}–${f2(u.h === r.a ? u.ap : u.hp)}` : ''}</span></a>`; };
   if (o.home) return sec(`Also on the line · ${wkSpan(s, s.finalPeriod)}${prev.official ? '' : ' <span class="fwp">as it stands</span>'}`, `<div class="list">${rows.map(line).join('')}</div>`, prev.official ? 'ESPN\'s projections on the right. Tap a game for its preview.' : 'From this week\'s scores now that every starter has played. ESPN makes it official on Tuesday.');

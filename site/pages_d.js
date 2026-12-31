@@ -154,7 +154,7 @@ PAGES.badges = (m = 'all', kind = 'good', y = 'all') => {
       + sec('Recent badges', recent.length ? feedList(recent) : empty('None yet.'))
       + (y === 'all' ? sec('Achievements by season', bySeason) : '')
       + sec(`All badges${span}`, tabs([['good', 'Achievements', link('all', 'good', y)], ['bad', 'Blunders', link('all', 'bad', y)]], kind) + cats.map(c => { const bs = B.filter(b => b.cat === c && b.kind === kind && (y === 'all' || b.earned.length)); if (!bs.length) return '';
-        return `<h3>${esc(c)}</h3><div class="badges">${bs.map(b => `<div class="badge ${b.kind}"><div class="bn">${bicon(b.kind)} ${esc(b.name)} ${b.earned.length ? pill('×' + b.earned.length) : ''}</div><div class="sub">${esc(b.desc)}</div><div class="be">${b.earned.slice(-6).reverse().map(e => `${esc(mname(e.m))} <span class="sub">${gameA(earnedGame(e), e.y + (e.wk ? ' wk ' + e.wk : ''))}</span>`).join(', ') || '<span class="sub">Not earned yet</span>'}</div></div>`).join('')}</div>`; }).join('') || empty('None' + span + '.'));
+        return `<h3>${esc(c)}</h3><div class="badges">${bs.map(b => `<div class="badge ${b.kind}"><div class="bn">${bicon(b.kind)} ${esc(b.name)} ${b.earned.length ? pill('×' + b.earned.length) : ''}</div><div class="sub">${esc(b.desc)}</div><div class="be">${b.earned.length ? chips(b.earned.slice(-6).reverse().map(e => `${esc(mname(e.m))} <span class="sub">${gameA(earnedGame(e), e.y + (e.wk ? ' wk ' + e.wk : ''))}</span>`)) : '<span class="sub">Not earned yet</span>'}</div></div>`).join('')}</div>`; }).join('') || empty('None' + span + '.'));
   }
   const C = X.managers[m];
   const mine = B.map(b => [b, b.earned.filter(e => e.m === m)]).filter(([, e]) => e.length);
@@ -162,7 +162,7 @@ PAGES.badges = (m = 'all', kind = 'good', y = 'all') => {
   const timeline = mine.flatMap(([b, es]) => es.map(e => ({b, e}))).sort((a, b) => b.e.y - a.e.y || (b.e.wk || 99) - (a.e.wk || 99));
   return head + `<div class="ph">${mlogo(m, 56)}<div><h1>${esc(mname(m))}'s trophy case</h1><div class="sub">${plural(C.medals, 'medal')} · ${plural(C.titles, 'title')} · medal score ${C.medalScore} (all-time)</div></div></div>
   ${medals ? `<div class="medals">${medals}</div>` : ''}
-  ${['good', 'bad'].map(k => sec((k === 'good' ? 'Achievements' : 'Blunders') + span, `<div class="badges">${mine.filter(([b]) => b.kind === k).map(([b, e]) => `<div class="badge ${k}"><div class="bn">${bicon(k)} ${esc(b.name)} ${e.length > 1 ? pill('×' + e.length) : ''}</div><div class="sub">${esc(b.desc)}</div><div class="be">${e.map(x => gameA(earnedGame(x), x.y + esc(wkTxt(x)))).join(', ')}</div></div>`).join('') || empty('None.')}</div>`)).join('')}
+  ${['good', 'bad'].map(k => sec((k === 'good' ? 'Achievements' : 'Blunders') + span, `<div class="badges">${mine.filter(([b]) => b.kind === k).map(([b, e]) => `<div class="badge ${k}"><div class="bn">${bicon(k)} ${esc(b.name)} ${e.length > 1 ? pill('×' + e.length) : ''}</div><div class="sub">${esc(b.desc)}</div><div class="be">${chips(e.map(x => gameA(earnedGame(x), x.y + esc(wkTxt(x)))))}</div></div>`).join('') || empty('None.')}</div>`)).join('')}
   ${timeline.length ? sec('Timeline', `<div class="timeline">${timeline.map(({b, e}) => `<div class="tl"><span>${bicon(b.kind)} <b>${esc(b.name)}</b></span><span class="sub">${gameA(earnedGame(e), e.y + (e.wk ? ' wk ' + e.wk : ''))}</span></div>`).join('')}</div>`) : ''}`;
 };
 
@@ -170,7 +170,7 @@ PAGES.badges = (m = 'all', kind = 'good', y = 'all') => {
 TITLES.managers = 'Managers';
 TITLES.manager = 'Manager';
 PAGES.managers = () => `<div class="ph"><h1>Managers</h1><div class="row"><a class="btn" href="#/habits">Draft habits →</a></div></div><div class="cards">${mids.map(m => { const C = X.managers[m];
-  return `<a class="tcard" href="#/manager/${m}">${mlogo(m, 48)}<div><b>${esc(mname(m))}</b><div class="sub">${C.years.join(', ')} · ${rec(C.w, C.l, C.t)} · rating ${C.rating}</div><div class="sub">${medals(C.titles, C.second, C.third, C.lastPlace)} ${C.playoffApps} playoff trip${C.playoffApps === 1 ? '' : 's'}</div></div></a>`; }).join('')}</div>`;
+  return `<a class="tcard" href="#/manager/${m}">${mlogo(m, 48)}<div><b>${esc(mname(m))}</b><div class="sub">${C.years.length > 1 ? `${C.years[0]}–${C.years[C.years.length - 1]}` : C.years[0]} ${medals(C.titles, C.second, C.third, C.lastPlace)}</div>${kv([['Record', rec(C.w, C.l, C.t)], ['Rating', C.rating], ['Playoffs', C.playoffApps]])}</div></a>`; }).join('')}</div>`;
 PAGES.manager = m => {
   const C = X.managers[m]; if (!C) return notFound('Manager');
   const teams = S.map(s => [s, s.teams.find(t => t.owner === m)]).filter(([, t]) => t);

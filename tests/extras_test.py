@@ -68,7 +68,10 @@ setTimeout(async () => { try {
     if (homePhase(latest) === 'finals') ck('finals week: the last-place game sits beside the title game at the top', main().querySelectorAll('.hduo .hhero.match').length === 2 && /Fantasy Loser/.test(main().querySelector('.hhero.bad').textContent));
     const iss = lineupIssues(latest); if (iss) { const tid = (iss[0] || {tid: latest.teams[0].id}).tid; render.me = mgrOf(latest, tid); const chk = myLineupCheck(latest, tid);
       ck('your own lineup is checked in Your week (' + chk.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 70) + ')', /Fix your lineup|Check your lineup|Your lineup is set/.test(chk) && (iss.some(z => z.tid === tid) ? !/is set/.test(chk) : /is set/.test(chk)));
-      ck('your own problems are not repeated under Lineup alerts', !new RegExp('starting for ' + mname(render.me) + '<').test(lineupAlerts(latest))); render.me = null; }
+      ck('with a name picked, Lineup alerts shows nobody else\'s lineup', lineupAlerts(latest) === ''); render.me = null; }
+    { render.me = mids.find(m => latest.teams.some(z => z.owner === m) && (latest.upcoming || []).some(u => mgrOf(latest, u.h) === m || mgrOf(latest, u.a) === m)) || null; show('#/');
+      if (render.me && !latest.champ) ck('Your week is a small scoreboard: two sides, two numbers', main().querySelectorAll('.hmine2 .hm-r').length === 2 && main().querySelectorAll('.hmine2 .hm-v b').length === 2 && /^You$/.test(main().querySelector('.hmine2 .hm-n b').textContent));
+      ck('no page content borrows the header\'s "top" style name', ['#/', '#/awards/' + latest.year, '#/champions', '#/live'].every(r => { show(r); return !main().querySelector('.top'); })); render.me = null; }
     show('#/'); ck('Home draws with no stray text', !bad()); }
   // row tap
   show('#/players'); const tr = [...main().querySelectorAll('tbody tr')].find(r => r.querySelector('a[href^="#/player/"]')), want = tr.querySelector('a[href^="#/player/"]').getAttribute('href');

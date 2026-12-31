@@ -74,7 +74,7 @@ PAGES.league = y => {
   const byes = s.playoffTeams > 2 && (s.playoffTeams & (s.playoffTeams - 1)) ? 2 ** Math.ceil(Math.log2(s.playoffTeams)) - s.playoffTeams : 0;
   const wkRange = w => w.length > 1 ? `Weeks ${w[0]}–${w[w.length - 1]}` : `Week ${w[0]}`;
   const slots = s.slots || {}, starters = ['QB', 'RB', 'WR', 'TE', 'FLEX', 'D/ST', 'K'].filter(k => slots[k]).map(k => [k, slots[k]]);
-  const order = (I.draft.order || []).map((tid, i) => `${i + 1}. ${esc(mname(mgrOf(s, tid)))}`).join(' · ');
+  const order = (I.draft.order || []).length ? chips(I.draft.order.map((tid, i) => `<i>${i + 1}</i> ${esc(mname(mgrOf(s, tid)))}`)) : '';
   const auto = s.picks.filter(p => p.auto).length;
   const W = I.waiver || {};
   const rules = `<div class="list">
@@ -84,13 +84,13 @@ PAGES.league = y => {
     ${fact('League name on ESPN', esc(s.league))}
     ${fact('League set up', fmtDay(I.created))}
     ${fact('Regular season', `Weeks ${I.firstWeek || 1}–${regEnd} (${regEnd} games each)`)}
-    ${fact('Playoffs', `${s.playoffTeams} teams · ${I.playoff.len > 1 ? 'two-week rounds' : 'one-week rounds'} · ${wkRange(poWeeks)}${byes ? ` · top ${byes} seeds get a bye` : ''}`)}
+    ${fact('Playoffs', chips([`<i>${s.playoffTeams}</i> teams`, I.playoff.len > 1 ? 'two-week rounds' : 'one-week rounds', wkRange(poWeeks), byes ? `top ${byes} seeds get a bye` : '']))}
     ${fact('Championship', wkRange(finalWeeks))}
     ${fact('Tied games', I.tie === 'NONE' ? 'Stand as ties' : I.tie ? 'Broken by a tiebreaker' : '')}
     ${fact('Seeding tiebreaker', {TOTAL_POINTS_SCORED: 'Total points scored', H2H_RECORD: 'Head-to-head record', INTRA_DIVISION_RECORD: 'Division record', TOTAL_POINTS_AGAINST: 'Points against'}[I.playoff.tie] || '')}
-    ${fact('Starting lineup', starters.map(([k, n]) => `${n} ${k}`).join(' · '))}
+    ${fact('Starting lineup', starters.length ? chips(starters.map(([k, n]) => `<i>${n}</i> ${k}`)) : '')}
     ${fact('Bench and IR', `${slots.BE || 0} bench · ${slots.IR || 0} injured reserve`)}
-    ${fact('Roster limits', I.roster && Object.keys(I.roster.limits).length ? Object.entries(I.roster.limits).map(([k, v]) => `${v} ${k}`).join(' · ') + ' at most' : '')}
+    ${fact('Roster limits', I.roster && Object.keys(I.roster.limits).length ? chips(Object.entries(I.roster.limits).map(([k, v]) => `<i>${v}</i> ${k}`)) + ' <span class="sub">at most</span>' : '')}
     ${fact('Lineups lock', I.roster ? ({INDIVIDUAL_GAME: "When each player's game kicks off", FIRSTGAME_SCORINGPERIOD: 'At the first kickoff of the week'}[I.roster.lock] || '') : '')}
     ${fact('Last-place punishment', punishment(s.year))}
   </div>`;

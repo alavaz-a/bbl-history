@@ -17,26 +17,33 @@ function champHero(s) {
   const A = XS(s.year).awards; if (!s.champ || A.champ == null) return '';
   const t = team(s, A.champ), y = s.year, fin = G.find(g => g.s === s && g.tier === 'WINNERS_BRACKET' && g.p === s.finalPeriod);
   const also = [[medal(2), A.second], [medal(3), A.third], [skull(), A.last]].filter(z => z[1] != null).map(([m, tid]) => `<a class="hpl" href="#/team/${y}/${tid}">${m}${tlogo(s, tid, 22)}<span>${esc(mname(mgrOf(s, tid)))}</span></a>`).join('');
-  return `<section class="hall hero"><a class="hb" href="#/champions"><div class="hy">${y}</div>${tlogo(s, A.champ, 84)}<div class="hn"><div class="k">${medal(1)} ${y} champion</div><b>${esc(t.name)}</b><span class="sub">${esc(mname(t.owner))} · ${rec(t.w, t.l, t.t)} · seed ${t.seed || '–'}</span>
+  return `<section class="hall hero"><a class="hb" href="#/champions"><div class="hy">${y}</div>${tlogo(s, A.champ, 84)}<div class="hn"><div class="k">${medal(1)} ${y} champion</div><b>${esc(t.name)}</b><span class="sub">${esc(mname(t.owner))}</span>${kv([['Record', rec(t.w, t.l, t.t)], ['Seed', t.seed || '–'], ['Points', f2(t.pf)]], 'hkv')}
       ${fin ? `<span class="hf">Won the final ${f2(Math.max(fin.hs, fin.as))}–${f2(Math.min(fin.hs, fin.as))}</span>` : ''}</div></a>
     ${also ? `<div class="hpls">${also}</div>` : ''}
     <div class="row"><a class="btn" href="#/champions">Hall of Champions →</a><a class="btn" href="#/awards/${y}">${y} awards →</a><a class="btn" href="#/wrapped/${y}">Season Wrapped →</a></div></section>`;
 }
-function hallBanner(s) {
-  const x = XS(s.year), A = x.awards, t = team(s, A.champ), y = s.year;
+// the champion's road as a path: a step per round down a line that ends at the trophy (a bye is a step too).
+// Used by the Hall of Champions and by the Playoffs page's road-to-the-championship cards.
+function titleRoad(s) {
+  const A = XS(s.year).awards, t = team(s, A.champ), y = s.year;
   const path = G.filter(g => g.s === s && g.tier === 'WINNERS_BRACKET' && (g.h === A.champ || g.a === A.champ)).sort((a, b) => a.p - b.p);
   // the road as a path: a step per round down a line that ends at the trophy (a bye is a step too)
   const step = g => { const me = g.h === A.champ, opp = me ? g.a : g.h, ms = me ? g.hs : g.as, os = me ? g.as : g.hs;
     return `<a class="rstep" href="${gameLink(g)}"><i class="rdot"></i><span class="rmain"><span class="k">${periodLabel(s, g.p, g.tier, g)}${weeksOf(s, g.p).length > 1 ? ' · 2 weeks' : ''}</span><span class="ropp">${tlogo(s, opp, 22)}<span>beat <b>${esc(mname(mgrOf(s, opp)))}</b>${team(s, opp).seed ? ` <span class="sub">seed ${team(s, opp).seed}</span>` : ''}</span></span></span><span class="rsc"><b>${f2(ms)}</b><span class="sub">${f2(os)} · by ${f2(ms - os)}</span></span></a>`; };
   const nRounds = Math.ceil(Math.log2(Math.max(2, s.playoffTeams))), bye = path.length && path.length < nRounds ? `<div class="rstep bye"><i class="rdot"></i><span class="rmain"><span class="k">${periodLabel(s, s.finalPeriod - nRounds + 1, 'WINNERS_BRACKET')}</span><span class="ropp"><span>First-round bye <span class="sub">seed ${t.seed || '–'}</span></span></span></span></div>` : '';
-  const road = path.length ? `<div class="troad">${bye}${path.map(step).join('')}<div class="rstep rend"><i class="rdot">${ic('trophy')}</i><span class="rmain"><span class="ropp"><b>${y} champion</b></span></span></div></div>` : '<div class="list"><div class="li"><span class="sub">No playoff games on record.</span></div></div>';
+  return path.length ? `<div class="troad">${bye}${path.map(step).join('')}<div class="rstep rend"><i class="rdot">${ic('trophy')}</i><span class="rmain"><span class="ropp"><b>${y} champion</b></span></span></div></div>` : '<div class="list"><div class="li"><span class="sub">No playoff games on record.</span></div></div>';
+}
+function hallBanner(s) {
+  const x = XS(s.year), A = x.awards, t = team(s, A.champ), y = s.year;
+  const road = titleRoad(s);
+  const path = G.filter(g => g.s === s && g.tier === 'WINNERS_BRACKET' && (g.h === A.champ || g.a === A.champ)).sort((a, b) => a.p - b.p);
   const fin = path[path.length - 1];
   const mine = Object.entries(x.players || {}).map(([pi, by]) => [+pi, by[A.champ]]).filter(([, v]) => v && v.st).sort((a, b) => b[1].pts - a[1].pts);
   const mvp = mine[0];
   const chip = (label, tid, extra = '') => tid == null ? '' : `<div class="hp">${label}${tchip(s, tid, extra)}</div>`;
   const loser = A.last != null ? `<div class="hl">${skull()}<div><div class="k">Fantasy Loser</div>${tchip(s, A.last)}${punishment(y) ? `<div class="sub">Punishment: ${esc(punishment(y))}</div>` : ''}</div></div>` : '';
   return `<section class="hall">
-    <div class="hb"><div class="hy">${y}</div>${tlogo(s, A.champ, 84)}<div class="hn"><div class="k">${medal(1)} ${y} champion</div><a href="#/team/${y}/${A.champ}"><b>${esc(t.name)}</b></a><span class="sub">${esc(mname(t.owner))} · ${rec(t.w, t.l, t.t)} · seed ${t.seed || '–'} · ${f2(t.pf)} points</span></div></div>
+    <div class="hb"><div class="hy">${y}</div>${tlogo(s, A.champ, 84)}<div class="hn"><div class="k">${medal(1)} ${y} champion</div><a href="#/team/${y}/${A.champ}"><b>${esc(t.name)}</b></a><span class="sub">${esc(mname(t.owner))}</span>${kv([['Record', rec(t.w, t.l, t.t)], ['Seed', t.seed || '–'], ['Points', f2(t.pf)]], 'hkv')}</div></div>
     <div class="hgrid">
       <div><h3>Road to the title</h3>${road}</div>
       <div>${mvp ? `<h3>Team MVP</h3><a class="hmvp" href="#/player/${mvp[0]}">${headshot(mvp[0], 56)}<span><b>${esc(pn(mvp[0]))}</b><span class="sub">${esc(ppos(mvp[0]))} · ${f2(mvp[1].pts)} points in ${plural(mvp[1].st, 'start')}${mvp[1].st > s.regPeriods ? ', playoffs included' : ''}</span></span></a>` : ''}

@@ -177,12 +177,16 @@ A static history site for an ESPN fantasy football league that spans two ESPN le
    countdown `data-kick`; `champHero` in the offseason) and the four shortcuts (`homeQuick`). Then `homeMine` (one
    line about your game; keeps the "Your week" heading the scroll test looks for), (the owner dropped both a "since you were last here" list and a "what to watch" list: do not re-add),
    `lineupIssues` (out, doubtful, bye, projected ~0, and questionable as `soft`; live rosters or saved preview +
-   `s.espn`): your own show in Your week (`myLineupCheck`), other teams' under Lineup alerts (`lineupAlerts`). In
+   `s.espn`): your own show in Your week (`myLineupCheck`); `lineupAlerts` (the league-wide list) shows ONLY when no name is
+   picked: the owner does not want a manager to see other teams' lineup problems. In
    finals week the hero is two cards (`.hduo`): the title game and the last-place game, which the owner ranks
    almost as high, then previews cut by `homeCut(key, list, n)` with
    "Show all" (HOME_OPEN survives in-place redraws). In finals week the other four games are one-line rows
    (`finalsWeek(s, {home: true})`) and the Up next cards are left out. Sections can be hidden per device
    (`HOME_SECS`, `toggleHome`, localStorage `bbl-home`; Settings > Home page). Pull-to-sync only in the installed app.
+   Legibility rule (owner, 2026-12-31): never cram several facts into one dotted line. Use `kv([[label, value], ...])`
+   (labelled values in a small grid), `chips([...])` (short items as pills) and `stk(streak)` (W/L tag), all in
+   core.js. Send the owner pictures of UI changes; small UI clean-ups may be published without asking first.
    Stat blocks: `card(k, v, d, href)` makes the whole block a link to the game/player behind the number; a block
    without href that holds exactly one link (or one `#/game/` link) is made tappable by `tagLook()` (`.stat.go`,
    green arrow). The owner wants every number that comes from one game to open that game. The hall's path is

@@ -2,6 +2,10 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-31', [
+    'More tidying: the Playoffs page\'s road-to-the-championship cards now show each round as a step (opponent, both scores, margin) with the playoff run and regular season as two labelled groups; box-score totals, the recap\'s player of the week, the achievements lists and the Live cards\' header line are laid out as separate labelled pieces instead of one dotted line.',
+    'A tidier read across the site: facts that were strung together on one line are now laid out as labelled values. Matchup cards show Series, Streak, Last met and the Line as separate labelled facts, with each team\'s streak as a small tag; the Playoffs page\'s road-to-the-championship cards, the Hall of Champions, the Managers cards, League info (draft order, lineup and roster limits as chips) and the recap\'s pickups got the same treatment.',
+    'Home > Your week: your game is now a small scoreboard (what the game is, you and your opponent with the numbers on the right, your chance to win as a tag) instead of one long line.',
+    'Lineup alerts: once you pick your name, Home only checks your own lineup. Other teams\' lineup problems are no longer shown to you.',
     'A new Home. It now follows the calendar: the top card is the one thing that matters right now (this week\'s biggest game, the Championship in finals week, the champion in the offseason), with ESPN\'s projection, our win chance and a countdown to kickoff when the schedule is known.',
     'Home: four shortcuts under the top card that change with the week (Live, Gamecenter, Awards, Recap now; Awards, Wrapped, Champions and the Record book in the offseason).',
     'Home: "Your week" is one line about your game (who you play, the projection, your chance, or the live score) with your lineup one tap away.',

@@ -181,7 +181,7 @@ function seasonPlayoffs(s, view) {
 function seasonBadges(s) {
   const list = X.badges.map(b => [b, b.earned.filter(e => e.y === s.year)]).filter(([, e]) => e.length);
   if (!list.length) return empty('No badges yet this season.');
-  return ['good', 'bad'].map(kind => sec(kind === 'good' ? 'Achievements' : 'Blunders', `<div class="badges">${list.filter(([b]) => b.kind === kind).map(([b, e]) => `<div class="badge ${kind}"><div class="bn">${bicon(kind)} ${esc(b.name)}</div><div class="sub">${esc(b.desc)}</div><div class="be">${e.map(x => `<a href="#/team/${s.year}/${x.tid}">${esc(team(s, x.tid).name)}</a>${x.wk ? ` <span class="sub">${gameA(earnedGame(x), 'wk ' + x.wk)}</span>` : ''}`).join(', ')}</div></div>`).join('')}</div>`)).join('');
+  return ['good', 'bad'].map(kind => sec(kind === 'good' ? 'Achievements' : 'Blunders', `<div class="badges">${list.filter(([b]) => b.kind === kind).map(([b, e]) => `<div class="badge ${kind}"><div class="bn">${bicon(kind)} ${esc(b.name)}</div><div class="sub">${esc(b.desc)}</div><div class="be">${chips(e.map(x => `<a href="#/team/${s.year}/${x.tid}">${esc(team(s, x.tid).name)}</a>${x.wk ? ` <span class="sub">${gameA(earnedGame(x), 'wk ' + x.wk)}</span>` : ''}`))}</div></div>`).join('')}</div>`)).join('');
 }
 function seasonRecords(s) {
   const rows = [];

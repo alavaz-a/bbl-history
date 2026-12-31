@@ -551,7 +551,7 @@ function liveCard(s, g, big, tag) {
       <span class="lsc"><b>${f2(t.pts)}</b><span class="sub">${over ? '' : t.proj != null ? 'proj. ' + f2(t.proj) : ''}${pct != null && !over ? ` · <span class="${pct >= 50 ? 'pos' : ''}">${pct}%</span>` : ''}</span></span></div>`; };
   const onNow = big ? g.H.ros.concat(g.A.ros).filter(p => !isBench(p.slot) && pState(p) === 'in').sort((a, b) => b.pts - a.pts).slice(0, 4) : [];
   const bl = betLine(g.H.proj0, g.A.proj0);
-  return `<a class="lcard${over ? ' over' : ''}" href="#/live/game/${g.H.tid}"><span class="tag">${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}${bl ? ` · <span class="bline">${lineText(s, bl, g.H.tid, g.A.tid)}</span>` : ''}${tag ? ` <span class="ltag ${tag[1]}">${tag[0]}</span>` : ''}</span>
+  return `<a class="lcard${over ? ' over' : ''}" href="#/live/game/${g.H.tid}"><span class="tag lct"><span>${periodLabel(s, g.p, g.tier, {h: g.H.tid, a: g.A.tid})} · ${liveTag(g)}${tag ? ` <span class="ltag ${tag[1]}">${tag[0]}</span>` : ''}</span>${bl ? `<span class="chp bline" title="Line before kickoff">${lineText(s, bl, g.H.tid, g.A.tid)}</span>` : ''}</span>
     ${row(g.H, hp)}${row(g.A, hp == null ? null : 100 - hp)}
     ${hp != null ? `<div class="wp${big ? ' big' : ''}"${wpStyle(s, g.H.tid, g.A.tid)} role="img" aria-label="Win chance ${hp}% to ${100 - hp}%"><i style="width:${hp}%"></i></div>` : ''}
     ${onNow.length ? `<div class="onnow">${onNow.map(p => `<span>${esc(shortName(p.name))} <b>${f2(p.pts)}</b></span>`).join('')}</div>` : ''}</a>`;
