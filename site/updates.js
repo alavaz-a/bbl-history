@@ -2,6 +2,7 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-31', [
+    'Scouting report: strengths and weaknesses now name only players still on the team (a player who started once and was dropped is no longer listed), and say so when a position\'s points came from players who have left.',
     'Home > Also on the line: each game now has a row per team with its number on the right, lined up the same way in every row, and the numbers are labelled "Projected" (or "Live" once the game starts).',
     'Trades: each side of a trade is its own card, with the value as a tag and every player on a separate row with photo and position.',
     'Transaction log on phones: one card per move (who, week and date, waiver or free agent, value, then the adds and drops) instead of a wide table to slide sideways.',

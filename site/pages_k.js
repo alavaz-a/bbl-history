@@ -45,9 +45,15 @@ PAGES.report = (y, tid) => {
   const sorted = RPOS.slice().sort((a, b) => D[b].rating - D[a].rating), strong = sorted.filter(p => D[p].rating >= 58).slice(0, 2), weak = sorted.slice().reverse().filter(p => D[p].rating <= 42).slice(0, 2);
   // who did the work at each position (regular-season starts for this team)
   const mine = Object.entries(x.players || {}).map(([pi, by]) => [+pi, by[tid]]).filter(([, v]) => v);
-  const starters = p => mine.filter(([pi, v]) => ppos(pi) === p && v.st).sort((a, b) => b[1].pts - a[1].pts);
-  const who = p => { const a = starters(p); return a.length ? a.slice(0, 2).map(([pi, v]) => `${plink(pi)} (${f2(v.pts / v.st)} a start)`).join(', ') : 'nobody in particular'; };
-  const list = (ps, good) => ps.length ? `<div class="list">${ps.map(p => `<div class="li blk"><span><b>${p === 'D/ST' ? 'Defense' : p === 'K' ? 'Kicker' : posName(p)}</b> ${ratePill(D[p].rating)} <span class="sub">${ord(D[p].rank)} of ${n} · ${f2(D[p].ppw)} a week, league average ${f2(D[p].avg)}</span></span><span class="fv">${good ? 'Carried by' : 'Mostly'} ${who(p)}.</span></div>`).join('')}</div>` : empty(good ? 'No position clearly above the league average.' : 'No position clearly below the league average.');
+  // While the season is being played only players still on the roster are named (a kicker dropped in October is
+  // not "carrying" anything), and a one-week fill-in is never named when a regular is there to name.
+  const onNow = new Set((s.rosters[tid] || []).map(r => r[0]));
+  const starters = p => { const all = mine.filter(([pi, v]) => ppos(pi) === p && v.st && (!live || onNow.has(pi))).sort((a, b) => b[1].pts - a[1].pts), reg = all.filter(([, v]) => v.st >= 3); return reg.length ? reg : all; };
+  const who = (p, good) => { const a = starters(p), fmt = z => z.slice(0, 2).map(([pi, v]) => `${plink(pi)} (${f2(v.pts / v.st)} a start)`).join(', ');
+    const tot = mine.filter(([pi, v]) => ppos(pi) === p && v.st).reduce((n, [, v]) => n + v.pts, 0), cur = a.reduce((n, [, v]) => n + v.pts, 0);
+    if (live && tot > 0 && cur < tot / 2) return `Most of those points came from players who have since left the team.${a.length ? ` On the roster now: ${fmt(a)}.` : ''}`;
+    return `${good ? 'Carried by' : 'Mostly'} ${a.length ? fmt(a) : 'nobody in particular'}.`; };
+  const list = (ps, good) => ps.length ? `<div class="list">${ps.map(p => `<div class="li blk"><span><b>${p === 'D/ST' ? 'Defense' : p === 'K' ? 'Kicker' : posName(p)}</b> ${ratePill(D[p].rating)} <span class="sub">${ord(D[p].rank)} of ${n} · ${f2(D[p].ppw)} a week, league average ${f2(D[p].avg)}</span></span><span class="fv">${who(p, good)}</span></div>`).join('')}</div>` : empty(good ? 'No position clearly above the league average.' : 'No position clearly below the league average.');
   const lede = `${esc(t.name)} ${s.champ ? 'was' : 'is'} ${strong.length ? `strongest at <b>${strong.join(' and ')}</b>` : 'about average everywhere'}${weak.length ? `${strong.length ? ' and' : ','} weakest at <b>${weak.join(' and ')}</b>` : ''}. As a whole lineup: <b>${D.ALL.rating}</b> (${ord(D.ALL.rank)} of ${n} in points per week).`;
   const trend = z => z.recent == null ? '–' : `${f2(z.recent)} ${z.recent - z.ppw > 1.5 ? '<span class="pos">▲</span>' : z.recent - z.ppw < -1.5 ? '<span class="negc">▼</span>' : ''}`;
   const ratings = table([{t: 'Position', l: 1}, {t: 'Rating', def: 'Scouting rating 1–99 from starters\' points per week; 50 = league average.'}, {t: '', l: 1}, {t: 'Rank'}, {t: 'Points a week'}, {t: 'League avg'}, {t: 'Last 3 weeks'}],
