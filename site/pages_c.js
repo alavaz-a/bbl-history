@@ -66,8 +66,10 @@ function seasonMoves(s, sub = 'stats', tf) {
   if (sub === 'log') {
     const list = tx.filter(z => tf == null || z.t.team === +tf).slice().reverse();
     return head + select('Team', [[`#/season/${y}/moves/log`, 'All teams']].concat(s.teams.map(t => [`#/season/${y}/moves/log/${t.id}`, t.name])), tf == null ? `#/season/${y}/moves/log` : `#/season/${y}/moves/log/${tf}`) +
-      table([{t: 'Week'}, {t: 'Date', l: 1}, {t: 'Type', l: 1}, {t: 'Team', l: 1}, {t: 'Move', l: 1}, {t: 'Value'}],
-        list.map(z => [z.t.wk, day(z.t.d), z.t.k === 'W' ? 'Waiver' : 'Free agent', tchip(s, z.t.team), moveCell(z.t), vv(z.v.v)]), {sort: false, empty: 'No transactions.'}) +
+      `<div class="not-phone">` + table([{t: 'Week'}, {t: 'Date', l: 1}, {t: 'Type', l: 1}, {t: 'Team', l: 1}, {t: 'Move', l: 1}, {t: 'Value'}],
+        list.map(z => [z.t.wk, day(z.t.d), z.t.k === 'W' ? 'Waiver' : 'Free agent', tchip(s, z.t.team), moveCell(z.t), vv(z.v.v)]), {sort: false, empty: 'No transactions.'}) + `</div>` +
+      // phones: one card a move instead of a six-column table to slide sideways
+      `<div class="only-phone">${list.slice(0, 120).map(z => `<div class="txc"><div class="txh">${tlogo(s, z.t.team, 30)}<span class="stt"><b>${esc(mname(mgrOf(s, z.t.team)))}</b><span class="sub">Week ${z.t.wk}${day(z.t.d) ? ' · ' + day(z.t.d) : ''}</span></span><span class="chp">${z.t.k === 'W' ? 'Waiver' : 'Free agent'}</span>${z.v.v ? `<b class="txv ${vcls(z.v.v)}">${sgn(z.v.v)}</b>` : ''}</div>${moveCell(z.t)}</div>`).join('') || empty('No transactions.')}${list.length > 120 ? `<p class="note">Showing the newest 120 of ${list.length}. Pick a team above to see the rest.</p>` : ''}</div>` +
       '<p class="note">From ESPN\'s transaction log. Value = points the added players scored in this team\'s lineup afterwards, minus points the dropped players scored for other teams\' lineups.</p>';
   }
   const T = x.team;
@@ -88,7 +90,7 @@ function seasonMoves(s, sub = 'stats', tf) {
 }
 function tradeCard(s, t, v) {
   const day = t.date ? new Date(t.date).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) + ' · ' : '';
-  return `<div class="box trade"><div class="tagline">${s.year} · ${day}before week ${t.wk}</div>${Object.entries(t.sides).map(([tid, got]) => `<div class="side">${tchip(s, +tid)}<div class="got">got ${got.map(pi => `${headshot(pi, 22)} ${plink(pi)} <span class="sub">${esc(ppos(pi))}</span>`).join(', ') || 'nothing'}</div><div class="tv ${vcls(v && v.v[tid])}">${v ? sgn(v.v[tid]) + ' pts' : ''}</div></div>`).join('')}</div>`;
+  return `<div class="box trade"><div class="tagline">${s.year} · ${day}before week ${t.wk}</div><div class="tsides">${Object.entries(t.sides).map(([tid, got]) => `<div class="side"><div class="tsh">${tchip(s, +tid)}${v ? `<span class="tv ${vcls(v.v[tid])}">${sgn(v.v[tid])} pts</span>` : ''}</div><div class="k">Got</div><div class="tgot">${got.map(pi => `<div class="gpl">${headshot(pi, 28)}<span>${plink(pi)}</span><span class="slot">${esc(ppos(pi))}</span></div>`).join('') || '<span class="sub">Nothing</span>'}</div></div>`).join('')}</div></div>`;
 }
 
 // ================================================================ SEASON: PLAYERS

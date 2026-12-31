@@ -2,6 +2,8 @@
 // Newest first. Add an entry for each change people would notice, in plain words.
 const UPDATES = [
   ['2026-12-31', [
+    'Trades: each side of a trade is its own card, with the value as a tag and every player on a separate row with photo and position.',
+    'Transaction log on phones: one card per move (who, week and date, waiver or free agent, value, then the adds and drops) instead of a wide table to slide sideways.',
     'More tidying: the Playoffs page\'s road-to-the-championship cards now show each round as a step (opponent, both scores, margin) with the playoff run and regular season as two labelled groups; box-score totals, the recap\'s player of the week, the achievements lists and the Live cards\' header line are laid out as separate labelled pieces instead of one dotted line.',
     'A tidier read across the site: facts that were strung together on one line are now laid out as labelled values. Matchup cards show Series, Streak, Last met and the Line as separate labelled facts, with each team\'s streak as a small tag; the Playoffs page\'s road-to-the-championship cards, the Hall of Champions, the Managers cards, League info (draft order, lineup and roster limits as chips) and the recap\'s pickups got the same treatment.',
     'Home > Your week: your game is now a small scoreboard (what the game is, you and your opponent with the numbers on the right, your chance to win as a tag) instead of one long line.',
